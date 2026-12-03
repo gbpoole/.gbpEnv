@@ -48,7 +48,7 @@ Then, exit and start a new shell.  A recent version of python will be installed 
 
 Session and architecture docs
 -----------------------------
-- Use `AGENT.md` for session handoff state (current focus, completed work, next actions, blockers).
+- Use `HANDOFF.md` for session handoff state (current focus, completed work, next actions, blockers).
 - Use `docs/adr/` for Architecture Decision Records (long-lived decision history and tradeoffs).
 
 ___

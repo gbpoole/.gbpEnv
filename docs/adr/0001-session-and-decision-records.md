@@ -1,6 +1,6 @@
 # 0001: Session handoff and decision records
 
-- Status: Accepted
+- Status: Accepted (filename superseded by 0002)
 - Date: 2026-03-31
 
 ## Context

@@ -1,4 +1,4 @@
-# AGENT
+# HANDOFF
 
 Use this file as the canonical handoff between sessions.
 

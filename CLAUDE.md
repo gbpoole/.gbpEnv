@@ -4,29 +4,44 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Personal dotfiles ("gbpEnv") for macOS and Linux, installed with GNU Stow. Each directory under `packages/` is a Stow package whose contents mirror the layout of the install directory, which is the **parent of the repo** (normally `~`). On this machine `~/.zshrc`, `~/.bashrc`, `~/.zsh-config`, etc. are symlinks into `packages/`, so edits here take effect in new shells immediately.
+Personal dotfiles ("gbpEnv") installed with GNU Stow. Each Package (a directory under `packages/`) mirrors the layout of the Install directory, which is the **parent of the repo** and is held at runtime in `GBP_HOME` (normally `~`). On this machine `~/.zshrc`, `~/.bashrc`, `~/.zsh-config`, etc. are symlinks into `packages/`, so edits here take effect in new shells immediately. See `GLOSSARY.md` for project terms.
+
+Targets:
+
+- **OS:** macOS is primary, but Linux is used extensively, and both must keep working. Guard anything OS-specific (Homebrew, iTerm, `sys.*` functions) with `GBP_OS` / `$OSTYPE`.
+- **Shells:** zsh is the primary shell. bash must keep working both standalone and as zsh's base config. csh is legacy: don't break it, but don't extend it.
 
 ## Commands
 
-All Makefile targets are run from the install directory (the repo's parent), not from inside the repo:
+All Makefile targets are run from the Install directory, not from inside the repo:
 
 ```bash
-cd ~
+cd "$GBP_HOME"
 make -f .gbpEnv/Makefile                      # full init: submodules, static_dirs, stow all packages, required 3rd-party code
 make -f .gbpEnv/Makefile <pkg>.reinstall      # restow one package (needed after adding/removing/renaming files in it)
 make -f .gbpEnv/Makefile <pkg>.install        # also <pkg>.uninstall; packages-{install,uninstall,reinstall} for all
 make -f .gbpEnv/Makefile submodules-update
 ```
 
-Tests use assert.sh and are also run from the install directory (`~/.test` is the stowed `packages/test/.test`):
+Tests use assert.sh and are also run from the Install directory (`$GBP_HOME/.test` is the stowed `packages/test/.test`):
 
 ```bash
-cd ~
+cd "$GBP_HOME"
 make -f .test/Makefile tests                  # run every script in .test/tests/
 make -f .test/Makefile test_bash_config.sh    # run a single test (target = script filename)
 ```
 
 The tests check that the rc files source with exit status 0 **and produce no output**. Keep shell startup silent.
+
+CI is defunct: `.travis.yml` and the kcov/Codecov targets in `.test/Makefile` point at travis-ci.org, which no longer exists. Tests run locally only.
+
+### Verifying a shell-config change
+
+A broken rc file breaks every new shell, so before reporting a shell change as done:
+
+1. Run `zsh -i -c exit` and `bash -i -c exit`. Both must exit with status 0 and print nothing.
+2. Run `make -f .test/Makefile tests` from `$GBP_HOME`.
+3. Linux can't be tested from this machine. If a change could affect Linux, name that part explicitly and say it is unverified there.
 
 ## Shell startup architecture
 
@@ -38,7 +53,7 @@ The load order spans several packages:
 
 Points to keep in mind:
 
-- **`packages/bin/bin/autoload/` functions must be valid in both bash and zsh.** zsh `autoload`s them, while bash sources each file and runs `export -f`. Put zsh-only functions in `packages/zsh/.zsh-config/autoloaded/`.
+- **Shared functions (`packages/bin/bin/autoload/`) must be valid in both bash and zsh.** zsh `autoload`s them, while bash sources each file and runs `export -f`. Put Zsh functions (zsh-only syntax) in `packages/zsh/.zsh-config/autoloaded/`.
 - **Use `add2path` / `del_path` to change `PATH`, not direct assignment.** `_init.sh` deliberately leaves `PATH` alone, and `.zshrc` runs a final dedupe pass.
 - **`GBP_HOME` may differ from `$HOME`.** This supports installing to a non-home directory on shared accounts (see README). Reference config files via `${GBP_HOME}`.
 - **`GBPENV_TEST`** puts the rc files in `set -e`, so any failing command breaks the tests.
@@ -47,11 +62,11 @@ Points to keep in mind:
 
 ## Other layout notes
 
-- `static_dirs/` (`3rd_Party/`, `my_code/`, `.cache/`) is **copied**, not stowed, into the install directory, so whatever ends up in those directories stays out of the repo.
-- `packages/3rd_Party/3rd_Party/Makefile` builds third-party tools (LSPs, lua, fzy, etc.) into `~/3rd_Party`. Run it as `cd ~/3rd_Party; make <target>`.
+- `static_dirs/` holds the Static directories (`3rd_Party/`, `my_code/`, `.cache/`). They are **copied**, not stowed, into the Install directory, so whatever ends up in them stays out of the repo.
+- `packages/3rd_Party/3rd_Party/Makefile` builds third-party tools (LSPs, lua, fzy, etc.) into `$GBP_HOME/3rd_Party`. Run it as `cd "$GBP_HOME/3rd_Party"; make <target>`.
 - Submodules: `packages/vim/.config/nvim` is a separate repo (`gbpoole/kickstart.nvim`). Commit Neovim changes there, then bump the pointer here. `packages/test/.test/assert` is assert.sh.
 
 ## Session and decision records
 
-- `AGENT.md` holds session handoff state: current focus, completed work, next actions, and blockers. Update it at the end of a working session.
+- `HANDOFF.md` holds session handoff state: current focus, completed work, next actions, and blockers. Update it at the end of a working session.
 - `docs/adr/` holds the numbered Architecture Decision Records. Start new ones from `docs/adr/0000-template.md`.
