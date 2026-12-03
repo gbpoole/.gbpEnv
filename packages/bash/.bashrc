@@ -240,11 +240,6 @@ fi
 # Set the filename for the global Matplotlib config
 export MATPLOTLIBRC=${GBP_HOME}/.config/matplotlib/matplotlibrc
 
-# Added by travis gem
-if [ -f ${GBP_HOME}/.travis/travis.sh ]; then
-    source ${GBP_HOME}/.travis/travis.sh
-fi
-
 # Set the prompt (if setprompt is defined; generally not if we're not in zsh)
 # 'setprompt' is set as an alias in .alias.bash
 if [ -n "$ZSH_VERSION" ]; then

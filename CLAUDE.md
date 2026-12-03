@@ -33,13 +33,13 @@ make -f .test/Makefile test_bash_config.sh    # run a single test (target = scri
 
 The tests check that the rc files source with exit status 0 **and produce no output**. Keep shell startup silent.
 
-CI is defunct: `.travis.yml` and the kcov/Codecov targets in `.test/Makefile` point at travis-ci.org, which no longer exists. Tests run locally only.
+There is no CI (the old Travis/Codecov setup was removed); tests run locally only.
 
 ### Verifying a shell-config change
 
 A broken rc file breaks every new shell, so before reporting a shell change as done:
 
-1. Run `zsh -i -c exit` and `bash -i -c exit`. Both must exit with status 0 and print nothing.
+1. Run `script -q /dev/null zsh -i -c exit` and `script -q /dev/null bash -i -c exit`. Neither should print errors or warnings; a `^D` from `script` and bash's `exit` are normal. `script` provides the pseudo-terminal that interactive startup needs; without it you get spurious `can't change option: zle` and job-control warnings.
 2. Run `make -f .test/Makefile tests` from `$GBP_HOME`.
 3. Linux can't be tested from this machine. If a change could affect Linux, name that part explicitly and say it is unverified there.
 
