@@ -299,3 +299,20 @@ fi
 # This is safe to do because 'set -e' is set above and if we get to here, then the
 # return should be zero.
 true
+
+# >>> juliaup initialize >>>
+
+# !! Contents within this block are managed by juliaup !!
+
+case ":$PATH:" in
+    *:${GBP_HOME}/.juliaup/bin:*)
+        ;;
+
+    *)
+        export PATH=${GBP_HOME}/.juliaup/bin${PATH:+:${PATH}}
+        ;;
+esac
+# Tab completion for juliaup and julia channel selection
+[ -n "${BASH_VERSION:-}" ] && [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ] && source "${GBP_HOME}/.julia/juliaup/completions/bash.sh"
+
+# <<< juliaup initialize <<<

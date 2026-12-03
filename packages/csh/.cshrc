@@ -35,3 +35,11 @@ source ${GBP_HOME}/.alias.csh
 # Set the prompt
 setprompt
 
+
+# >>> juliaup initialize >>>
+
+# !! Contents within this block are managed by juliaup !!
+
+set path = (${GBP_HOME}/.juliaup/bin $path)
+
+# <<< juliaup initialize <<<

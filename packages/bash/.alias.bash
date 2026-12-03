@@ -46,6 +46,9 @@ alias grep='grep --color=auto'
 # pagers
 export GBP_CAT="gbp_cat"     # Autoloaded function
 export GBP_PAGER="gbp_pager" # Autoloaded function
+if [ -n "${ZSH_VERSION:-}" ]; then
+    autoload -Uz +X $GBP_CAT $GBP_PAGER
+fi
 alias more=$GBP_PAGER
 if [ -z "${CLAUDE_CODE_EXECPATH:-}" ]; then
     alias cat=$GBP_CAT
