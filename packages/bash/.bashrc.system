@@ -16,17 +16,25 @@ else
 fi
 
 # Set UTF encoding locale.  Needed by 'Click' for instance.
-if [[ -z "$LANG" ]]; then
-    export LANG='en_AU.UTF-8'
-    export LANGUAGE=en_AU.UTF-8
+# Use en_AU where it's installed (Linux lists it as 'en_AU.utf8'); otherwise
+# fall back to C.UTF-8, since an unknown locale makes every shell warn.
+if locale -a 2> /dev/null | grep -qiE '^en_AU\.utf-?8$'; then
+    gbp_locale='en_AU.UTF-8'
+else
+    gbp_locale='C.UTF-8'
 fi
-export LC_COLLATE=en_AU.UTF-8
-export LC_CTYPE=en_AU.UTF-8
-export LC_MESSAGES=en_AU.UTF-8
-export LC_MONETARY=en_AU.UTF-8
-export LC_NUMERIC=en_AU.UTF-8
-export LC_TIME=en_AU.UTF-8
-export LC_ALL=en_AU.UTF-8
+if [[ -z "$LANG" ]]; then
+    export LANG=$gbp_locale
+    export LANGUAGE=$gbp_locale
+fi
+export LC_COLLATE=$gbp_locale
+export LC_CTYPE=$gbp_locale
+export LC_MESSAGES=$gbp_locale
+export LC_MONETARY=$gbp_locale
+export LC_NUMERIC=$gbp_locale
+export LC_TIME=$gbp_locale
+export LC_ALL=$gbp_locale
+unset gbp_locale
 export LESSCHARSET=utf-8
 
 # Set system-specific stuff, first based on HOSTNAME

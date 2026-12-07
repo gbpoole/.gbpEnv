@@ -102,3 +102,8 @@ export PATH
 [ -f "${GBP_HOME}/.julia/juliaup/completions/zsh.zsh" ] && source "${GBP_HOME}/.julia/juliaup/completions/zsh.zsh"
 
 # <<< juliaup initialize <<<
+
+# The juliaup block above ends with a test that fails ($?=1) where juliaup
+# isn't installed; return 0 instead.  Kept outside the block, which juliaup
+# rewrites.
+true

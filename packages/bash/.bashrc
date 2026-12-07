@@ -137,10 +137,7 @@ if [ ${GBP_USE_CONDA} -a -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
   fi
 
 # Set default editor
-  export EDITOR=`which vim`
-  if [ ! -f "${EDITOR}" ]; then
-      export EDITOR=`which vi`
-  fi
+  export EDITOR=$(command -v vim || command -v vi)
 
 # Add scripts to the executable to the PATH
   add2path -q -f ${GBP_HOME}/bin/scripts
@@ -285,3 +282,8 @@ esac
 [ -n "${BASH_VERSION:-}" ] && [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ] && source "${GBP_HOME}/.julia/juliaup/completions/bash.sh"
 
 # <<< juliaup initialize <<<
+
+# The juliaup block above ends with a test that fails ($?=1) where juliaup
+# isn't installed; return 0 instead.  Kept outside the block, which juliaup
+# rewrites.
+true
