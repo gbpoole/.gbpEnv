@@ -128,13 +128,13 @@ if [ -n $GBP_HOSTNAME ]; then
     export MYSQL_PATH=/usr/local/Cellar/mysql/5.7.19
     add2path -b -q $MYSQL_PATH/bin
 
-    # Set paths for Homebrew.  Add the Homebrew direcory and
-    # place the Homebrew bin directory before system directory.
-    # This ensures that the Homebrew installs override all others.
+    # Homebrew, here so that the tool checks below (e.g. luarocks) find
+    # what it installs.  Its bin dirs are put back in front of everything
+    # near the end of this file.
     add2path -q -f /usr/local/bin
     add2path -q -f /usr/local/sbin
     add2path -q -f /opt/homebrew/bin
-    add2path -f /opt/homebrew/opt/llvm/bin
+    add2path -q -f /opt/homebrew/opt/llvm/bin
 
     # Library and header search paths.  Each dir is added to the front, so
     # they are listed here in reverse order of preference.
@@ -341,7 +341,7 @@ if command -v luarocks &> /dev/null; then
     add2path -q -f ${HOME}/.luarocks/bin
 fi
 
-# Keep Homebrew ahead of system directories on macOS
+# Keep Homebrew ahead of everything else on macOS
 if [ "$GBP_OS" = 'Mac' ]; then
     add2path -q -f /usr/local/sbin
     add2path -q -f /usr/local/bin
@@ -355,6 +355,11 @@ add2path -q -f ${HOME}/.poetry/bin
 # block, which only adds its bin dir when missing and so reorders PATH in
 # nested shells; install with 'juliaup ... --no-modify-path'.
 add2path -q -f ${GBP_HOME}/.juliaup/bin
+
+# fzf, when installed from source by the 3rd_Party Makefile (its shell
+# integration is loaded by .bashrc and .zshrc).  Appended, as fzf's own
+# setup does.
+add2path -q -b ${GBP_HOME}/.fzf/bin
 
 # Eliminate duplicates in paths
 if [ -n "$ZSH_VERSION" ]; then

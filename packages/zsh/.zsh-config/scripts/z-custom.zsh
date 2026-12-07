@@ -58,13 +58,6 @@ bindkey -M isearch " " magic-space # normal space during searches
 # https://gist.github.com/ctechols/ca1035271ad134841284
 
 #-----------------------------------------------------
-# https://github.com/junegunn/fzf#fuzzy-completion-for-bash-and-zsh
-#
-# brew install fzf
-#
-test -d ${ZDOTDIR:-$HOME}/.fzf && source ${ZDOTDIR:-$HOME}/.fzf.zsh
-
-#-----------------------------------------------------
 # https://github.com/nvbn/thefuck
 # brew install thefuck
 # eval $(thefuck --alias)

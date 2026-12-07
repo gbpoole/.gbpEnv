@@ -195,7 +195,7 @@ rust-download:
 rust-config:
 rust-build:
 rust-install:
-	@curl https://sh.rustup.rs -sSf | sh
+	@curl https://sh.rustup.rs -sSf | sh -s -- --no-modify-path
 rust-clean:
 
 ####################
@@ -220,7 +220,7 @@ fzf-download:
 fzf-config:
 fzf-build:
 fzf-install:
-	@cd ${GBP_HOME}/.fzf;./install
+	@cd ${GBP_HOME}/.fzf;./install --key-bindings --completion --no-update-rc
 fzf-clean:
 
 ###########################

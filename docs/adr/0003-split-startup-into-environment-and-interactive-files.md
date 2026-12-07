@@ -31,11 +31,11 @@ Adopt the conventional split, using the terms in `GLOSSARY.md`:
 |---|---|---|
 | `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; `.profile` if `GBP_ENV_LOADED` is unset in a non-login shell that is interactive or a remote command (`$SSH_CONNECTION` set); sources `~/.zshenv.local` last |
 | `.profile` (tracked) | Environment file | Shared function loader; OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
-| `.shrc` (tracked) | shared Interactive file | returns at once in shells other than bash and zsh; Shared function loader, aliases (from `.alias.bash`); sources `~/.shrc.local` last |
+| `.shrc` (tracked) | shared Interactive file | returns at once in shells other than bash and zsh; Shared function loader, aliases (from `.alias.bash`), `pyenv init` (pyenv picks the shell itself); sources `~/.shrc.local` last |
 | `.bash_profile` | bash login | `.profile`, then `.bashrc`, then the tmux Login action |
-| `.bashrc` | bash Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; then return early if non-interactive; `.shrc`; bash-only prompt, completion, fzf, `pyenv init` |
+| `.bashrc` | bash Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; then return early if non-interactive; `.shrc`; bash-only prompt, completion, fzf |
 | `.zprofile` | zsh login | `source .profile` (not under `emulate sh`: functions first run inside an emulation keep it, and `.profile` is where `add2path` first runs) |
-| `.zshrc` | zsh Interactive file | `.profile` if `GBP_ENV_LOADED` is unset (when sourced by hand); `.shrc`; `_init.sh`, compinit, fzf, `pyenv init`. No longer sources `.bashrc` |
+| `.zshrc` | zsh Interactive file | `.profile` if `GBP_ENV_LOADED` is unset (when sourced by hand); `.shrc`; `_init.sh`, compinit, fzf, completions. No longer sources `.bashrc` |
 | `.zlogin` | zsh login, last | zcompile of the completion dump; the tmux Login action |
 
 Rules:

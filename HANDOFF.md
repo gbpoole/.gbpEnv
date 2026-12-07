@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-08, steps 1–5 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-08, steps 1–6 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -35,8 +35,13 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
 5. ~~Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc`~~ (done). The tmux
    block and the pyenv block sit in `.shrc` until steps 7 and 8 / 6 move them.
    Slurm job scripts (`gbp_run.make_script`) now source `.profile`, not `.bashrc`.
-6. Per-tool split (pyenv, fzf, completions, juliaup, cargo, luarocks, Perl, node, Homebrew);
-   remove juliaup-managed blocks.
+6. ~~Per-tool split~~ (done). Most of it came with step 4; this step removed the
+   juliaup block from `.zshrc`, the second fzf load (`z-custom.zsh`), and duplicate
+   Homebrew prepends; fzf's bin dir moved to `.profile`; the 3rd_Party Makefile
+   installs fzf and rustup without editing rc files.
+   On this Mac, `~/.profile.local` / `~/.zshenv.local` (only cargo and juliaup lines)
+   were removed and `juliaup config modifypath false` set; bash and zsh now have
+   identical login PATHs.
 7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
 8. `pyenv-default` Makefile target; remove the bootstrap from startup.
 9. ~~Add `.profile` to the Makefile's `LOCAL_FILES_bash`~~ (done in step 4).
@@ -51,8 +56,6 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
 - `.zshrc` forces `TERM=xterm-256color` outside tmux.
 - `.bashrc.system` sets `LC_ALL`, overriding every other locale variable.
 - Stale macOS paths: mysql 5.7.19 Cellar, Intel `/usr/local` LLVM/TeX/Homebrew entries.
-- Duplicated setup: cargo env (4 places), fzf (twice in zsh), Homebrew and
-  `3rd_Party` / `my_code` bin dirs (twice each). Most disappear with steps 4–6.
 - Login environment exports a variable literally named `export`.
 - `LANG=C.UTF-8` while every `LC_*` is `en_AU.UTF-8`.
 - `.shrc` exports environment (`GREP_COLOR`, `GBP_CAT`, `GBP_PAGER`, `RUNZ`) that

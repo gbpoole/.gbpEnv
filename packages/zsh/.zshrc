@@ -54,26 +54,20 @@ if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zprof
 fi
 
-[ -f ${GBP_HOME}/.fzf.zsh ] && source ${GBP_HOME}/.fzf.zsh
+# Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
+if [[ -f ${GBP_HOME}/.fzf.zsh ]]; then
+    source ${GBP_HOME}/.fzf.zsh
+fi
+
+# Tab completion for juliaup and julia channel selection (juliaup's bin dir
+# is put on PATH by .profile; keep juliaup from editing this file with
+# 'juliaup config modifypath false')
+if [[ -f ${GBP_HOME}/.julia/juliaup/completions/zsh.zsh ]]; then
+    source ${GBP_HOME}/.julia/juliaup/completions/zsh.zsh
+fi
 
 # Final zsh dedupe pass after all init scripts mutate the paths
 typeset -gU cdpath fpath path
-
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
-path=("${GBP_HOME}/.juliaup/bin" $path)
-export PATH
-# Tab completion for juliaup and julia channel selection
-[ -f "${GBP_HOME}/.julia/juliaup/completions/zsh.zsh" ] && source "${GBP_HOME}/.julia/juliaup/completions/zsh.zsh"
-
-# <<< juliaup initialize <<<
-
-# The juliaup block above ends with a test that fails ($?=1) where juliaup
-# isn't installed; return 0 instead.  Kept outside the block, which juliaup
-# rewrites.
-true
 
 # End the GBPENV_DEBUG trace (see .zshenv; login shells end it in .zlogin)
 if [[ -n $_gbp_debug && ! -o login ]]; then

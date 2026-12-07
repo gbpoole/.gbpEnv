@@ -71,8 +71,10 @@ fi
 # Colour the timestamps in history
 export HISTTIMEFORMAT="$pmt_green%d/%m/%y $pmt_blue%T$pmt_reset "
 
-# Configure Fuzzy Finder (fzf)
-[ -f ${GBP_HOME}/.fzf.bash ] && source ${GBP_HOME}/.fzf.bash
+# Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
+if [ -f ${GBP_HOME}/.fzf.bash ]; then
+    source ${GBP_HOME}/.fzf.bash
+fi
 
 # Tab completion for juliaup and julia channel selection
 if [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ]; then
