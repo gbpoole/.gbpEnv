@@ -83,14 +83,9 @@ if [ -n $GBP_HOSTNAME ]; then
     export GBP_QUEUE_TYPE='PBS'
   elif [[ $GBP_HOSTNAME = sstar* ]]; then
     export GBP_QUEUE_TYPE='NONE'
-  # This case is needed because CI tests break if bash returns text
-  elif [ "$GBPENV_TEST" = 1 ]; then
-    export GBP_QUEUE_TYPE='NONE'
-  else
-      echo 'There is no default configuration in .bashrc.system for this system ('$GBP_HOSTNAME').  Assigning defaults.'
   fi
-else
-  echo Could not identify hostname in .bashrc.system for this system.  Assigning defaults.
+  # Unrecognised hosts silently keep the defaults set above
+  # (shell startup must stay quiet; see .test/tests)
 fi
 
 # macOS specific
