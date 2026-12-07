@@ -57,7 +57,7 @@ Points to keep in mind:
 - **Shared functions (`packages/bin/bin/autoload/`) must be valid in both bash and zsh.** zsh `autoload`s them, while bash sources each file and runs `export -f`. Put Zsh functions (zsh-only syntax) in `packages/zsh/.zsh-config/autoloaded/`.
 - **Use `add2path` / `del_path` to change `PATH`, not direct assignment,** and `add2path -v VAR` for other search paths (`LD_LIBRARY_PATH`, `CPATH`, ...). Startup re-runs in nested shells, so prepends use `-f`: mixing forced and unforced prepends reorders the path each time. `_init.sh` deliberately leaves `PATH` alone, and `.zshrc` runs a final dedupe pass.
 - **`GBP_HOME` may differ from `$HOME`.** This supports installing to a non-home directory on shared accounts (see README). Reference config files via `${GBP_HOME}`.
-- **`GBPENV_TEST`**, if set, runs the rc files under `set -e` (never turned off again). The retired Travis CI set it; nothing sets it now, including the test suite.
+- **`GBPENV_DEBUG=1`** diagnoses startup, e.g. `GBPENV_DEBUG=1 zsh -il`. bash reports each failing startup command with its file:line and carries on; zsh can't trap failures in startup files, so it traces every startup line as `+file:line> command` instead. Either way it stops once startup ends.
 - **zsh plugins are managed by antidote.** Edit `plugins-list.darwin` / `plugins-list.linux`. `plugins-list.zsh` is generated from them automatically whenever it's older than its source list.
 - **Branch on OS** using `GBP_OS` in bash files, or `$OSTYPE` in zsh files.
 

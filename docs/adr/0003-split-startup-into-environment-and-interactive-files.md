@@ -29,13 +29,13 @@ Adopt the conventional split, using the terms in `GLOSSARY.md`:
 
 | File | Role | Contents |
 |---|---|---|
-| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; in non-login shells only, `.profile` if `GBP_ENV_LOADED` is unset; sources `~/.zshenv.local` last |
-| `.profile` (tracked) | Environment file | OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
+| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; `.profile` if `GBP_ENV_LOADED` is unset in a non-login shell that is interactive or a remote command (`$SSH_CONNECTION` set); sources `~/.zshenv.local` last |
+| `.profile` (tracked) | Environment file | Shared function loader; OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
 | `.shrc` (tracked) | shared Interactive file | aliases (from `.alias.bash`), Shared function loader; sources `~/.shrc.local` last |
 | `.bash_profile` | bash login | `.profile`, then `.bashrc`, then the tmux Login action |
 | `.bashrc` | bash Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; then return early if non-interactive; `.shrc`; bash-only prompt, completion, fzf, `pyenv init` |
-| `.zprofile` | zsh login | `emulate sh -c '. .profile'` |
-| `.zshrc` | zsh Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; `.shrc`; `_init.sh`, compinit, fzf, `pyenv init`. No longer sources `.bashrc` |
+| `.zprofile` | zsh login | `source .profile` (not under `emulate sh`: functions first run inside an emulation keep it, and `.profile` is where `add2path` first runs) |
+| `.zshrc` | zsh Interactive file | `.profile` if `GBP_ENV_LOADED` is unset (when sourced by hand); `.shrc`; `_init.sh`, compinit, fzf, `pyenv init`. No longer sources `.bashrc` |
 | `.zlogin` | zsh login, last | zcompile of the completion dump; the tmux Login action |
 
 Rules:
@@ -43,14 +43,22 @@ Rules:
 - The Environment file is idempotent: every path-like variable (`PATH`,
   `LD_LIBRARY_PATH`, `CPATH`, `INCLUDE`, `PKG_CONFIG_PATH`, `PERL5LIB`) is changed only
   through `add2path` or a sibling helper. This is what makes the `GBP_ENV_LOADED`
-  fallback in the Interactive files safe.
+  fallbacks safe.
 - Remote commands (`ssh host cmd`) start non-interactive, non-login shells, which
   read only `.zshenv` (zsh) or `.bashrc` (bash, as built by Linux distributions).
   Both therefore load the Environment file when it isn't inherited: `.bashrc` before
   its non-interactive early return, `.zshenv` only in non-login shells, since login
-  shells load it from `.zprofile` after macOS `path_helper` has run.
+  shells load it from `.zprofile` after macOS `path_helper` has run. `.zshenv` limits
+  this to interactive shells and remote commands, as bash's reading of `.bashrc`
+  does; other scripts (cron, launchd, editors, test harnesses) run as before, so the
+  Environment file never overrides variables their caller set.
 - Shared functions are loaded by one idempotent loader called from both `.profile`
-  (it needs `add2path`) and `.shrc` (zsh does not inherit functions).
+  (it needs `add2path`) and the Interactive files, guarded by whether `add2path` is
+  already defined (zsh does not inherit functions).
+- `GBPENV_DEBUG=1` diagnoses startup and stops when startup ends. bash reports each
+  failing command with its file and line (an `ERR` trap) and carries on. zsh ignores
+  `ZERR` traps and `ERR_EXIT` while reading startup files, so it traces every line
+  instead (`xtrace` with a `file:line` `PS4`).
 - Startup files have no side effects: no installing, downloading or creating files.
   The pyenv default environment is created by a `pyenv-default` Makefile target and
   selected with `pyenv global`.
@@ -66,7 +74,7 @@ Rules:
 
 ## Consequences
 - Positive:
-  - Scripts and `zsh -c` see the same environment as interactive shells.
+  - Remote commands see the same environment as interactive shells.
   - Nested shells no longer grow duplicate path entries.
   - Each file has one job; zsh no longer runs bash code wholesale.
   - Shell startup is quiet and cannot install things behind your back.

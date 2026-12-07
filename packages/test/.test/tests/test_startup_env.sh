@@ -13,7 +13,7 @@
 # with GBPENV_RUN_PENDING=1.
 tmp=$(mktemp -d)
 
-has_bin()   { clean_shell $1 "$2" 'case :$PATH: in *:$HOME/bin:*) echo yes;; *) echo no;; esac'; }
+has_bin()   { clean_shell $1 "$2" 'case :$PATH: in *:$HOME/bin:*) echo yes;; *) echo no;; esac' "$3"; }
 has_alias() { clean_shell $1 "$2" 'alias gst > /dev/null 2>&1 && echo yes || echo no'; }
 
 # A child shell inherits its environment and must not add to it again
@@ -50,16 +50,18 @@ done
 
 # Non-interactive login shells get the environment but not the aliases
 assert "has_bin bash -l" "yes"
-pending assert "has_bin zsh -l" "yes"         # step 4: .zprofile
+assert "has_bin zsh -l" "yes"
 pending assert "has_alias bash -l" "no"       # step 5: .bashrc interactive only
 assert "has_alias zsh -l" "no"
 
 # Remote commands ('ssh host cmd') start non-interactive, non-login shells.
 # zsh reads only .zshenv, which must load the environment when it isn't
 # inherited.  bash reads only .bashrc (when built with SSH_SOURCE_BASHRC, as
-# Linux distributions do), which must load it before returning early.
+# Linux distributions do), which must load it before returning early.  Other
+# scripts don't load it, so it can't override what their caller set.
 assert "has_bin bash ''" "no"
-pending assert "has_bin zsh ''" "yes"         # step 4: .zshenv fallback
+assert "has_bin zsh ''" "no"
+assert "has_bin zsh '' 'SSH_CONNECTION=\"10.0.0.1 22 10.0.0.2 22\"'" "yes"
 has_bin_via_bashrc() { clean_shell bash '' ". \$HOME/.bashrc; ${1}"; }
 assert "has_bin_via_bashrc 'case :\$PATH: in *:\$HOME/bin:*) echo yes;; *) echo no;; esac'" "yes"
 pending assert "has_bin_via_bashrc 'alias gst > /dev/null 2>&1 && echo yes || echo no'" "no"  # step 5
@@ -84,6 +86,22 @@ stow -d $shared/.gbpEnv/packages -t $shared bash zsh bin
 shared_env() { cd $shared && clean_shell $1 "$2" 'echo $GBP_HOME; case :$PATH: in *:$(cd -P $GBP_HOME/bin && pwd):*) echo yes;; *) echo no;; esac' "$3" | tail -n 2; }
 assert "shared_env bash '--rcfile .bashrc -i'" "$shared\nyes"
 assert "shared_env zsh -il ZDOTDIR=$shared" "$shared\nyes"
+
+# GBPENV_DEBUG=1 diagnoses startup, and stops once startup is over.  bash
+# reports each failing command and carries on; zsh ignores ZERR traps while
+# reading startup files, so it traces every line with its file:line instead.
+echo false > $shared/.profile.local
+debug_report() {
+    cd $shared && clean_shell $1 "$2" 'false; echo started' "GBPENV_DEBUG=1 $3" \
+        | grep -E 'from "false"|> false$|^started'
+}
+assert "debug_report bash '--rcfile .bashrc -i'" \
+    "gbpEnv: status 1 from \"false\" at $shared/.profile.local:1\nstarted"
+zsh_trace="+$shared/.profile.local:1> false\nstarted"
+assert "debug_report zsh -il ZDOTDIR=$shared" "$zsh_trace"
+assert "debug_report zsh -i ZDOTDIR=$shared"  "$zsh_trace"
+assert "debug_report zsh '' 'SSH_CONNECTION=x ZDOTDIR=$shared'" "$zsh_trace"
+rm $shared/.profile.local
 
 rm -rf $tmp
 

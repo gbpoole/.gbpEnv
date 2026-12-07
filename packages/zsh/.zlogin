@@ -10,3 +10,9 @@
         zcompile "$zcompdump"
     fi
 } &!
+
+# End the GBPENV_DEBUG trace (see .zshenv)
+if [[ -n $_gbp_debug ]]; then
+    unsetopt xtrace
+    unset _gbp_debug
+fi

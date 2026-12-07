@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-07, steps 1–3 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-08, steps 1–4 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -25,17 +25,19 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    step 9 came with it: `LOCAL_FILES_<pkg>` in the Makefile.
 3. ~~Make environment setup idempotent~~ (done: `add2path -v VAR`; all prepends forced;
    bash's juliaup block replaced early, since it reordered PATH; zsh's is left for step 6).
-4. Create `.profile` from the environment parts of `.bashrc` and all of `.bashrc.system`;
-   add `.zprofile`; `GBP_ENV_LOADED` fallback in `.bashrc` (before the non-interactive
-   return), `.zshrc`, and `.zshenv` (non-login shells only).  Replace `GBPENV_TEST` with
-   an opt-in `GBPENV_DEBUG` that reports each failing startup command (bash ERR trap,
-   zsh `TRAPZERR`) and carries on, removed again when startup ends.
+4. ~~Create `.profile`; add `.zprofile`; `GBP_ENV_LOADED` fallbacks; `GBPENV_DEBUG`~~
+   (done). `.bashrc.system` merged into `.profile`. The `.zshenv` fallback covers
+   only non-login shells that are interactive or remote commands, so other scripts
+   aren't touched; `.zshrc` keeps its own for when it's sourced by hand. zsh ignores `ZERR` in startup files, so its
+   `GBPENV_DEBUG` traces (`xtrace`) instead of reporting failures.
+   Step 5 must keep the `.bashrc` fallback and the debug trap ahead of the
+   non-interactive early return.
 5. Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc` (zsh stops sourcing `.bashrc`).
 6. Per-tool split (pyenv, fzf, completions, juliaup, cargo, luarocks, Perl, node, Homebrew);
    remove juliaup-managed blocks.
 7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
 8. `pyenv-default` Makefile target; remove the bootstrap from startup.
-9. Add `.profile` to the Makefile's `LOCAL_FILES_bash` (`.zshenv` is already handled).
+9. ~~Add `.profile` to the Makefile's `LOCAL_FILES_bash`~~ (done in step 4).
 10. Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README
     shared-account commands (bash and `ZDOTDIR=$PWD exec zsh -l`).
 11. `make -f .test/Makefile tests-linux`.
@@ -51,9 +53,12 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
   `3rd_Party` / `my_code` bin dirs (twice each). Most disappear with steps 4–6.
 - Login environment exports a variable literally named `export`.
 - `LANG=C.UTF-8` while every `LC_*` is `en_AU.UTF-8`.
+- `.profile`'s host detection sets `GBP_QUEUE_TYPE` unconditionally, overriding an inherited value.
+- `.profile` assumes a full PATH: with a minimal one, `uname`/`grep`/`hostname` are
+  missing and an empty `GBP_OS` breaks the unquoted `[ $GBP_OS = ... ]` tests.
 
 ## Risks or Blockers
-- Every existing install needs the step 9 migration before restowing.
+- Every existing install needs the `*.local` migration (`bash.reinstall` / `zsh.reinstall` do it).
 - `.shrc` must stay valid in bash, zsh and POSIX sh.
 
 ## Notes

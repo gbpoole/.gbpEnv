@@ -60,6 +60,7 @@ submodules-update:
 ## the package).  Stow won't link over them, so they are  ##
 ## moved to <file>.local, which the package sources.      ##
 ############################################################
+LOCAL_FILES_bash = .profile
 LOCAL_FILES_zsh = .zshenv
 define move_local_files
 	@for f in $(LOCAL_FILES_$(1)); do \

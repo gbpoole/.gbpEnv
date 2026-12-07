@@ -8,14 +8,15 @@ if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zmodload zsh/zprof
 fi
 
-# If we're running tests, then exit with failure upon any error
-if [ -n "$GBPENV_TEST" ] ; then 
-    set -e
-fi
-
 # Leave TERM alone inside tmux, which sets its own (see .tmux.conf)
 if [ -z "$TMUX" ]; then
     export TERM="xterm-256color"
+fi
+
+# Load the Environment file if it wasn't inherited or loaded by .zshenv
+# (e.g. when this file is sourced from a script), as .bashrc does
+if [[ -z $GBP_ENV_LOADED ]]; then
+    source ${GBP_HOME}/.profile
 fi
 
 # Source the bash config (GBP_HOME is set by .zshenv)
@@ -55,16 +56,6 @@ fi
 
 [ -f ${GBP_HOME}/.fzf.zsh ] && source ${GBP_HOME}/.fzf.zsh
 
-# Keep Homebrew ahead of system directories on macOS
-if [[ "$GBP_OS" = 'Mac' ]]; then
-    add2path -q -f /usr/local/sbin
-    add2path -q -f /usr/local/bin
-    add2path -q -f /opt/homebrew/sbin
-    add2path -q -f /opt/homebrew/bin
-fi
-
-add2path -q -f ${HOME}/.poetry/bin
-
 # Final zsh dedupe pass after all init scripts mutate PATH
 typeset -gU path
 
@@ -83,3 +74,9 @@ export PATH
 # isn't installed; return 0 instead.  Kept outside the block, which juliaup
 # rewrites.
 true
+
+# End the GBPENV_DEBUG trace (see .zshenv; login shells end it in .zlogin)
+if [[ -n $_gbp_debug && ! -o login ]]; then
+    unsetopt xtrace
+    unset _gbp_debug
+fi
