@@ -19,8 +19,8 @@ if [[ -z $GBP_ENV_LOADED ]]; then
     source ${GBP_HOME}/.profile
 fi
 
-# Source the bash config (GBP_HOME is set by .zshenv)
-source ${GBP_HOME}/.bashrc
+# Aliases and other setup shared with bash (GBP_HOME is set by .zshenv)
+source ${GBP_HOME}/.shrc
 
 # Run initialisation script
 export ZSHCONFIG=${GBP_HOME}/.zsh-config
@@ -56,8 +56,8 @@ fi
 
 [ -f ${GBP_HOME}/.fzf.zsh ] && source ${GBP_HOME}/.fzf.zsh
 
-# Final zsh dedupe pass after all init scripts mutate PATH
-typeset -gU path
+# Final zsh dedupe pass after all init scripts mutate the paths
+typeset -gU cdpath fpath path
 
 # >>> juliaup initialize >>>
 

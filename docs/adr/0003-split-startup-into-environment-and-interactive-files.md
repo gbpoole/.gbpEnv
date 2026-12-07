@@ -31,7 +31,7 @@ Adopt the conventional split, using the terms in `GLOSSARY.md`:
 |---|---|---|
 | `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; `.profile` if `GBP_ENV_LOADED` is unset in a non-login shell that is interactive or a remote command (`$SSH_CONNECTION` set); sources `~/.zshenv.local` last |
 | `.profile` (tracked) | Environment file | Shared function loader; OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
-| `.shrc` (tracked) | shared Interactive file | aliases (from `.alias.bash`), Shared function loader; sources `~/.shrc.local` last |
+| `.shrc` (tracked) | shared Interactive file | returns at once in shells other than bash and zsh; Shared function loader, aliases (from `.alias.bash`); sources `~/.shrc.local` last |
 | `.bash_profile` | bash login | `.profile`, then `.bashrc`, then the tmux Login action |
 | `.bashrc` | bash Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; then return early if non-interactive; `.shrc`; bash-only prompt, completion, fzf, `pyenv init` |
 | `.zprofile` | zsh login | `source .profile` (not under `emulate sh`: functions first run inside an emulation keep it, and `.profile` is where `add2path` first runs) |
@@ -80,7 +80,7 @@ Rules:
   - Shell startup is quiet and cannot install things behind your back.
   - `GBP_HOME` no longer depends on the current directory.
 - Negative:
-  - More files, and `.shrc` must stay valid in bash, zsh and POSIX sh.
+  - More files, and `.shrc` must hold only what works in both bash and zsh.
   - Every existing install needs the `~/.profile` / `~/.zshenv` migration.
   - Long-running login sessions keep a stale environment until re-login (or the
     Environment file is re-sourced) after changes to `.profile`.

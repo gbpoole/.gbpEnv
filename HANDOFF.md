@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-08, steps 1–4 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-08, steps 1–5 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -32,7 +32,9 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    `GBPENV_DEBUG` traces (`xtrace`) instead of reporting failures.
    Step 5 must keep the `.bashrc` fallback and the debug trap ahead of the
    non-interactive early return.
-5. Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc` (zsh stops sourcing `.bashrc`).
+5. ~~Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc`~~ (done). The tmux
+   block and the pyenv block sit in `.shrc` until steps 7 and 8 / 6 move them.
+   Slurm job scripts (`gbp_run.make_script`) now source `.profile`, not `.bashrc`.
 6. Per-tool split (pyenv, fzf, completions, juliaup, cargo, luarocks, Perl, node, Homebrew);
    remove juliaup-managed blocks.
 7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
@@ -53,13 +55,15 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
   `3rd_Party` / `my_code` bin dirs (twice each). Most disappear with steps 4–6.
 - Login environment exports a variable literally named `export`.
 - `LANG=C.UTF-8` while every `LC_*` is `en_AU.UTF-8`.
+- `.shrc` exports environment (`GREP_COLOR`, `GBP_CAT`, `GBP_PAGER`, `RUNZ`) that
+  belongs in `.profile`, defines `grep` twice, and has macOS-only aliases unguarded.
 - `.profile`'s host detection sets `GBP_QUEUE_TYPE` unconditionally, overriding an inherited value.
 - `.profile` assumes a full PATH: with a minimal one, `uname`/`grep`/`hostname` are
   missing and an empty `GBP_OS` breaks the unquoted `[ $GBP_OS = ... ]` tests.
 
 ## Risks or Blockers
 - Every existing install needs the `*.local` migration (`bash.reinstall` / `zsh.reinstall` do it).
-- `.shrc` must stay valid in bash, zsh and POSIX sh.
+- `.shrc` must hold only what works in both bash and zsh.
 
 ## Notes
 - Keep this file short and practical.

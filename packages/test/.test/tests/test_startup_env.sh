@@ -51,7 +51,7 @@ done
 # Non-interactive login shells get the environment but not the aliases
 assert "has_bin bash -l" "yes"
 assert "has_bin zsh -l" "yes"
-pending assert "has_alias bash -l" "no"       # step 5: .bashrc interactive only
+assert "has_alias bash -l" "no"
 assert "has_alias zsh -l" "no"
 
 # Remote commands ('ssh host cmd') start non-interactive, non-login shells.
@@ -64,7 +64,7 @@ assert "has_bin zsh ''" "no"
 assert "has_bin zsh '' 'SSH_CONNECTION=\"10.0.0.1 22 10.0.0.2 22\"'" "yes"
 has_bin_via_bashrc() { clean_shell bash '' ". \$HOME/.bashrc; ${1}"; }
 assert "has_bin_via_bashrc 'case :\$PATH: in *:\$HOME/bin:*) echo yes;; *) echo no;; esac'" "yes"
-pending assert "has_bin_via_bashrc 'alias gst > /dev/null 2>&1 && echo yes || echo no'" "no"  # step 5
+assert "has_bin_via_bashrc 'alias gst > /dev/null 2>&1 && echo yes || echo no'" "no"
 
 # GBP_HOME is the Install directory, wherever the shell starts and whatever
 # it inherits (the last line of output, after any startup noise)
