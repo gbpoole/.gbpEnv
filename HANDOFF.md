@@ -3,23 +3,48 @@
 Use this file as the canonical handoff between sessions.
 
 ## Current Focus
-- [ ] Describe the active task in one sentence.
+- [ ] Restructure shell startup into Environment and Interactive files (ADR 0003).
 
 ## Status
-- Branch: `<branch-name>`
-- Last verified: `<YYYY-MM-DD HH:MM TZ>`
-- Owner: `<name or handle>`
+- Branch: `startup-split` (from `terminal-5`)
+- Last verified: plan agreed 2026-12-07; no implementation yet
+- Owner: gbpoole
 
 ## Completed This Session
-- Item
+- Startup-file audit planned; decisions recorded in `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.
+- Added Environment file / Interactive file / Login action to `GLOSSARY.md`.
 
 ## Next Actions
-1. First concrete next step.
-2. Second concrete next step.
-3. Third concrete next step.
+One commit per step; tests green after each (`make -f .test/Makefile tests` from `$GBP_HOME`).
+
+1. Characterization tests: login-shell `PATH` and exports; nested shell adds no
+   duplicates; `zsh -c` sees `${GBP_HOME}/bin`; aliases/prompt present only in
+   interactive shells.
+2. `GBP_HOME` resolution (inherited → resolved symlink → `$HOME`) and tracked minimal `.zshenv`.
+3. Make environment setup idempotent: all path-like variables via `add2path` or a sibling.
+4. Create `.profile` from the environment parts of `.bashrc` and all of `.bashrc.system`;
+   add `.zprofile`; `GBP_ENV_LOADED` fallback in `.bashrc` / `.zshrc`.
+5. Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc` (zsh stops sourcing `.bashrc`).
+6. Per-tool split (pyenv, fzf, completions, juliaup, cargo, luarocks, Perl, node, Homebrew);
+   remove juliaup-managed blocks.
+7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
+8. `pyenv-default` Makefile target; remove the bootstrap from startup.
+9. Install targets move existing non-symlink `~/.profile` / `~/.zshenv` to `*.local`.
+10. Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README
+    shared-account commands (bash and `ZDOTDIR=$PWD exec zsh -l`).
+11. `make -f .test/Makefile tests-linux`.
+
+## Deferred to the next audit (content, not placement)
+- Conda block runs despite `GBP_USE_CONDA=false` (`[ false -a … ]` is true).
+- `.zshrc` forces `TERM=xterm-256color` outside tmux.
+- `.bashrc.system` sets `LC_ALL`, overriding every other locale variable.
+- Stale macOS paths: mysql 5.7.19 Cellar, Intel `/usr/local` LLVM/TeX/Homebrew entries.
+- Duplicated setup: cargo env (4 places), fzf (twice in zsh), Homebrew and
+  `3rd_Party` / `my_code` bin dirs (twice each). Most disappear with steps 4–6.
 
 ## Risks or Blockers
-- None noted.
+- Every existing install needs the step 9 migration before restowing.
+- `.shrc` must stay valid in bash, zsh and POSIX sh.
 
 ## Notes
 - Keep this file short and practical.

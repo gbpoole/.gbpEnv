@@ -22,3 +22,4 @@ that capture important technical decisions and their tradeoffs.
 - `0000-template.md` - ADR template
 - `0001-session-and-decision-records.md` - Adopt session handoff file and ADR workflow
 - `0002-rename-handoff-file.md` - Rename `AGENT.md` to `HANDOFF.md`
+- `0003-split-startup-into-environment-and-interactive-files.md` - Split shell startup into Environment and Interactive files
