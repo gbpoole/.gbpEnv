@@ -12,17 +12,24 @@ umask 22
 ulimit -c 0
 unset autologout
 
-# It is possible to configure this environment somewhere
-# other than the home directory.  This is useful when you
-# want the configuration here to be applied in a shared-account
-# situation.  Set the path to the install here.
-if [ ! -f "${GBP_HOME}/.bashrc.system" ]; then
-    if [ -f ${PWD}/.bashrc ]; then
-       export GBP_HOME=${PWD}
-    else
-       export GBP_HOME=${HOME}
-    fi
+# Find the Install directory: keep an inherited GBP_HOME if it is one,
+# otherwise use the parent of the repo this file is linked from.  This lets
+# gbpEnv be installed somewhere other than $HOME on a shared account.
+# (zsh sets GBP_HOME in .zshenv before sourcing this file.)
+if [ -n "$BASH_VERSION" ] && { [ -z "$GBP_HOME" ] || [ ! -d "$GBP_HOME/.gbpEnv" ]; }; then
+    _gbp_file=${BASH_SOURCE[0]}
+    while [ -L "$_gbp_file" ]; do
+        _gbp_link=$(readlink "$_gbp_file")
+        case $_gbp_link in
+            /*) _gbp_file=$_gbp_link ;;
+            *)  _gbp_file=$(dirname "$_gbp_file")/$_gbp_link ;;
+        esac
+    done
+    GBP_HOME=$(cd -P "$(dirname "$_gbp_file")/../../.." 2> /dev/null && pwd) || GBP_HOME=
+    [ -d "$GBP_HOME/.gbpEnv" ] || GBP_HOME=$HOME
+    unset _gbp_file _gbp_link
 fi
+export GBP_HOME
 
 # Source .env file
 if [ -f "${GBP_HOME}/.env" ]; then

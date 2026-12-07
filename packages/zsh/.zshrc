@@ -18,32 +18,8 @@ if [ -z "$TMUX" ]; then
     export TERM="xterm-256color"
 fi
 
-# It is possible to configure this environment somewhere
-# other than the home directory.  This is useful when you
-# want the configuration here to be applied in a shared-account
-# situation.  Set the path to the install here.
-if [ ! -f "${GBP_HOME}/.zshrc" ]; then
-    if [ -f ${PWD}/.zshrc ]; then
-       export GBP_HOME=${PWD}
-    else
-       export GBP_HOME=${HOME}
-    fi
-fi
-
-# Source the bash config
-#
-# If we are starting-up an iterm session, then the config
-# will be in the home directory.  If we are not, then we
-# may be starting from an out-of-home position.
-if [ -z "$ITERM_PROFILE" ]; then
-    if [[ -s $PWD/.bashrc ]]; then
-        source $PWD/.bashrc
-    else
-        source ${GBP_HOME}/.bashrc
-    fi
-else
-    source ${GBP_HOME}/.bashrc
-fi
+# Source the bash config (GBP_HOME is set by .zshenv)
+source ${GBP_HOME}/.bashrc
 
 # Run initialisation script
 export ZSHCONFIG=${GBP_HOME}/.zsh-config

@@ -29,7 +29,7 @@ Adopt the conventional split, using the terms in `GLOSSARY.md`:
 
 | File | Role | Contents |
 |---|---|---|
-| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; in non-login shells only, `.profile` if `GBP_ENV_LOADED` is unset |
+| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; in non-login shells only, `.profile` if `GBP_ENV_LOADED` is unset; sources `~/.zshenv.local` last |
 | `.profile` (tracked) | Environment file | OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
 | `.shrc` (tracked) | shared Interactive file | aliases (from `.alias.bash`), Shared function loader; sources `~/.shrc.local` last |
 | `.bash_profile` | bash login | `.profile`, then `.bashrc`, then the tmux Login action |

@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-07, step 1 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-07, steps 1–2 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -21,7 +21,8 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    step removes the `pending` prefix from the assertions it makes true, and
    re-runs `make -f .test/Makefile env-baseline` after reviewing any intended
    change to the login environment.
-2. `GBP_HOME` resolution (inherited → resolved symlink → `$HOME`) and tracked minimal `.zshenv`.
+2. ~~`GBP_HOME` resolution and tracked minimal `.zshenv`~~ (done). The `.zshenv` half of
+   step 9 came with it: `LOCAL_FILES_<pkg>` in the Makefile.
 3. Make environment setup idempotent: all path-like variables via `add2path` or a sibling.
 4. Create `.profile` from the environment parts of `.bashrc` and all of `.bashrc.system`;
    add `.zprofile`; `GBP_ENV_LOADED` fallback in `.bashrc` (before the non-interactive
@@ -31,7 +32,7 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    remove juliaup-managed blocks.
 7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
 8. `pyenv-default` Makefile target; remove the bootstrap from startup.
-9. Install targets move existing non-symlink `~/.profile` / `~/.zshenv` to `*.local`.
+9. Add `.profile` to the Makefile's `LOCAL_FILES_bash` (`.zshenv` is already handled).
 10. Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README
     shared-account commands (bash and `ZDOTDIR=$PWD exec zsh -l`).
 11. `make -f .test/Makefile tests-linux`.

@@ -54,11 +54,31 @@ submodules-init:
 submodules-update:
 	@cd ${REPO_DIR};git submodule update --recursive
 
+############################################################
+## Startup files a package tracks that may already exist  ##
+## as plain files (written by an installer, or predating  ##
+## the package).  Stow won't link over them, so they are  ##
+## moved to <file>.local, which the package sources.      ##
+############################################################
+LOCAL_FILES_zsh = .zshenv
+define move_local_files
+	@for f in $(LOCAL_FILES_$(1)); do \
+	    if [ -f ${INSTALL_DIR}/$$f ] && [ ! -L ${INSTALL_DIR}/$$f ]; then \
+	        if [ -e ${INSTALL_DIR}/$$f.local ]; then \
+	            $(ECHO) "${INSTALL_DIR}/$$f and $$f.local both exist; merge them into $$f.local and remove $$f"; exit 1; \
+	        fi; \
+	        mv ${INSTALL_DIR}/$$f ${INSTALL_DIR}/$$f.local; \
+	        $(ECHO) "Moved ${INSTALL_DIR}/$$f to $$f.local"; \
+	    fi; \
+	done
+endef
+
 #################################
 ### Install packages with Stow ##
 #################################
 .PHONY: $(addsuffix .install,$(PACKAGE_LIST)) packages-install
 $(addsuffix .install,$(PACKAGE_LIST)):
+	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Installing $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages $(basename $@)
 	@$(ECHO) Done.
@@ -79,6 +99,7 @@ packages-uninstall: check_stow $(addsuffix .uninstall,$(PACKAGE_LIST))
 ###################################
 .PHONY: $(addsuffix .reinstall,$(PACKAGE_LIST)) packages-reinstall
 $(addsuffix .reinstall,$(PACKAGE_LIST)):
+	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Reinstalling $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages -R $(basename $@)
 	@$(ECHO) Done.

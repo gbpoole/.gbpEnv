@@ -14,12 +14,12 @@ GBPENV_SEMICOLON_PATHS='LUA_PATH LUA_CPATH'
 # Where 'make -f .test/Makefile env-baseline' saves the environment to compare against
 GBPENV_BASELINE_DIR=${GBPENV_BASELINE_DIR:-.cache/gbpenv-test}
 
-# Run a command in shell $1 started with options $2, from an empty environment
-# (as a fresh login would be), on a pseudo-terminal.  TMUX is set to skip the
-# tmux auto-attach.
+# Run command $3 in shell $1 started with options $2, from an empty environment
+# (as a fresh login would be) plus any assignments in $4, on a pseudo-terminal.
+# TMUX is set to skip the tmux auto-attach.
 clean_shell() {
     on_tty "env -i HOME='$HOME' USER='$USER' LOGNAME='$USER' SHELL=$(command -v $1) \
-TERM=xterm-256color TMUX=gbpenv-test PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+TERM=xterm-256color TMUX=gbpenv-test PATH=/usr/bin:/bin:/usr/sbin:/sbin $4 \
 $(command -v $1) $2 -c '$3'"
 }
 

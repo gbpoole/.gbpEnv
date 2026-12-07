@@ -64,6 +64,27 @@ has_bin_via_bashrc() { clean_shell bash '' ". \$HOME/.bashrc; ${1}"; }
 assert "has_bin_via_bashrc 'case :\$PATH: in *:\$HOME/bin:*) echo yes;; *) echo no;; esac'" "yes"
 pending assert "has_bin_via_bashrc 'alias gst > /dev/null 2>&1 && echo yes || echo no'" "no"  # step 5
 
+# GBP_HOME is the Install directory, wherever the shell starts and whatever
+# it inherits (the last line of output, after any startup noise)
+gbp_home() { clean_shell $1 "$2" 'echo $GBP_HOME' "$3" | tail -n 1; }
+mkdir $tmp/decoy
+touch $tmp/decoy/.bashrc $tmp/decoy/.zshrc
+for sh in bash zsh; do
+    assert "cd $tmp/decoy && gbp_home $sh -i" "$HOME"
+    assert "gbp_home $sh -i GBP_HOME=$tmp/decoy" "$HOME"
+done
+
+# Shared-account install: the repo cloned into a directory other than $HOME,
+# entered as the README describes.  GBP_HOME and the paths follow it.
+shared=$(cd -P $tmp && pwd)/shared
+mkdir -p $shared/.gbpEnv/packages
+cp -R .gbpEnv/packages/bash .gbpEnv/packages/zsh .gbpEnv/packages/bin $shared/.gbpEnv/packages
+stow -d $shared/.gbpEnv/packages -t $shared bash zsh bin
+# (add2path stores physical paths, and Stow links the whole of bin/ here)
+shared_env() { cd $shared && clean_shell $1 "$2" 'echo $GBP_HOME; case :$PATH: in *:$(cd -P $GBP_HOME/bin && pwd):*) echo yes;; *) echo no;; esac' "$3" | tail -n 2; }
+assert "shared_env bash '--rcfile .bashrc -i'" "$shared\nyes"
+assert "shared_env zsh -il ZDOTDIR=$shared" "$shared\nyes"
+
 rm -rf $tmp
 
 # end of test suite
