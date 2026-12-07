@@ -30,6 +30,24 @@ _Avoid_: rc file (for this meaning)
 Something done once per login session rather than per shell, such as attaching to a tmux session.
 _Avoid_: login hook
 
+## Per-machine configuration
+
+**Option**:
+A named setting the configuration reads to decide its behaviour, listed with its default in one tracked catalogue.
+_Avoid_: flag, switch, toggle
+
+**Machine settings**:
+The values of Options chosen for one machine, kept outside the repo and read before anything that uses them.
+_Avoid_: local config, host config
+
+**Local addition**:
+Code appended to startup on one machine, by hand or by an installer, kept outside the repo and run after everything else.
+_Avoid_: local config, override
+
+**Migration**:
+A step, safe to repeat, that brings an existing install up to date after a change to how the configuration is laid out.
+_Avoid_: upgrade script
+
 ## Shell functions
 
 **Shared function**:

@@ -23,3 +23,4 @@ that capture important technical decisions and their tradeoffs.
 - `0001-session-and-decision-records.md` - Adopt session handoff file and ADR workflow
 - `0002-rename-handoff-file.md` - Rename `AGENT.md` to `HANDOFF.md`
 - `0003-split-startup-into-environment-and-interactive-files.md` - Split shell startup into Environment and Interactive files
+- `0004-machine-settings-outside-the-repo.md` - Keep Machine settings outside the repo, with a tracked Option catalogue
