@@ -30,6 +30,7 @@ VERSION-openssl=1.1.1k
 VERSION-cfitsio=3450
 VERSION-fftw2=2.1.5
 VERSION-fftw3=3.3.10
+VERSION-pyenv-default=3.14.3
 PLATFORM-node=${GBP_NODE_PLATFORM}
 
 # Set install directory
@@ -175,8 +176,21 @@ pyenv-build:
 pyenv-install:
 	@git clone https://github.com/pyenv/pyenv.git ${GBP_HOME}/.pyenv
 	@git clone https://github.com/pyenv/pyenv-virtualenv.git ${GBP_HOME}/.pyenv/plugins/pyenv-virtualenv
-	@git clone https://github.com/pyenv/pyenv-update.git $(pyenv root)/plugins/pyenv-update
+	@git clone https://github.com/pyenv/pyenv-update.git ${GBP_HOME}/.pyenv/plugins/pyenv-update
 pyenv-clean:
+
+# The default Python environment that interactive shells activate (named by
+# GBP_PYENV_DEFAULT_ENV in .profile); also made the 'pyenv global' version.
+# Safe to re-run, e.g. after changing VERSION-pyenv-default.
+PYENV_DEFAULT_ENV = $(or ${GBP_PYENV_DEFAULT_ENV},default)
+.PHONY: pyenv-default
+pyenv-default:
+	pyenv install -s ${VERSION-pyenv-default}
+	@link="$$(pyenv root)/versions/${PYENV_DEFAULT_ENV}"; \
+	    if [ -L "$$link" ] && [ ! -e "$$link" ]; then rm "$$link"; fi
+	pyenv prefix ${PYENV_DEFAULT_ENV} > /dev/null 2>&1 || \
+	    pyenv virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
+	pyenv global ${PYENV_DEFAULT_ENV}
 
 ############
 ## Poetry ##

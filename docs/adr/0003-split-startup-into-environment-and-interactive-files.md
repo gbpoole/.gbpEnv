@@ -60,8 +60,9 @@ Rules:
   `ZERR` traps and `ERR_EXIT` while reading startup files, so it traces every line
   instead (`xtrace` with a `file:line` `PS4`).
 - Startup files have no side effects: no installing, downloading or creating files.
-  The pyenv default environment is created by a `pyenv-default` Makefile target and
-  selected with `pyenv global`.
+  The pyenv default environment is created by a `pyenv-default` target in the
+  3rd_Party Makefile and selected with `pyenv global`. Interactive shells still
+  `pyenv activate` it, since tools such as uv and poetry look for `VIRTUAL_ENV`.
 - Tools are installed with `--no-modify-path`; their setup is written explicitly and
   guarded in the tracked files.
 - `GBP_HOME` resolution: keep an inherited value if `${GBP_HOME}/.gbpEnv` exists;

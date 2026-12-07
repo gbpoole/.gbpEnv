@@ -32,27 +32,15 @@ if ! type add2path > /dev/null 2>&1; then
     unset my_autoload_path
 fi
 
-# pyenv shell integration (search paths are set in .profile; leave them be)
+# pyenv shell integration (search paths are set in .profile; leave them be).
+# Activate the default environment, which sets VIRTUAL_ENV for the tools
+# that look for it; create it with 'make pyenv-default' in 3rd_Party.
 if type pyenv > /dev/null 2>&1; then
-   default_pyenv_env_link="${PYENV_ROOT}/versions/${GBP_PYENV_DEFAULT_ENV}"
    eval "$(pyenv init - --no-push-path)"
    eval "$(pyenv virtualenv-init - | grep -v '^export PATH=')"
-   if ! pyenv prefix ${GBP_PYENV_DEFAULT_ENV} >/dev/null 2>&1; then
-      echo "Default Python environment ("${GBP_PYENV_DEFAULT_ENV}") not found ... initializing ..."
-      pyenv install -s ${GBP_PYENV_DEFAULT_VERSION}
-      pyenv virtualenv ${GBP_PYENV_DEFAULT_VERSION} ${GBP_PYENV_DEFAULT_ENV}
-      if ! pyenv prefix ${GBP_PYENV_DEFAULT_ENV} >/dev/null 2>&1; then
-         if [[ -L "${default_pyenv_env_link}" && ! -e "${default_pyenv_env_link}" ]]; then
-            rm "${default_pyenv_env_link}"
-            pyenv virtualenv ${GBP_PYENV_DEFAULT_VERSION} ${GBP_PYENV_DEFAULT_ENV}
-         fi
-      fi
-      pyenv global ${GBP_PYENV_DEFAULT_ENV}
-   fi
-   pyenv activate ${GBP_PYENV_DEFAULT_ENV} 2>/dev/null
+   pyenv activate ${GBP_PYENV_DEFAULT_ENV} > /dev/null 2>&1
 fi
 unset PYENV_VERSION
-unset default_pyenv_env_link
 
 # --- Add color to some things ---
 
