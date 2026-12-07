@@ -13,6 +13,12 @@ ${TEST_LIST}:
 tests: ${TEST_LIST}
 	@$(ECHO) tests processed
 
+# Save the current login environment of each shell; test_startup_env.sh then
+# reports any change to it.  Re-run after reviewing an intended change.
+.PHONY: env-baseline
+env-baseline:
+	@bash -c '. .test/lib/on_tty.sh; . .test/lib/startup_env.sh; write_env_baselines'
+
 # Run the whole suite in clean Linux containers (needs a running Docker daemon).
 # Each image installs the current working tree of the repo from scratch.
 LINUX_BASES = ubuntu:24.04 rockylinux/rockylinux:9

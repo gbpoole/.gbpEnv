@@ -29,11 +29,11 @@ Adopt the conventional split, using the terms in `GLOSSARY.md`:
 
 | File | Role | Contents |
 |---|---|---|
-| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME` |
+| `.zshenv` (tracked, minimal) | every zsh | find `GBP_HOME`; set `ZDOTDIR` when it differs from `$HOME`; in non-login shells only, `.profile` if `GBP_ENV_LOADED` is unset |
 | `.profile` (tracked) | Environment file | OS / locale / host detection (absorbs `.bashrc.system`), all search paths, per-tool environment (cargo, juliaup, pyenv root and shims, Perl, node, luarocks, Homebrew); sets `GBP_ENV_LOADED`; sources `~/.profile.local` last |
 | `.shrc` (tracked) | shared Interactive file | aliases (from `.alias.bash`), Shared function loader; sources `~/.shrc.local` last |
 | `.bash_profile` | bash login | `.profile`, then `.bashrc`, then the tmux Login action |
-| `.bashrc` | bash Interactive file | return early if non-interactive; `.profile` if `GBP_ENV_LOADED` is unset; `.shrc`; bash-only prompt, completion, fzf, `pyenv init` |
+| `.bashrc` | bash Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; then return early if non-interactive; `.shrc`; bash-only prompt, completion, fzf, `pyenv init` |
 | `.zprofile` | zsh login | `emulate sh -c '. .profile'` |
 | `.zshrc` | zsh Interactive file | `.profile` if `GBP_ENV_LOADED` is unset; `.shrc`; `_init.sh`, compinit, fzf, `pyenv init`. No longer sources `.bashrc` |
 | `.zlogin` | zsh login, last | zcompile of the completion dump; the tmux Login action |
@@ -44,6 +44,11 @@ Rules:
   `LD_LIBRARY_PATH`, `CPATH`, `INCLUDE`, `PKG_CONFIG_PATH`, `PERL5LIB`) is changed only
   through `add2path` or a sibling helper. This is what makes the `GBP_ENV_LOADED`
   fallback in the Interactive files safe.
+- Remote commands (`ssh host cmd`) start non-interactive, non-login shells, which
+  read only `.zshenv` (zsh) or `.bashrc` (bash, as built by Linux distributions).
+  Both therefore load the Environment file when it isn't inherited: `.bashrc` before
+  its non-interactive early return, `.zshenv` only in non-login shells, since login
+  shells load it from `.zprofile` after macOS `path_helper` has run.
 - Shared functions are loaded by one idempotent loader called from both `.profile`
   (it needs `add2path`) and `.shrc` (zsh does not inherit functions).
 - Startup files have no side effects: no installing, downloading or creating files.

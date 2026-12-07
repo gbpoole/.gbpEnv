@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: plan agreed 2026-12-07; no implementation yet
+- Last verified: 2026-12-07, step 1 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -17,13 +17,15 @@ Use this file as the canonical handoff between sessions.
 ## Next Actions
 One commit per step; tests green after each (`make -f .test/Makefile tests` from `$GBP_HOME`).
 
-1. Characterization tests: login-shell `PATH` and exports; nested shell adds no
-   duplicates; `zsh -c` sees `${GBP_HOME}/bin`; aliases/prompt present only in
-   interactive shells.
+1. ~~Characterization tests~~ (done: `.test/tests/test_startup_env.sh`). Each later
+   step removes the `pending` prefix from the assertions it makes true, and
+   re-runs `make -f .test/Makefile env-baseline` after reviewing any intended
+   change to the login environment.
 2. `GBP_HOME` resolution (inherited → resolved symlink → `$HOME`) and tracked minimal `.zshenv`.
 3. Make environment setup idempotent: all path-like variables via `add2path` or a sibling.
 4. Create `.profile` from the environment parts of `.bashrc` and all of `.bashrc.system`;
-   add `.zprofile`; `GBP_ENV_LOADED` fallback in `.bashrc` / `.zshrc`.
+   add `.zprofile`; `GBP_ENV_LOADED` fallback in `.bashrc` (before the non-interactive
+   return), `.zshrc`, and `.zshenv` (non-login shells only).
 5. Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc` (zsh stops sourcing `.bashrc`).
 6. Per-tool split (pyenv, fzf, completions, juliaup, cargo, luarocks, Perl, node, Homebrew);
    remove juliaup-managed blocks.
@@ -41,6 +43,9 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
 - Stale macOS paths: mysql 5.7.19 Cellar, Intel `/usr/local` LLVM/TeX/Homebrew entries.
 - Duplicated setup: cargo env (4 places), fzf (twice in zsh), Homebrew and
   `3rd_Party` / `my_code` bin dirs (twice each). Most disappear with steps 4–6.
+- Login environment exports a variable literally named `export`.
+- `CONDA_EXE` / `CONDA_PYTHON_EXE` point at `/Users/gpoole/` (another username).
+- `LANG=C.UTF-8` while every `LC_*` is `en_AU.UTF-8`.
 
 ## Risks or Blockers
 - Every existing install needs the step 9 migration before restowing.

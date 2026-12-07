@@ -1,0 +1,70 @@
+#!/bin/bash
+
+. .test/assert/assert.sh
+. .test/lib/on_tty.sh
+. .test/lib/startup_env.sh
+
+# What the startup files put in the environment, for each kind of shell.
+# Shells start from an empty environment, as a fresh login would.  Like
+# test_interactive_startup.sh, these read the installed files in $HOME.
+#
+# Assertions marked 'pending' describe the layout planned in ADR 0003 and are
+# enabled by the step that implements them (see HANDOFF.md).  Run them anyway
+# with GBPENV_RUN_PENDING=1.
+tmp=$(mktemp -d)
+
+has_bin()   { clean_shell $1 "$2" 'case :$PATH: in *:$HOME/bin:*) echo yes;; *) echo no;; esac'; }
+has_alias() { clean_shell $1 "$2" 'alias gst > /dev/null 2>&1 && echo yes || echo no'; }
+
+# A child shell inherits its environment and must not add to it again
+nested_growth() {
+    clean_shell $1 -il "env > $tmp/parent; $1 -i -c \"env > $tmp/child\"" > /dev/null
+    diff <(raw_paths $tmp/parent) <(raw_paths $tmp/child)
+}
+
+# Compare a login environment with the saved baseline (when there is one)
+baseline_diff() {
+    dump_env $1 -il $tmp/env
+    diff "$GBPENV_BASELINE_DIR/env-$1.txt" <(normalise_env $tmp/env)
+}
+
+for sh in bash zsh; do
+    # Interactive shells get the environment and the aliases
+    assert "has_bin $sh -il"   "yes"
+    assert "has_bin $sh -i"    "yes"
+    assert "has_alias $sh -il" "yes"
+    assert "has_alias $sh -i"  "yes"
+
+    # A plain non-interactive shell gets no aliases
+    assert "has_alias $sh ''" "no"
+
+    # Re-running startup in a child shell leaves search paths unchanged (step 3)
+    pending assert "nested_growth $sh" ""
+
+    # The login environment hasn't changed unexpectedly.  After an intended
+    # change, review the diff and re-run 'make -f .test/Makefile env-baseline'.
+    if [ -f "$GBPENV_BASELINE_DIR/env-$sh.txt" ]; then
+        assert "baseline_diff $sh" ""
+    fi
+done
+
+# Non-interactive login shells get the environment but not the aliases
+assert "has_bin bash -l" "yes"
+pending assert "has_bin zsh -l" "yes"         # step 4: .zprofile
+pending assert "has_alias bash -l" "no"       # step 5: .bashrc interactive only
+assert "has_alias zsh -l" "no"
+
+# Remote commands ('ssh host cmd') start non-interactive, non-login shells.
+# zsh reads only .zshenv, which must load the environment when it isn't
+# inherited.  bash reads only .bashrc (when built with SSH_SOURCE_BASHRC, as
+# Linux distributions do), which must load it before returning early.
+assert "has_bin bash ''" "no"
+pending assert "has_bin zsh ''" "yes"         # step 4: .zshenv fallback
+has_bin_via_bashrc() { clean_shell bash '' ". \$HOME/.bashrc; ${1}"; }
+assert "has_bin_via_bashrc 'case :\$PATH: in *:\$HOME/bin:*) echo yes;; *) echo no;; esac'" "yes"
+pending assert "has_bin_via_bashrc 'alias gst > /dev/null 2>&1 && echo yes || echo no'" "no"  # step 5
+
+rm -rf $tmp
+
+# end of test suite
+assert_end startup_env_tests

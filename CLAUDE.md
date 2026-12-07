@@ -41,7 +41,8 @@ A broken rc file breaks every new shell, so before reporting a shell change as d
 
 1. Run `make -f .test/Makefile tests` from `$GBP_HOME`. This covers non-interactive, interactive and login startup for both shells. The interactive tests run under `script` via `.test/lib/on_tty.sh`; interactive shells started without a pseudo-terminal print spurious `can't change option: zle` and job-control warnings.
 2. If you added or removed a file in a Package, restow it first (`make -f .gbpEnv/Makefile <pkg>.reinstall`), because the interactive tests use the installed files in `$HOME`.
-3. For anything that could affect Linux, also run `make -f .test/Makefile tests-linux` from `$GBP_HOME`. It needs a running Docker daemon. It installs the current working tree from scratch in Ubuntu 24.04 and Rocky 9 containers (`.test/docker/Dockerfile`) and runs the same suite. If Docker isn't available, say the Linux side is unverified.
+3. `test_startup_env.sh` compares each shell's login environment with a baseline saved by `make -f .test/Makefile env-baseline` (in `$GBP_HOME/.cache/gbpenv-test`, untracked). After an intended change to the environment, review the reported diff, then re-run that target. Assertions prefixed with `pending` describe planned behaviour (ADR 0003) and only run with `GBPENV_RUN_PENDING=1`.
+4. For anything that could affect Linux, also run `make -f .test/Makefile tests-linux` from `$GBP_HOME`. It needs a running Docker daemon. It installs the current working tree from scratch in Ubuntu 24.04 and Rocky 9 containers (`.test/docker/Dockerfile`) and runs the same suite. If Docker isn't available, say the Linux side is unverified.
 
 ## Shell startup architecture
 
