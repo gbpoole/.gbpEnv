@@ -1,44 +1,53 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
-# I got this code from here: https://unix.stackexchange.com/questions/26047/how-to-correctly-add-a-path-to-path
+# Based on: https://unix.stackexchange.com/questions/26047/how-to-correctly-add-a-path-to-path
 add2path() {
     local usage="\
-Usage: add2path [-f] [-b] [-n] [-q] DIR
+Usage: add2path [-f] [-b] [-n] [-q] [-v VAR] DIR
   -f Force dir to be readded even if already in path
   -b Add dir to the end of the path (otherwise, it's added to the front by default).
   -n Nonexistent dirs do not return error status
-  -q Quiet mode"
+  -q Quiet mode
+  -v Add to the colon-separated variable VAR instead of PATH (and export it)"
 
-    local tofront=false toback=false errcode=1 qecho=echo
+    local tofront=false toback=false errcode=1 qecho=echo var=PATH
     while true; do case "$1" in
         -f)     tofront=true;       shift;;
         -b)     toback=true;        shift;;
         -n)     errcode=0;          shift;;
         -q)     qecho=':';          shift;;
+        -v)     var=$2;             shift 2;;
         *)      break;;
     esac; done
 
     # Bad params always produce message and error code
-    [[ -z $1 ]] && { echo 1>&2 "$usage"; return 1; }
+    [[ -z $1 || -z $var ]] && { echo 1>&2 "$usage"; return 1; }
 
     # Return an error if the path does not exist
     [[ -d $1 ]] || { $qecho 1>&2 "$1 is not a directory."; return $errcode; }
 
-    # Make requested changes to PATH
-    _path_in="$1"
-    _dir="$(cd $_path_in && pwd -P)"
-    if [[ :$PATH: =~ :$_dir: ]]; then
-        $tofront || { $qecho 1>&2 "$_dir already in path."; return 0; }
-        PATH="${PATH#$_dir:}"        # remove if at start
-        PATH="${PATH%:$_dir}"        # remove if at end
-        PATH="${PATH//:$_dir:/:}"    # remove if in middle
+    local _dir _val
+    _dir="$(cd "$1" && pwd -P)"
+    eval "_val=\${$var}"
+
+    # Make requested changes to the variable.  Removing works on the value
+    # wrapped in colons, so first, last and only entries are found alike.
+    if [[ :$_val: == *:"$_dir":* ]]; then
+        $tofront || { $qecho 1>&2 "$_dir already in $var."; return 0; }
+        _val=":$_val:"
+        while [[ $_val == *:"$_dir":* ]]; do
+            _val=${_val/:"$_dir":/:}
+        done
+        _val=${_val#:}
+        _val=${_val%:}
     fi
-    if [ $toback = true ]; then
-        PATH="$PATH:$_dir"
+    if [ -z "$_val" ]; then
+        _val=$_dir
+    elif [ $toback = true ]; then
+        _val="$_val:$_dir"
     else
-        PATH="$_dir:$PATH"
+        _val="$_dir:$_val"
     fi
-    unset _dir
-    unset _path_in
+    eval "export $var=\$_val"
 }

@@ -38,8 +38,8 @@ for sh in bash zsh; do
     # A plain non-interactive shell gets no aliases
     assert "has_alias $sh ''" "no"
 
-    # Re-running startup in a child shell leaves search paths unchanged (step 3)
-    pending assert "nested_growth $sh" ""
+    # Re-running startup in a child shell leaves search paths unchanged
+    assert "nested_growth $sh" ""
 
     # The login environment hasn't changed unexpectedly.  After an intended
     # change, review the diff and re-run 'make -f .test/Makefile env-baseline'.

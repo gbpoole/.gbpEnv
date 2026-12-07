@@ -57,29 +57,33 @@ fi
 unset my_autoload_path
 
 # Make sure /usr/local/bin is in the PATH
-add2path -q /usr/local/bin
+add2path -q -f /usr/local/bin
 
 # Set all system-specific stuff
 source ${GBP_HOME}/.bashrc.system
 
 # Add '3rd_Party' and 'my_code' directories to paths
-add2path -q ${GBP_HOME}/my_code/bin
-add2path -q ${GBP_HOME}/3rd_Party/bin
-export LD_LIBRARY_PATH="${GBP_HOME}/my_code/lib:${GBP_HOME}/3rd_Party/lib:${LD_LIBRARY_PATH}"
-export INCLUDE="${GBP_HOME}/my_code/include:${GBP_HOME}/3rd_Party/include:${INCLUDE}"
-export CPATH="${GBP_HOME}/my_code/include:${GBP_HOME}/3rd_Party/include:${CPATH}"
-export PKG_CONFIG_PATH=${GBP_HOME}/3rd_Party/lib/pkgconfig:${PKG_CONFIG_PATH}
+add2path -q -f ${GBP_HOME}/my_code/bin
+add2path -q -f ${GBP_HOME}/3rd_Party/bin
+add2path -q -f -v LD_LIBRARY_PATH ${GBP_HOME}/3rd_Party/lib
+add2path -q -f -v LD_LIBRARY_PATH ${GBP_HOME}/my_code/lib
+for _gbp_var in INCLUDE CPATH; do
+    add2path -q -f -v $_gbp_var ${GBP_HOME}/3rd_Party/include
+    add2path -q -f -v $_gbp_var ${GBP_HOME}/my_code/include
+done
+unset _gbp_var
+add2path -q -f -v PKG_CONFIG_PATH ${GBP_HOME}/3rd_Party/lib/pkgconfig
 
 # If using a custom-installed gcc, then 3rd party libraries will end-up in the following 
 # path ... prepend it to make sure it is preferred over a system install
-export LD_LIBRARY_PATH="${GBP_HOME}/3rd_Party/lib64:${LD_LIBRARY_PATH}"
+add2path -q -f -v LD_LIBRARY_PATH ${GBP_HOME}/3rd_Party/lib64
 
 # Add ~/bin to PATH
-add2path -q ${GBP_HOME}/bin
+add2path -q -f ${GBP_HOME}/bin
 
 # Set-up Anaconda
 GBP_USE_CONDA=false
-if [ ${GBP_USE_CONDA} -a -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
+if [ "$GBP_USE_CONDA" = true ] && [ -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
     source ${GBP_CONDA_PATH}/etc/profile.d/conda.sh
 
     # Set-up some scripts so that Tox can find all the versions of 
@@ -124,7 +128,7 @@ if [ ${GBP_USE_CONDA} -a -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
               fi
           done
       fi
-      add2path -q $GBP_CONDA_SCRIPTS_PATH
+      add2path -q -f $GBP_CONDA_SCRIPTS_PATH
       if [ -n "$ZSH_VERSION" ]; then
           setopt nomatch
       fi
@@ -157,8 +161,8 @@ if [ ${GBP_USE_CONDA} -a -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
 
 # Configure Perl
   export PERL_LOCAL_LIB_ROOT=${GBP_HOME}/.perl5
-  export PATH=${PERL_LOCAL_LIB_ROOT}/bin:$PATH
-  export PERL5LIB=${PERL_LOCAL_LIB_ROOT}/lib/perl5:$PERL5LIB
+  add2path -q -f ${PERL_LOCAL_LIB_ROOT}/bin
+  add2path -q -f -v PERL5LIB ${PERL_LOCAL_LIB_ROOT}/lib/perl5
   export PERL_MB_OPT="--install_base \"${PERL_LOCAL_LIB_ROOT}\""
   export PERL_MM_OPT="INSTALL_BASE=${PERL_LOCAL_LIB_ROOT}"
 
@@ -166,7 +170,7 @@ if [ ${GBP_USE_CONDA} -a -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
 
 # Set 'default' Anaconda environment
 # This needs to be after the autoload functions are loaded
-  if [ ${GBP_USE_CONDA} -a type conda.load > /dev/null 2>&1 ]; then
+  if [ "$GBP_USE_CONDA" = true ] && type conda.load > /dev/null 2>&1; then
     conda.load default
   fi
 
@@ -182,6 +186,8 @@ if type pyenv > /dev/null 2>&1; then
    export PYENV_VIRTUALENV_DISABLE_PROMPT=1
    eval "$(pyenv init -)"
    eval "$(pyenv virtualenv-init -)"
+   # virtualenv-init prepends its shims even when present; collapse repeats
+   add2path -q -f ${PYENV_ROOT}/plugins/pyenv-virtualenv/shims
    if ! pyenv prefix ${GBP_PYENV_DEFAULT_ENV} >/dev/null 2>&1; then
       echo "Default Python environment ("${GBP_PYENV_DEFAULT_ENV}") not found ... initializing ..."
       pyenv install -s ${GBP_PYENV_DEFAULT_VERSION}
@@ -241,11 +247,14 @@ else
     export GBP_NODE_PLATFORM=linux-x64
 fi
 export NODEJS_HOME=${GBP_HOME}/3rd_Party/node-v${GBP_NODE_VERSION}-${GBP_NODE_PLATFORM}
-add2path -q $NODEJS_HOME/bin
+add2path -q -f $NODEJS_HOME/bin
 
 # Configure Luarocks (Lua package installer)
 if command -v luarocks &> /dev/null; then
-    eval `luarocks path`
+    # luarocks only adds its bin dir when missing, which reorders PATH in
+    # nested shells; add it with add2path instead
+    eval "$(luarocks path --no-bin)"
+    add2path -q -f ${HOME}/.luarocks/bin
 fi
 
 # Configure Fuzzy Finder (fzf)
@@ -273,24 +282,10 @@ fi
 # return should be zero.
 true
 
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
-case ":$PATH:" in
-    *:${GBP_HOME}/.juliaup/bin:*)
-        ;;
-
-    *)
-        export PATH=${GBP_HOME}/.juliaup/bin${PATH:+:${PATH}}
-        ;;
-esac
-# Tab completion for juliaup and julia channel selection
-[ -n "${BASH_VERSION:-}" ] && [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ] && source "${GBP_HOME}/.julia/juliaup/completions/bash.sh"
-
-# <<< juliaup initialize <<<
-
-# The juliaup block above ends with a test that fails ($?=1) where juliaup
-# isn't installed; return 0 instead.  Kept outside the block, which juliaup
-# rewrites.
-true
+# Julia (juliaup).  Configured here rather than by juliaup's own managed
+# block, which only adds its bin dir when missing and so reorders PATH in
+# nested shells; install with 'juliaup ... --no-modify-path'.
+add2path -q -f ${GBP_HOME}/.juliaup/bin
+if [ -n "${BASH_VERSION:-}" ] && [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ]; then
+    source "${GBP_HOME}/.julia/juliaup/completions/bash.sh"
+fi

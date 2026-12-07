@@ -52,10 +52,10 @@ if [ -n $GBP_HOSTNAME ]; then
     fi
 
     # Add LLVM/Clang to the path
-    add2path -q /usr/local/opt/llvm/bin
+    add2path -q -f /usr/local/opt/llvm/bin
 
     # Add MacTex to the path
-    add2path -q /usr/local/texlive/latest/bin/x86_64-darwin
+    add2path -q -f /usr/local/texlive/latest/bin/x86_64-darwin
 
     # Add mySQL to the path
     export MYSQL_PATH=/usr/local/Cellar/mysql/5.7.19  
@@ -64,15 +64,22 @@ if [ -n $GBP_HOSTNAME ]; then
     # Set paths for Homebrew.  Add the Homebrew direcory and 
     # place the Homebrew bin directory before system directory.
     # This ensures that the Homebrew installs override all others.
-    add2path -q /usr/local/bin
-    add2path -q /usr/local/sbin
-    add2path -q /opt/homebrew/bin
+    add2path -q -f /usr/local/bin
+    add2path -q -f /usr/local/sbin
+    add2path -q -f /opt/homebrew/bin
     add2path -f /opt/homebrew/opt/llvm/bin
 
-    export LIBRARY_PATH=${GBP_HOME}/my_code/lib:${GBP_HOME}/3rd_Party/lib:/opt/homebrew/lib/:/opt/homebrew/opt/:$LIBRARY_PATH
-    export LD_LIBRARY_PATH=${GBP_HOME}/my_code/lib:${GBP_HOME}/3rd_Party/lib:/opt/homebrew/lib/:/opt/homebrew/opt/:$LD_LIBRARY_PATH
-    export CPATH=${GBP_HOME}/my_code/include:${GBP_HOME}/3rd_Party/include:/opt/homebrew/include/:$CPATH
-    export INCLUDE=${GBP_HOME}/my_code/include:${GBP_HOME}/3rd_Party/include:/opt/homebrew/include/:$INCLUDE
+    # Library and header search paths.  Each dir is added to the front, so
+    # they are listed here in reverse order of preference.
+    for _gbp_dir in /opt/homebrew/opt /opt/homebrew/lib ${GBP_HOME}/3rd_Party/lib ${GBP_HOME}/my_code/lib; do
+        add2path -q -f -v LIBRARY_PATH $_gbp_dir
+        add2path -q -f -v LD_LIBRARY_PATH $_gbp_dir
+    done
+    for _gbp_dir in /opt/homebrew/include ${GBP_HOME}/3rd_Party/include ${GBP_HOME}/my_code/include; do
+        add2path -q -f -v CPATH $_gbp_dir
+        add2path -q -f -v INCLUDE $_gbp_dir
+    done
+    unset _gbp_dir
 
     # Set installation dir of Ananaconda
     export GBP_CONDA_PATH=${GBP_HOME}/miniconda3/
