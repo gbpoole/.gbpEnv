@@ -1,0 +1,23 @@
+# vim:syntax=sh
+# vim:filetype=sh
+
+# Attach to the 'default' tmux session, creating it if needed, unless this
+# shell is already inside tmux (or screen).  The Login action run at the end
+# of .bash_profile and .zlogin.  Set GBP_TMUX_CMD to use another command in
+# place of tmux (e.g. in tests).
+gbp_tmux_attach () {
+    local tmux_cmd=${GBP_TMUX_CMD:-tmux}
+    local session=default
+
+    command -v $tmux_cmd > /dev/null 2>&1 || return 0
+    [ -z "$TMUX" ] || return 0
+    case $TERM in
+        screen*|tmux*) return 0 ;;
+    esac
+
+    if $tmux_cmd has-session -t $session > /dev/null 2>&1; then
+        $tmux_cmd -2 attach-session -t $session
+    else
+        $tmux_cmd -2 new-session -s $session
+    fi
+}

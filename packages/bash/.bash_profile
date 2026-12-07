@@ -20,3 +20,8 @@ if [ "$_gbp_debug" = .bash_profile ]; then
     trap - ERR
     unset _gbp_debug
 fi
+
+# Login action: run interactive logins to remote (non-Mac) hosts in tmux
+if [[ $- == *i* && $GBP_OS != Mac ]]; then
+    gbp_tmux_attach
+fi

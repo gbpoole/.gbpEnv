@@ -32,19 +32,6 @@ if ! type add2path > /dev/null 2>&1; then
     unset my_autoload_path
 fi
 
-# Run all remote interactive shells in tmux (a Login action; moves in step 7)
-  if [[ ! $GBP_OS = 'Mac' ]]; then
-      TMUX_CMD="tmux"
-      TMUX_DEFAULT_SESSION="default"
-      if command -v tmux &> /dev/null && [ -n "$PS1" ] && [[ ! "$TERM" =~ screen ]] && [[ ! "$TERM" =~ tmux ]] && [ -z "$TMUX" ]; then
-          if tmux has-session -t $TMUX_DEFAULT_SESSION 2>/dev/null; then
-              ${TMUX_CMD} -2 attach-session -t $TMUX_DEFAULT_SESSION
-          else
-              ${TMUX_CMD} -2 new-session -s $TMUX_DEFAULT_SESSION
-          fi
-      fi
-  fi
-
 # pyenv shell integration (search paths are set in .profile; leave them be)
 if type pyenv > /dev/null 2>&1; then
    default_pyenv_env_link="${PYENV_ROOT}/versions/${GBP_PYENV_DEFAULT_ENV}"

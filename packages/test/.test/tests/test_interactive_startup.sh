@@ -7,9 +7,8 @@
 # must start with exit status 0 and print nothing.  These read the installed
 # startup files from $HOME, so run them after installing the packages.
 #
-# On Linux, .shrc auto-attaches to tmux in interactive shells that aren't
-# already inside tmux; TMUX is set here to skip that (the attach itself is
-# not tested).
+# On Linux, interactive login shells attach to tmux unless they are already
+# inside it; TMUX is set here to skip that (test_startup_env.sh tests it).
 start() { on_tty "TMUX=gbpenv-test $(command -v $1) $2 -c true"; }
 
 for sh in bash zsh; do

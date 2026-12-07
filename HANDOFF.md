@@ -7,7 +7,7 @@ Use this file as the canonical handoff between sessions.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-08, steps 1–6 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-08, steps 1–7 and 9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -32,8 +32,8 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    `GBPENV_DEBUG` traces (`xtrace`) instead of reporting failures.
    Step 5 must keep the `.bashrc` fallback and the debug trap ahead of the
    non-interactive early return.
-5. ~~Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc`~~ (done). The tmux
-   block and the pyenv block sit in `.shrc` until steps 7 and 8 / 6 move them.
+5. ~~Create `.shrc` from `.alias.bash`; split `.bashrc` / `.zshrc`~~ (done). The pyenv
+   block sits in `.shrc` until step 8 removes its bootstrap.
    Slurm job scripts (`gbp_run.make_script`) now source `.profile`, not `.bashrc`.
 6. ~~Per-tool split~~ (done). Most of it came with step 4; this step removed the
    juliaup block from `.zshrc`, the second fzf load (`z-custom.zsh`), and duplicate
@@ -42,7 +42,9 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
    On this Mac, `~/.profile.local` / `~/.zshenv.local` (only cargo and juliaup lines)
    were removed and `juliaup config modifypath false` set; bash and zsh now have
    identical login PATHs.
-7. Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`.
+7. ~~Move tmux auto-attach to `.zlogin` and the end of `.bash_profile`~~ (done: the
+   `gbp_tmux_attach` Shared function). Only interactive *login* shells attach now, so
+   the bash shared-account entry (`bash --rcfile .bashrc`) no longer does.
 8. `pyenv-default` Makefile target; remove the bootstrap from startup.
 9. ~~Add `.profile` to the Makefile's `LOCAL_FILES_bash`~~ (done in step 4).
 10. Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README
