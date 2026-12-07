@@ -13,7 +13,10 @@ if [ -n "$GBPENV_TEST" ] ; then
     set -e
 fi
 
-export TERM="xterm-256color"
+# Leave TERM alone inside tmux, which sets its own (see .tmux.conf)
+if [ -z "$TMUX" ]; then
+    export TERM="xterm-256color"
+fi
 
 # It is possible to configure this environment somewhere
 # other than the home directory.  This is useful when you
@@ -53,12 +56,21 @@ fi
 
 # https://gist.github.com/ctechols/ca1035271ad134841284
 # https://carlosbecker.com/posts/speeding-up-zsh
+# Do a full (checked) compinit at most once a day.  The glob qualifier
+# (N.mh+24) matches the dump only if it is older than 24 hours; unlike
+# 'stat', it is portable between macOS and Linux.
+# compinit only rewrites the dump when it changes, so touch it after a
+# full run; otherwise every startup after the first day would be a full run.
 autoload -Uz compinit
-if [ $(date +'%j') != $(stat -f '%Sm' -t '%j' ${GBP_HOME}/.zcompdump) ]; then
-    compinit
+_gbp_zcompdump=${GBP_HOME}/.zcompdump
+_gbp_zcompdump_stale=( ${_gbp_zcompdump}(N.mh+24) )
+if [[ ! -s $_gbp_zcompdump || -n $_gbp_zcompdump_stale ]]; then
+    compinit -d $_gbp_zcompdump
+    touch $_gbp_zcompdump
 else
-   compinit -C
+   compinit -C -d $_gbp_zcompdump
 fi
+unset _gbp_zcompdump _gbp_zcompdump_stale
 
 # Report profiling (if activated)
 if [ $ZSH_PROFILE_MODE -eq 1 ]; then

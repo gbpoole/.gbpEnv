@@ -27,7 +27,7 @@ fi
 # Source .env file
 if [ -f "${GBP_HOME}/.env" ]; then
     set -o allexport
-    source ${GBP_HOME}/.env set
+    source ${GBP_HOME}/.env
     set +o allexport
 fi
 
@@ -49,37 +49,11 @@ if [[ -d "$my_autoload_path" ]]; then
 fi
 unset my_autoload_path
 
-# Make sure the REMOTEHOST variable is set
-if [ -z $REMOTEHOST ]; then
-   export REMOTEHOST=$HOST
-fi
-
-# Make sure the DISPLAY variable is set
-if [ -z $DISPLAY ]  && [ -n $REMOTEHOST ]; then
-   export DISPLAY=$REMOTEHOST:0.0
-fi
-
 # Make sure /usr/local/bin is in the PATH
 add2path -q /usr/local/bin
 
-# Source the gbpDocker environment
-# variable file (if present)
-if [ -e ".env.gbpDocker" ]; then
-    for l in ".env.gbpDocker"; do eval $(awk '{print "export "$1}' $l) ;  done
-fi
-
 # Set all system-specific stuff
 source ${GBP_HOME}/.bashrc.system
-
-# LIGO Data Grid configuration
-pcdev1=gregory.poole@ldas-pcdev1.ligo.caltech.edu
-GLOBUS_LOCATION=/opt/ldg
-export GLOBUS_LOCATION
-if [ -f ${GLOBUS_LOCATION}/etc/globus-user-env.sh ] ; then
-	. ${GLOBUS_LOCATION}/etc/globus-user-env.sh
-fi
-go_LDG.proxy () { ligo-proxy-init albert.einstein; }
-go_LDG () { gsissh -YC $pcdev1 ; }
 
 # Add '3rd_Party' and 'my_code' directories to paths
 add2path -q ${GBP_HOME}/my_code/bin

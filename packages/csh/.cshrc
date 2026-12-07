@@ -9,11 +9,6 @@ unset autologout
 # to the repo directory here.
 setenv GBP_HOME ${PWD}
 
-# Make sure the DISPLAY variable is set
-if (!(${?DISPLAY}) && ${?REMOTEHOST}) then
-   setenv DISPLAY ${REMOTEHOST}:0.0
-endif
-
 # Set all system-specific stuff
 source ${GBP_HOME}/.system.csh
 
