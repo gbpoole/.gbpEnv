@@ -64,6 +64,7 @@ Points to keep in mind:
 
 - `static_dirs/` holds the Static directories (`3rd_Party/`, `my_code/`, `.cache/`). They are **copied**, not stowed, into the Install directory, so whatever ends up in them stays out of the repo.
 - `packages/3rd_Party/3rd_Party/Makefile` builds third-party tools (LSPs, lua, fzy, etc.) into `$GBP_HOME/3rd_Party`. Run it as `cd "$GBP_HOME/3rd_Party"; make <target>`.
+- `packages/ssh/.ssh/config` holds only generic defaults. Host entries live in `~/.ssh/config.local`, which is deliberately outside the repo (the repo is public) and is pulled in by an `Include` that must stay at the top, because ssh uses the first value it finds. Never add hosts, usernames or forwarding details to the repo's config.
 - Submodules: `packages/vim/.config/nvim` is a separate repo (`gbpoole/kickstart.nvim`). Commit Neovim changes there, then bump the pointer here. `packages/test/.test/assert` is assert.sh.
 
 ## Session and decision records
