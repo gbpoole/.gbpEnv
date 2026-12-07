@@ -8,9 +8,8 @@
 # Shells start from an empty environment, as a fresh login would.  Like
 # test_interactive_startup.sh, these read the installed files in $HOME.
 #
-# Assertions marked 'pending' describe the layout planned in ADR 0003 and are
-# enabled by the step that implements them (see HANDOFF.md).  Run them anyway
-# with GBPENV_RUN_PENDING=1.
+# Assertions marked 'pending' describe planned behaviour, and are enabled by
+# the change that implements it.  Run them anyway with GBPENV_RUN_PENDING=1.
 tmp=$(mktemp -d)
 
 has_bin()   { clean_shell $1 "$2" 'case :$PATH: in *:$HOME/bin:*) echo yes;; *) echo no;; esac' "$3"; }

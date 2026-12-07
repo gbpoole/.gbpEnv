@@ -75,8 +75,8 @@ write_env_baselines() {
     rm -f "$tmp"
 }
 
-# Run an assertion that describes behaviour the startup files don't have yet
-# (see HANDOFF.md).  Skipped unless GBPENV_RUN_PENDING is set.
+# Run an assertion that describes behaviour the startup files don't have yet.
+# Skipped unless GBPENV_RUN_PENDING is set.
 pending() {
     [ -z "$GBPENV_RUN_PENDING" ] || "$@"
 }

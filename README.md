@@ -15,9 +15,9 @@ export INSTALL_PATH=$HOME
 cd $INSTALL_PATH
 git clone https://github.com/gbpoole/.gbpEnv.git
 ```
-- Make sure that any old or default config files are moved out of the way:
+- Make sure that any old or default config files are moved out of the way (a pre-existing `.profile` or `.zshenv`, often written by installers, is kept automatically as `.profile.local` / `.zshenv.local`):
 ```bash
-mkdir .default_config; mv .bash* .zsh* .default_config
+mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .default_config
 ```
 - Perform the install:
 ```bash
@@ -26,9 +26,13 @@ make -f .gbpEnv/Makefile
 
 Some advantages of this setup:
 ------------------------------
-- In instances where you are sharing an account (eg. SHARED_LOGIN) with someone else on a system (eg. IP_ADDRESS), you can have your own configuration somewhere other than $HOME and have your own defaults by logging in like this:
+- In instances where you are sharing an account (eg. SHARED_LOGIN) with someone else on a system (eg. IP_ADDRESS), you can have your own configuration somewhere other than $HOME and have your own defaults by logging in like this, with bash:
 ```bash
 ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH; bash --rcfile .bashrc"
+```
+or with zsh:
+```bash
+ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH && ZDOTDIR=\$PWD exec zsh -l"
 ```
 - You don't have your home directory managed by git, which can create unnecessary overhead with tools (like zsh) which monitor the current directory's repository status
 - Clear separation of files which are part of this repository (all indicated as links) and those which are not.
@@ -38,11 +42,16 @@ ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH; bash --rcfile .bashrc"
 Additional notes
 ----------------
 - To configure Python, this system is set-up to work best when you do the following:
-	- Install `pyenv` as follows:
+	- Install `pyenv` and create the default Python environment as follows:
 ```bash
 cd INSTALL_PATH/3rd_Party ; make pyenv
 ```
-Then, exit and start a new shell.  A recent version of python will be installed and a default environment created.
+Then exit and start a new shell, and run:
+```bash
+cd INSTALL_PATH/3rd_Party ; make pyenv-default
+```
+This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
+- Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Put machine-specific additions in `~/.profile.local`, `~/.shrc.local` or `~/.zshenv.local`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
 
 Session and architecture docs
 -----------------------------

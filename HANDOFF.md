@@ -3,11 +3,12 @@
 Use this file as the canonical handoff between sessions.
 
 ## Current Focus
-- [ ] Restructure shell startup into Environment and Interactive files (ADR 0003).
+- [x] Restructure shell startup into Environment and Interactive files (ADR 0003).
+- [ ] Next: the content audit in "Deferred to the next audit" below.
 
 ## Status
 - Branch: `startup-split` (from `terminal-5`)
-- Last verified: 2026-12-08, steps 1–9 done; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-08, all 11 steps done; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Completed This Session
@@ -48,9 +49,8 @@ One commit per step; tests green after each (`make -f .test/Makefile tests` from
 8. ~~`pyenv-default` Makefile target; remove the bootstrap from startup~~ (done: in the
    3rd_Party Makefile, which now holds the Python version; shells still activate the env).
 9. ~~Add `.profile` to the Makefile's `LOCAL_FILES_bash`~~ (done in step 4).
-10. Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README
-    shared-account commands (bash and `ZDOTDIR=$PWD exec zsh -l`).
-11. `make -f .test/Makefile tests-linux`.
+10. ~~Docs: ADR 0003 → Accepted, CLAUDE.md "Shell startup architecture", README~~ (done).
+11. ~~`make -f .test/Makefile tests-linux`~~ (done; green after every step).
 
 ## Deferred to the next audit (content, not placement)
 - `~/miniconda3` has paths for user `gpoole` baked in (`CONDA_EXE` etc.); conda is now
