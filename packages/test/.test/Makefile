@@ -13,6 +13,19 @@ ${TEST_LIST}:
 tests: ${TEST_LIST}
 	@$(ECHO) tests processed
 
+# Run the whole suite in clean Linux containers (needs a running Docker daemon).
+# Each image installs the current working tree of the repo from scratch.
+LINUX_BASES = ubuntu:24.04 rockylinux/rockylinux:9
+.PHONY: tests-linux
+tests-linux:
+	@for base in $(LINUX_BASES); do \
+	    tag=gbpenv-test:$$(echo $$base | sed 's|.*/||; s|:|-|'); \
+	    $(ECHO) "=== $$base"; \
+	    docker build -q -f .test/docker/Dockerfile --build-arg BASE=$$base -t $$tag .gbpEnv > /dev/null \
+	        && docker run --rm $$tag || failed=1; \
+	done; \
+	exit $${failed:-0}
+
 # Clean-up (leftovers from the retired kcov coverage targets)
 clean:
 	@rm -rf .test/kcov.tgz .test/kcov-master .test/coverage
