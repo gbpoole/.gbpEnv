@@ -39,15 +39,15 @@ There is no CI (the old Travis/Codecov setup was removed); tests run locally onl
 
 A broken rc file breaks every new shell, so before reporting a shell change as done:
 
-1. Run `script -q /dev/null zsh -i -c exit` and `script -q /dev/null bash -i -c exit`. Neither should print errors or warnings; a `^D` from `script` and bash's `exit` are normal. `script` provides the pseudo-terminal that interactive startup needs; without it you get spurious `can't change option: zle` and job-control warnings.
-2. Run `make -f .test/Makefile tests` from `$GBP_HOME`.
-3. Linux can't be tested from this machine. If a change could affect Linux, name that part explicitly and say it is unverified there.
+1. Run `make -f .test/Makefile tests` from `$GBP_HOME`. This covers non-interactive, interactive and login startup for both shells. The interactive tests run under `script` via `.test/lib/on_tty.sh`; interactive shells started without a pseudo-terminal print spurious `can't change option: zle` and job-control warnings.
+2. If you added or removed a file in a Package, restow it first (`make -f .gbpEnv/Makefile <pkg>.reinstall`), because the interactive tests use the installed files in `$HOME`.
+3. Linux can't be tested natively from this machine. If a change could affect Linux, name that part explicitly and say it is unverified there.
 
 ## Shell startup architecture
 
 The load order spans several packages:
 
-1. `packages/zsh/.zshrc` sets `GBP_HOME`, then sources `.bashrc`, so zsh and bash share one base config.
+1. `packages/zsh/.zshrc` sets `GBP_HOME`, then sources `.bashrc`, so zsh and bash share one base config. Bash login shells start at `packages/bash/.bash_profile`, which sources the machine-local (untracked) `~/.profile` and then `.bashrc`.
 2. `packages/bash/.bashrc` loads `.env`, then autoloads every function in `~/bin/autoload` (`packages/bin/bin/autoload/`), then sources `.bashrc.system` (sets `GBP_OS` to `Mac`/`linux`, plus locale and other per-OS settings), then `.alias.bash`.
 3. Back in `.zshrc`, `.zsh-config/_init.sh` autoloads zsh-only functions from `.zsh-config/autoloaded/`, loads plugins via `plugins.zsh`, and sources `.zsh-config/scripts/*.zsh`.
 

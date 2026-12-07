@@ -1,6 +1,7 @@
 #!/bin/bash
 
 . .test/assert/assert.sh
+. .test/lib/on_tty.sh
 
 # Regression tests for the gbp_cat Shared function (aliased to 'cat').
 # It must behave like cat for every kind of input, in both bash and zsh,
@@ -12,15 +13,6 @@ echo "from-file" > $tmp/file.txt
 # A PATH with cat but no bat, to exercise the fallback
 mkdir $tmp/nobat
 ln -s "$(command -v cat)" $tmp/nobat/cat
-
-# Run a command with stdout on a pseudo-terminal (BSD and util-linux 'script' differ)
-on_tty() {
-    if script --version > /dev/null 2>&1; then
-        script -qec "$1" /dev/null < /dev/null
-    else
-        script -q /dev/null sh -c "$1" < /dev/null
-    fi | sed 's/^\^D//' | tr -d '\r\004\b'   # BSD script echoes "^D" plus two backspaces
-}
 
 run_heredoc()  { $1 -c "source $fn_dir/gbp_cat; gbp_cat <<'EOF'
 from-heredoc
