@@ -31,7 +31,7 @@ make -f .test/Makefile tests                  # run every script in .test/tests/
 make -f .test/Makefile test_bash_config.sh    # run a single test (target = script filename)
 ```
 
-The tests check that the rc files source with exit status 0 **and produce no output**. Keep shell startup silent.
+The config tests check that the rc files source with exit status 0 **and produce no output**. Keep shell startup silent. Shared functions with regression tests (`test_gbp_cat.sh`, `test_gbp_run_submit.sh`) are exercised in both bash and zsh; set `GBPENV_FN_DIR=<dir>` to point them at other copies of the functions, e.g. to confirm a test fails on the pre-fix version.
 
 There is no CI (the old Travis/Codecov setup was removed); tests run locally only.
 
