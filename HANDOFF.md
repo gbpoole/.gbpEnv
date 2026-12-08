@@ -33,9 +33,9 @@ One commit per step; macOS and Linux suites green after each.
    `GBP_CONDA_PATH`; no hostnames left in `.profile`; `GBP_CUDA_ENABLED` and
    `GBP_HOSTNAME` dropped as unused. The `go_*` host aliases moved from `.shrc` to
    `~/.ssh/config.local` on this Mac, with X11 forwarding as `-Y` gave).
-3. conda as an Option: `GBP_USE_CONDA` in the catalogue; `.shrc` sources `conda.sh`
-   and runs `conda.load default` when on; drop the tox wrapper generator; `conda.load`
-   just activates; remove `packages/bin/bin/anaconda`. Tests for off / on.
+3. ~~conda as an Option~~ (done: `GBP_USE_CONDA`, default false; `.shrc` loads
+   `conda.sh` and `conda.load default` when on; tox wrapper generator and the empty
+   `packages/bin/bin/anaconda` gone; `conda.load` just activates).
 4. `${GBP_HOME}` everywhere gbpEnv owns the path: 3rd_Party `cmake` prefixes,
    `HISTFILE`, `tmux-sessionizer.conf`, `.tmux.conf` reload / sessionizer / TPM.
    Delete `~/.poetry/bin`, the zsh `update` function, the vimrc miniconda comment.

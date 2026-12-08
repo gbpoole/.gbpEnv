@@ -102,6 +102,20 @@ assert "option GBP_QUEUE_TYPE" "SLURM"
 assert "option GBP_QUEUE_TYPE GBP_QUEUE_TYPE=PBS" "SLURM"
 rm $shared/.gbpenv-config.local
 
+# conda is off unless a machine turns on the GBP_USE_CONDA Option; then
+# interactive shells (only) activate its 'default' environment.  A stand-in
+# installation records what was activated.
+mkdir -p $tmp/conda/etc/profile.d $tmp/conda/bin
+echo 'conda() { :; }' > $tmp/conda/etc/profile.d/conda.sh
+echo 'export CONDA_DEFAULT_ENV=$1' > $tmp/conda/bin/activate
+conda_env() { cd $shared && clean_shell $1 "$2" 'echo "conda:${CONDA_DEFAULT_ENV:-none}"' "$3" | tail -n 1; }
+assert "conda_env bash '--rcfile .bashrc -i'" "conda:none"
+printf 'GBP_USE_CONDA=true\nGBP_CONDA_PATH=%s\n' $tmp/conda > $shared/.gbpenv-config.local
+assert "conda_env bash '--rcfile .bashrc -i'" "conda:default"
+assert "conda_env zsh -il ZDOTDIR=$shared"    "conda:default"
+assert "conda_env zsh -l ZDOTDIR=$shared"     "conda:none"
+rm $shared/.gbpenv-config.local
+
 # Interactive logins to Linux hosts attach to tmux (a Login action); other
 # shells, and shells already inside tmux, don't.  'echo' stands in for tmux.
 tmux_attach() { clean_shell $1 "$2" true "GBP_TMUX_CMD=echo $3" | grep -- '-session'; }

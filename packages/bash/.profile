@@ -158,59 +158,6 @@ add2path -q -f -v LD_LIBRARY_PATH ${GBP_HOME}/3rd_Party/lib64
 # Add ~/bin to PATH
 add2path -q -f ${GBP_HOME}/bin
 
-# Set-up Anaconda
-GBP_USE_CONDA=false
-if [ "$GBP_USE_CONDA" = true ] && [ -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh ]; then
-    source ${GBP_CONDA_PATH}/etc/profile.d/conda.sh
-
-    # Set-up some scripts so that Tox can find all the versions of
-    # python we have installed under Anaconda.  This assumes that there is
-    # a conda environment named pythonX.Y for every X.Y version of python
-    # we may want to run tox against.
-    #
-    # To create a new conda environment for python version X.Y, run this:
-    #    conda create --name pythonX.Y python=X.Y
-    #
-    # Also, you might have to install the Anaconda version of virtualenv like this:
-    #    conda install virtualenv
-    #
-    # See here for more info and for directions for how to do this under windows:
-    #    https://deparkes.co.uk/2018/06/04/use-tox-with-anaconda/
-    if [ -n "$ZSH_VERSION" ]; then
-        unsetopt nomatch
-    fi
-    GBP_CONDA_SCRIPTS_PATH=$GBP_HOME/bin/anaconda
-    if [ ! -d $GBP_CONDA_SCRIPTS_PATH ];then
-        mkdir $GBP_CONDA_SCRIPTS_PATH
-    fi
-    if [ -d $GBP_CONDA_PATH/envs ]; then
-        export GBP_CONDA_ENVS_PATH=$GBP_CONDA_PATH/envs
-        GBP_CONDA_ENVS_PATH_LIST=`find $GBP_CONDA_ENVS_PATH/python?.?/bin -name "python?.?" 2> /dev/null`
-        fi
-      if [ -z "$GBP_CONDA_ENVS_PATH_LIST" ]; then
-          export GBP_CONDA_ENVS_PATH=${GBP_HOME}/.conda/envs
-          GBP_CONDA_ENVS_PATH_LIST=`find $GBP_CONDA_ENVS_PATH/python?.?/bin -name "python?.?" 2> /dev/null`
-      fi
-      if [ -z "$GBP_CONDA_ENVS_PATH_LIST" ]; then
-          unset GBP_CONDA_ENVS_PATH
-      else
-          # For some reason, I need to redo the find because it doesn't iterate over items if I use $GBP_CONDA_ENVS_PATH_LIST
-          for path_i in `find $GBP_CONDA_ENVS_PATH/python?.?/bin -name "python?.?"`; do
-              version_i=`basename $path_i`
-              exec_i=$GBP_CONDA_SCRIPTS_PATH/$version_i
-              if [ ! -x $exec_i ]; then
-                  echo "#!/bin/bash" > $exec_i
-                  echo $path_i '"$@"' >> $exec_i
-                  chmod uo+x $exec_i
-              fi
-          done
-      fi
-      add2path -q -f $GBP_CONDA_SCRIPTS_PATH
-      if [ -n "$ZSH_VERSION" ]; then
-          setopt nomatch
-      fi
-  fi
-
 # Set default editor
   export EDITOR=$(command -v vim || command -v vi)
 
@@ -231,12 +178,6 @@ if [ "$GBP_USE_CONDA" = true ] && [ -f ${GBP_CONDA_PATH}/etc/profile.d/conda.sh 
   export PERL_MM_OPT="INSTALL_BASE=${PERL_LOCAL_LIB_ROOT}"
 
 ## Configure Python - Start ##
-
-# Set 'default' Anaconda environment
-# This needs to be after the autoload functions are loaded
-  if [ "$GBP_USE_CONDA" = true ] && type conda.load > /dev/null 2>&1; then
-    conda.load default
-  fi
 
 # pyenv: the search paths here, the shell integration in .bashrc (which
 # leaves PATH alone).  The virtualenv shims go in front of pyenv's own.

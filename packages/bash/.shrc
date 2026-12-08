@@ -42,6 +42,14 @@ if type pyenv > /dev/null 2>&1; then
 fi
 unset PYENV_VERSION
 
+# conda, when the GBP_USE_CONDA Option is on for this machine: conda's
+# shell support (a function, so it can't be inherited from .profile) and
+# its 'default' environment
+if [ "$GBP_USE_CONDA" = true ] && [ -f "${GBP_CONDA_PATH}/etc/profile.d/conda.sh" ]; then
+    . "${GBP_CONDA_PATH}/etc/profile.d/conda.sh"
+    conda.load default
+fi
+
 # Fall back to a common TERM when this host has no terminfo entry for the
 # one it was given (e.g. xterm-ghostty over ssh); otherwise keep it, so the
 # terminal's own capabilities are used.  tmux sets its own (see .tmux.conf).
