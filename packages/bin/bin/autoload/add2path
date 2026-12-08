@@ -27,8 +27,19 @@ Usage: add2path [-f] [-b] [-n] [-q] [-v VAR] DIR
     # Return an error if the path does not exist
     [[ -d $1 ]] || { $qecho 1>&2 "$1 is not a directory."; return $errcode; }
 
-    local _dir _val
-    _dir="$(cd "$1" && pwd -P)"
+    # Use the real path of the directory.  Startup calls this dozens of
+    # times, so avoid a subshell: zsh resolves it directly, while bash
+    # visits it and returns, leaving the caller's directories as they were.
+    local _dir _val _pwd=$PWD _oldpwd=$OLDPWD
+    if [ -n "$ZSH_VERSION" ]; then
+        _dir=${1:A}
+    elif [[ -d $_pwd ]] && CDPATH= builtin cd -P -- "$1" 2> /dev/null; then
+        _dir=$PWD
+        builtin cd -- "$_pwd"
+        OLDPWD=$_oldpwd
+    else
+        _dir="$(cd "$1" && pwd -P)"
+    fi
     eval "_val=\${$var}"
 
     # Make requested changes to the variable.  Removing works on the value

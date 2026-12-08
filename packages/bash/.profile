@@ -61,7 +61,7 @@ if [[ -d "$my_autoload_path" ]]; then
             autoload -Uz ${func:t}
         # autoload is not available under bash.  Do this instead.
         else
-            func_filename=`basename $func`
+            func_filename=${func##*/}
             . $func
             export -f $func_filename
         fi
@@ -179,7 +179,7 @@ add2path -q -f ${GBP_HOME}/bin
 
 ## Configure Python - Start ##
 
-# pyenv: the search paths here, the shell integration in .bashrc (which
+# pyenv: the search paths here, the shell integration in .shrc (which
 # leaves PATH alone).  The virtualenv shims go in front of pyenv's own.
 export PYENV_ROOT="${GBP_HOME}/.pyenv"
 add2path -q -f ${PYENV_ROOT}/bin
@@ -222,10 +222,17 @@ add2path -q -f $NODEJS_HOME/bin
 
 # Configure Luarocks (Lua package installer)
 if command -v luarocks &> /dev/null; then
-    # luarocks only adds its bin dir when missing, which reorders PATH in
-    # nested shells; add it with add2path instead.  (${HOME}, not
-    # ${GBP_HOME}: luarocks itself puts its user tree there.)
-    eval "$(luarocks path --no-bin)"
+    # What 'luarocks path' sets, less its bin dir: luarocks only adds that
+    # when missing, which reorders PATH in nested shells, so add it with
+    # add2path instead.  Its search paths are Lua's defaults (';;') plus
+    # the user tree, so build them here: running it takes ~200 ms.
+    # (${HOME}, not ${GBP_HOME}: luarocks itself puts its user tree there.)
+    gbp_lua_version=$(lua -e 'io.write((_VERSION:gsub("^Lua ", "")))' 2> /dev/null)
+    if [ -n "$gbp_lua_version" ]; then
+        export LUA_PATH=";;${HOME}/.luarocks/share/lua/${gbp_lua_version}/?.lua;${HOME}/.luarocks/share/lua/${gbp_lua_version}/?/init.lua"
+        export LUA_CPATH=";;${HOME}/.luarocks/lib/lua/${gbp_lua_version}/?.so"
+    fi
+    unset gbp_lua_version
     add2path -q -f ${HOME}/.luarocks/bin
 fi
 

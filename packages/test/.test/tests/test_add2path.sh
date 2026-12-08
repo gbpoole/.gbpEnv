@@ -7,8 +7,9 @@
 # again must never duplicate it.
 fn_dir=${GBPENV_FN_DIR:-bin/autoload}
 tmp=$(cd -P $(mktemp -d) && pwd)
-mkdir $tmp/a $tmp/b "$tmp/c[1]"
+mkdir $tmp/a $tmp/b "$tmp/c[1]" $tmp/d
 a=$tmp/a b=$tmp/b c="$tmp/c[1]"
+ln -s $a $tmp/link
 
 # Run add2path commands $2 in shell $1, starting from VAR=$3, and print VAR
 run() {
@@ -42,6 +43,18 @@ for sh in bash zsh; do
 
     # Exported, so programs see it
     assert "env -u VAR $sh -c 'source $fn_dir/add2path; add2path -v VAR $a; sh -c \"echo \\\$VAR\"'" "$a"
+
+    # Directories are added by their real path, so the same one isn't
+    # added twice under different names
+    assert "run $sh 'add2path -v VAR $tmp/link' ''"             "$a"
+    assert "run $sh 'add2path -v VAR $tmp/link' $a"             "$a"
+    assert "run $sh 'add2path -v VAR $tmp/d/../link/' ''"       "$a"
+    assert "run $sh 'cd $tmp; add2path -v VAR a' ''"            "$a"
+    assert "run $sh 'cd $tmp/d; CDPATH=$tmp; add2path -v VAR a' ''"    ""
+
+    # The caller's directories are left alone
+    assert "run $sh 'cd $tmp/d; cd $tmp/link; add2path -v VAR $b; echo \$PWD \$OLDPWD' ''" "$tmp/link $tmp/d
+$b"
 
     # Missing directories: unchanged, with status 1 unless -n
     assert "run $sh 'add2path -q -v VAR $tmp/none' $a"               "$a"

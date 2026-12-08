@@ -4,6 +4,8 @@ Use this file as the canonical handoff between sessions.
 
 ## Current Focus
 - [x] Content audit of the startup files (decisions in ADR 0004, Accepted).
+- [x] Startup time: zsh login 1040 -> 480 ms, bash 1320 -> 530 ms, nested interactive
+  zsh ~90 ms; pyenv's per-prompt cost 290 -> 0.08 ms.
 - [ ] Open the PR from `terminal-5` to `master`.
 
 ## Status
@@ -12,6 +14,15 @@ Use this file as the canonical handoff between sessions.
 - Owner: gbpoole
 
 ## Recently Completed
+- Startup time (profiled with a timestamped xtrace, PS4 with `$EPOCHREALTIME`):
+  - `gbp_pyenv_hook` replaces pyenv-virtualenv's prompt hook: it asks pyenv only when
+    the applicable version file, its contents, `PYENV_VERSION`/`PYENV_DIR` or the
+    active env change, and exports that state so child shells skip it too.
+  - `pyenv init`/`virtualenv-init` output is written into `.shrc`, without the
+    startup `pyenv rehash`.
+  - `LUA_PATH`/`LUA_CPATH` are built as Lua's defaults (`;;`) plus `~/.luarocks`,
+    not by running `luarocks path` (~200 ms).
+  - `add2path` and the bash function loader no longer fork.
 - Shell startup split into Environment file, Interactive files and Login actions
   (ADR 0003, merged from `startup-split`). Decisions worth knowing:
   - The `.zshenv` fallback loads `.profile` only in non-login zsh that is interactive or
@@ -20,8 +31,9 @@ Use this file as the canonical handoff between sessions.
     `ZERR` in startup files), so it traces startup instead.
   - tmux attaches only in interactive *login* shells off macOS, so the bash
     shared-account entry (`bash --rcfile .bashrc`) no longer attaches.
-  - Shells still `pyenv activate` the default env (for `VIRTUAL_ENV`); creating it is
-    `make pyenv-default` in `3rd_Party`, which also holds the Python version.
+  - Shells activate the env for the current directory at startup (normally the
+    default env, for `VIRTUAL_ENV`); creating it is `make pyenv-default` in `3rd_Party`,
+    which makes it the global version and also holds the Python version.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
@@ -54,6 +66,8 @@ One commit per step; macOS and Linux suites green after each.
    ADR 0004 Accepted).
 
 ## Later
+- A fresh login still spends ~250 ms on one `pyenv sh-activate` (accepted for now;
+  could set `VIRTUAL_ENV` directly in the simple case).
 - Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
   install under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.

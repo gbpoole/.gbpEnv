@@ -23,7 +23,7 @@ if ! type add2path > /dev/null 2>&1; then
                 autoload -Uz ${func:t}
             # autoload is not available under bash.  Do this instead.
             else
-                func_filename=`basename $func`
+                func_filename=${func##*/}
                 . $func
                 export -f $func_filename
             fi
@@ -33,14 +33,44 @@ if ! type add2path > /dev/null 2>&1; then
 fi
 
 # pyenv shell integration (search paths are set in .profile; leave them be).
-# Activate the default environment, which sets VIRTUAL_ENV for the tools
-# that look for it; create it with 'make pyenv-default' in 3rd_Party.
-if type pyenv > /dev/null 2>&1; then
-   eval "$(pyenv init - --no-push-path)"
-   eval "$(pyenv virtualenv-init - | grep -v '^export PATH=')"
-   pyenv activate ${GBP_PYENV_DEFAULT_ENV} > /dev/null 2>&1
-fi
+# This is what 'pyenv init -' and 'pyenv virtualenv-init -' print, written
+# out because running them takes ~150 ms, less their PATH changes and
+# 'pyenv rehash' (another ~250 ms; pyenv rehashes after installs, and
+# 'pyenv rehash' does so by hand).  gbp_pyenv_hook replaces
+# pyenv-virtualenv's prompt hook, which asked pyenv at every prompt.
+# Running it now activates the environment for this directory, normally
+# the default one ('make pyenv-default' in 3rd_Party makes it the global
+# version), which sets VIRTUAL_ENV for the tools that look for it.
 unset PYENV_VERSION
+if type pyenv > /dev/null 2>&1; then
+    if [ -n "$ZSH_VERSION" ]; then
+        export PYENV_SHELL=zsh
+    else
+        export PYENV_SHELL=bash
+    fi
+    if [ -f "${PYENV_ROOT}/completions/pyenv.${PYENV_SHELL}" ]; then
+        source "${PYENV_ROOT}/completions/pyenv.${PYENV_SHELL}"
+    fi
+    pyenv() {
+        local command=${1:-}
+        [ "$#" -gt 0 ] && shift
+        case "$command" in
+        activate|deactivate|rehash|shell)
+            eval "$(pyenv "sh-$command" "$@")"
+            ;;
+        *)
+            command pyenv "$command" "$@"
+            ;;
+        esac
+    }
+    export PYENV_VIRTUALENV_INIT=1
+    gbp_pyenv_hook
+    if [ -n "$ZSH_VERSION" ]; then
+        precmd_functions=(gbp_pyenv_hook ${precmd_functions:#gbp_pyenv_hook})
+    elif [[ ${PROMPT_COMMAND-} != *gbp_pyenv_hook* ]]; then
+        PROMPT_COMMAND="gbp_pyenv_hook;${PROMPT_COMMAND-}"
+    fi
+fi
 
 # conda, when the GBP_USE_CONDA Option is on for this machine: conda's
 # shell support (a function, so it can't be inherited from .profile) and
