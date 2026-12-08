@@ -31,7 +31,7 @@ ifeq (${STOW},)
 endif
 
 # Init (default) builds the following targets
-init: check_stow submodules-init static_dirs packages-install 3rd_Party_required
+init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate
 
 ######################################################
 ## These directories are installed directly because ##
@@ -106,15 +106,29 @@ $(addsuffix .reinstall,$(PACKAGE_LIST)):
 	@$(ECHO) Done.
 packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 
+################
+## Migrations ##
+################
+# Bring an existing install up to date after a change to how the
+# configuration is laid out.  The steps are in migrate.sh (see the notes
+# there on writing one); 'init' and 'update' run them.
+.PHONY: migrate
+migrate:
+	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR}
+
 ##########
 # Update #
 ##########
-.PHONY: pull_from_master update
-# We may have wiped (or may not have initialized) git.  Temporarily install and then uninstall.
-pull_from_master: git.install _do_pull_from_master git.uninstall
-_do_pull_from_master: git.install
-	@cd ${REPO_DIR};git pull origin master
-update: packages-uninstall pull_from_master packages-install
+.PHONY: pull update
+# Pull the checked-out branch's upstream.  Git's own config is unlinked by
+# then, so link it for the pull.
+pull: git.install _do_pull git.uninstall
+_do_pull: git.install
+	@cd ${REPO_DIR};git pull --ff-only
+# The install and migrations run in a fresh make, so that packages and
+# Migrations added by the pull are seen.
+update: packages-uninstall pull
+	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} packages-install migrate
 
 #######################
 ## Generic libraries ##
@@ -159,4 +173,6 @@ help:
 	@$(ECHO) "    packages-install   - Install everython in 'packages' with Stow"
 	@$(ECHO) "    packages-uninstall - Uninstall everything in 'packages' with Stow"
 	@$(ECHO) "    packages-reinstall - Reinstall everything in 'packages' with Stow"
+	@$(ECHO) "    update             - Pull this branch, reinstall the packages and run 'migrate'"
+	@$(ECHO) "    migrate            - Bring an existing install up to date (run by init and update)"
 	@$(ECHO) 

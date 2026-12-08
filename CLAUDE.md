@@ -21,7 +21,11 @@ make -f .gbpEnv/Makefile                      # full init: submodules, static_di
 make -f .gbpEnv/Makefile <pkg>.reinstall      # restow one package (needed after adding/removing/renaming files in it)
 make -f .gbpEnv/Makefile <pkg>.install        # also <pkg>.uninstall; packages-{install,uninstall,reinstall} for all
 make -f .gbpEnv/Makefile submodules-update
+make -f .gbpEnv/Makefile update               # pull this branch, reinstall all packages, then migrate
+make -f .gbpEnv/Makefile migrate              # bring an existing install up to date (init and update run it)
 ```
+
+**Migrations** live in `migrate.sh` (repo root). When a change alters how an existing install must be laid out (a renamed or new untracked file, a setting moved out of the repo, an installer that must stop editing rc files), add a step there in the same commit, headed with the date and the change it supports. Steps must be safe to repeat, act or print a notice only when their condition holds, and never delete or overwrite a file. `test_migrate.sh` runs them against a scratch directory.
 
 Tests use assert.sh and are also run from the Install directory (`$GBP_HOME/.test` is the stowed `packages/test/.test`):
 

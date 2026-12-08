@@ -43,10 +43,9 @@ One commit per step; macOS and Linux suites green after each.
    Deleted `~/.poetry/bin`, the zsh `update` function, the vimrc conda comment.
    Username scan: prompt names the user only when `GBP_HOME` isn't `$HOME`;
    `sshfs.mount` leaves the user to ssh config; `.gitconfig` excludesfile uses `~`).
-5. `migrate` Makefile target, run by `init` and `update`: create a header-only
-   `.gbpenv-config.local`; notice for cargo/juliaup lines left in `*.local`; notice
-   for Options a cluster install used to get from its hostname. `update` pulls the
-   current branch's upstream, not `master`.
+5. ~~`migrate` target~~ (done: steps in `migrate.sh`, run by `init` and `update`,
+   tested by `test_migrate.sh`; `update` pulls the current branch with `--ff-only`, then
+   installs and migrates in a fresh `make` so it sees what the pull added).
 6. Test: fail when `packages/` has untracked files or empty directories (machine
    content written through a folded Stow link).
 7. Docs: CLAUDE.md (Options, Machine settings vs Local additions, `${GBP_HOME}` rule,
@@ -57,8 +56,10 @@ One commit per step; macOS and Linux suites green after each.
   install under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.
 - `~/.ssh/config.local` on this Mac still has the retired GSTAR (g2/sstar/tao02) hosts.
-- On OzSTAR, set `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local` (step 5's notice
-  will say so too).
+- On OzSTAR, set `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local` (`make update` there
+  creates the file and says so).
+- csh (legacy): `.alias.csh` still publishes host aliases and a `gpoole@baker` sshuttle
+  line; `.system.csh` hard-codes `/Users/gpoole/3rd_Party/pgplot`. Awaiting a decision.
 - `.profile` installs node as `darwin-x64` on Apple Silicon (only matters if the
   3rd_Party node is installed; it isn't on this Mac).
 
