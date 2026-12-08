@@ -18,11 +18,13 @@ ADR 0003 already provides untracked Local additions (`*.local`), but they run la
   `${GBP_HOME}/.gbpenv-config`), lists every Option with a comment and a default written
   so an earlier value wins (`: ${GBP_USE_CONDA:=false}`).
 - Machine settings live in the untracked `${GBP_HOME}/.gbpenv-config.local`. `.profile`
-  sources it first, straight after finding `GBP_HOME`, then the catalogue. An inherited
-  environment variable wins over both.
+  sources it first, straight after finding `GBP_HOME`, then the catalogue. So a value in
+  that file wins, then a value inherited from the environment, then the default.
 - `*.local` files remain for Local additions and still run last.
 - Hostname matching is removed from tracked files. What it set becomes Options
-  (`GBP_QUEUE_TYPE`, `GBP_CUDA_ENABLED`, `GBP_USE_CONDA`, `GBP_CONDA_PATH`).
+  (`GBP_QUEUE_TYPE`, `GBP_USE_CONDA`, `GBP_CONDA_PATH`); `GBP_CUDA_ENABLED` and
+  `GBP_HOSTNAME` were never read, so they go. `GBP_CONDA_PATH` defaults to an
+  `anaconda3` environment module's `$EBROOTANACONDA3`, which covers OzSTAR.
   OS detection (`GBP_OS`) stays, since it is not per machine.
 - Paths gbpEnv installs or owns use `${GBP_HOME}`; `$HOME`/`~` only where the tool
   itself fixes the location (ssh, luarocks' tree, the files tmux and vim look for).

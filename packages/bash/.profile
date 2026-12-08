@@ -38,6 +38,12 @@ if [ -n "$BASH_VERSION" ] && { [ -z "$GBP_HOME" ] || [ ! -d "$GBP_HOME/.gbpEnv" 
 fi
 export GBP_HOME=${GBP_HOME:-$HOME}
 
+# Options (ADR 0004): this machine's settings, then the defaults for the rest
+if [ -f "${GBP_HOME}/.gbpenv-config.local" ]; then
+    . "${GBP_HOME}/.gbpenv-config.local"
+fi
+. "${GBP_HOME}/.gbpenv-config"
+
 # Source .env file
 if [ -f "${GBP_HOME}/.env" ]; then
     set -o allexport
@@ -100,14 +106,8 @@ export LESSCHARSET=utf-8
 # Colour grep's matches (GREP_COLOR, singular, is obsolete in GNU grep 3.8+)
 export GREP_COLORS='mt=0;33'
 
-# Set system-specific stuff, first based on HOSTNAME
-export GBP_HOSTNAME=`hostname`
-export GBP_QUEUE_TYPE='NONE'
-export GBP_CUDA_ENABLED='NO'
-if [ -n "$GBP_HOSTNAME" ]; then
-  if [ "$GBP_OS" = 'Mac' ]; then
-    export GBP_QUEUE_TYPE='NONE'
-
+# macOS.  (Per-machine settings are Options; see .gbpenv-config.)
+if [ "$GBP_OS" = 'Mac' ]; then
     # Make sure ._* files don't get added to tar files, etc.
     export COPYFILE_DISABLE=1
 
@@ -131,22 +131,9 @@ if [ -n "$GBP_HOSTNAME" ]; then
     done
     unset _gbp_dir
 
-    # Set installation dir of Ananaconda
-    export GBP_CONDA_PATH=${GBP_HOME}/miniconda3/
-
     # Set Docker to use AMD64 architecture by default (M1 Macs create
     # problems when you try to deploy ARM64 images on AMD64 systems)
     export DOCKER_DEFAULT_PLATFORM=linux/amd64
-
-  elif [[ $GBP_HOSTNAME = farnarkle* ]] || [[ $GBP_HOSTNAME = data-mover* ]] || [[ $GBP_HOSTNAME = john* ]] || [[ $GBP_HOSTNAME = bryan* ]] ; then
-    export GBP_QUEUE_TYPE='SLURM'
-    export GBP_CUDA_ENABLED='YES'
-    if [ ! -z ${EBROOTANACONDA3+x} ];then
-       export GBP_CONDA_PATH=${EBROOTANACONDA3}
-    fi
-  fi
-  # Unrecognised hosts silently keep the defaults set above
-  # (shell startup must stay quiet; see .test/tests)
 fi
 
 

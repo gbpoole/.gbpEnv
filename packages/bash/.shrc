@@ -118,21 +118,6 @@ fi
 alias squeue='squeue -o "%.18i %.9P %.8j %.8u %.6D %.6C %.11M %.11l %.8T %R"'
 alias squeue_me='squeue -o "%.18i %.9P %.8j %.8u %.6D %.6C %.11M %.11l %.8T %R" -u $USER'
 
-# List of machines
-alias go_alibaba='ssh -t -Y -l nonroot 106.15.109.75 "cd .gbpEnv; bash --rcfile .bashrc"'
-alias go_krill='ssh -Y -l gbpoole krill.phys.uvic.ca'
-alias go_turbot='ssh -Y -l gbpoole turbot.phys.uvic.ca'
-alias go_chinook='ssh -Y -l gbpoole chinook.phys.uvic.ca'
-alias go_green='ssh -Y -l gpoole lightgreen.ssi.swin.edu.au'
-alias go_Green='ssh -Y -l gpoole green.ssi.swin.edu.au'
-alias go_epic='ssh -Y -l gpoole epic.ivec.org'
-alias go_vayu='ssh -Y -l gbp593 vayu.nci.org.au'
-alias go_asv1='ssh -Y -l gpoole asv1.cc.swin.edu.au'
-
-alias go_oz='set_iterm2_tab_name oz;ssh -Y -l gpoole oz;unset_iterm2_tab_name'
-alias go_f1='set_iterm2_tab_name f1;ssh -Y -l gpoole f1;unset_iterm2_tab_name'
-alias go_f2='set_iterm2_tab_name f2;ssh -Y -l gpoole f2;unset_iterm2_tab_name'
-
 # Update gbpEnv install
 alias gbpEnv_update='cd $GBP_HOME;make -f .gbpEnv/Makefile update'
 

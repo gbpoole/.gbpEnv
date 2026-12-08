@@ -90,6 +90,18 @@ shared_env() { cd $shared && clean_shell $1 "$2" 'echo $GBP_HOME; case :$PATH: i
 assert "shared_env bash '--rcfile .bashrc -i'" "$shared\nyes"
 assert "shared_env zsh -il ZDOTDIR=$shared" "$shared\nyes"
 
+# Options (ADR 0004): a value in .gbpenv-config.local wins, then an inherited
+# value, then the default in .gbpenv-config
+option() { cd $shared && clean_shell bash '--rcfile .bashrc -i' "echo \$$1" "$2" | tail -n 1; }
+assert "option GBP_QUEUE_TYPE" "NONE"
+assert "option GBP_QUEUE_TYPE GBP_QUEUE_TYPE=PBS" "PBS"
+assert "option GBP_CONDA_PATH" "$shared/miniconda3"
+assert "option GBP_CONDA_PATH EBROOTANACONDA3=/apps/anaconda3" "/apps/anaconda3"
+echo GBP_QUEUE_TYPE=SLURM > $shared/.gbpenv-config.local
+assert "option GBP_QUEUE_TYPE" "SLURM"
+assert "option GBP_QUEUE_TYPE GBP_QUEUE_TYPE=PBS" "SLURM"
+rm $shared/.gbpenv-config.local
+
 # Interactive logins to Linux hosts attach to tmux (a Login action); other
 # shells, and shells already inside tmux, don't.  'echo' stands in for tmux.
 tmux_attach() { clean_shell $1 "$2" true "GBP_TMUX_CMD=echo $3" | grep -- '-session'; }

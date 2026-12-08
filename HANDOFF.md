@@ -29,9 +29,10 @@ One commit per step; macOS and Linux suites green after each.
 1. ~~Small content fixes~~ (done: locale is just `LANG`; `TERM` replaced only without
    terminfo; quoted tests; dead macOS paths and g2/sstar gone; `.shrc` tidied, plus
    `squeue_me` uses `$USER` and the Spotlight restart alias names `mds` correctly).
-2. Machine settings (ADR 0004): tracked `packages/bash/.gbpenv-config` catalogue;
-   `.profile` sources `${GBP_HOME}/.gbpenv-config.local` then the catalogue, first;
-   hostname table replaced by `GBP_QUEUE_TYPE`, `GBP_CUDA_ENABLED`, `GBP_CONDA_PATH`.
+2. ~~Machine settings~~ (done: `.gbpenv-config` catalogue with `GBP_QUEUE_TYPE` and
+   `GBP_CONDA_PATH`; no hostnames left in `.profile`; `GBP_CUDA_ENABLED` and
+   `GBP_HOSTNAME` dropped as unused. The `go_*` host aliases moved from `.shrc` to
+   `~/.ssh/config.local` on this Mac, with X11 forwarding as `-Y` gave).
 3. conda as an Option: `GBP_USE_CONDA` in the catalogue; `.shrc` sources `conda.sh`
    and runs `conda.load default` when on; drop the tox wrapper generator; `conda.load`
    just activates; remove `packages/bin/bin/anaconda`. Tests for off / on.
@@ -52,6 +53,9 @@ One commit per step; macOS and Linux suites green after each.
 - Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
   install under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.
+- `~/.ssh/config.local` on this Mac still has the retired GSTAR (g2/sstar/tao02) hosts.
+- On OzSTAR, set `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local` (step 5's notice
+  will say so too).
 - `.profile` installs node as `darwin-x64` on Apple Silicon (only matters if the
   3rd_Party node is installed; it isn't on this Mac).
 
