@@ -46,8 +46,8 @@ One commit per step; macOS and Linux suites green after each.
 5. ~~`migrate` target~~ (done: steps in `migrate.sh`, run by `init` and `update`,
    tested by `test_migrate.sh`; `update` pulls the current branch with `--ff-only`, then
    installs and migrates in a fresh `make` so it sees what the pull added).
-6. Test: fail when `packages/` has untracked files or empty directories (machine
-   content written through a folded Stow link).
+6. ~~Test: fail when `packages/` has untracked files or empty directories~~ (done:
+   `test_packages_clean.sh`; ignored paths and submodules are skipped).
 7. Docs: CLAUDE.md (Options, Machine settings vs Local additions, `${GBP_HOME}` rule,
    `migrate`), README, ADR 0004 → Accepted.
 
