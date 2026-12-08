@@ -23,6 +23,20 @@ mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .defaul
 ```bash
 make -f .gbpEnv/Makefile
 ```
+- Configure this machine.  The install creates `$INSTALL_PATH/.gbpenv-config.local`, which is not part of the repo: set this machine's values there for any of the Options listed (with their defaults) in `.gbpEnv/packages/bash/.gbpenv-config`.  For example, on a cluster:
+```bash
+GBP_QUEUE_TYPE=SLURM
+GBP_USE_CONDA=true
+```
+Never put anything specific to one machine (hostnames, usernames, paths) in the repo's files; it is public.
+
+Updating an install:
+--------------------
+```bash
+cd $INSTALL_PATH
+make -f .gbpEnv/Makefile update
+```
+This pulls the current branch, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `make -f .gbpEnv/Makefile migrate` on its own after pulling by hand.
 
 Some advantages of this setup:
 ------------------------------
@@ -37,7 +51,7 @@ ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH && ZDOTDIR=\$PWD exec zsh 
 - You don't have your home directory managed by git, which can create unnecessary overhead with tools (like zsh) which monitor the current directory's repository status
 - Clear separation of files which are part of this repository (all indicated as links) and those which are not.
 - When managing dot files with Stow, you have more fine-grained control over your install.  You can install different applications to different systems.
-- System branching can be handled by the repository and it's install, reducing complexity.
+- Differences between systems are handled by the repository (by OS) and by each machine's own `.gbpenv-config.local` (everything else), so no machine's details are published.
 
 Additional notes
 ----------------
@@ -51,7 +65,7 @@ Then exit and start a new shell, and run:
 cd INSTALL_PATH/3rd_Party ; make pyenv-default
 ```
 This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
-- Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Put machine-specific additions in `~/.profile.local`, `~/.shrc.local` or `~/.zshenv.local`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
+- Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Option values go in `.gbpenv-config.local` (above); machine-specific code goes in `.profile.local`, `.shrc.local` or `.zshenv.local` in the install directory, which run last; see `docs/adr/0004-machine-settings-outside-the-repo.md`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
 
 Session and architecture docs
 -----------------------------

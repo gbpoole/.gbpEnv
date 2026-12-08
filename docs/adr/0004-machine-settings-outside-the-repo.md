@@ -1,6 +1,6 @@
 # 0004: Keep Machine settings outside the repo, with a tracked Option catalogue
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 
 ## Context
@@ -30,6 +30,8 @@ ADR 0003 already provides untracked Local additions (`*.local`), but they run la
   itself fixes the location (ssh, luarocks' tree, the files tmux and vim look for).
 - Existing installs are brought up to date by a `migrate` Makefile target of
   repeatable Migrations, run by `init` and `update`.
+- A test fails when `packages/` holds untracked files or empty directories, the trace
+  left when a tool writes machine content through a folded Stow link into the repo.
 
 The names avoid `.gbpenv` / `.gbpenv.local`: on case-insensitive filesystems (macOS)
 `.gbpenv` is the same name as the repo directory `.gbpEnv`.

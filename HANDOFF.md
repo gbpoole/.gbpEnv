@@ -3,10 +3,11 @@
 Use this file as the canonical handoff between sessions.
 
 ## Current Focus
-- [ ] Content audit of the startup files, planned below (decisions in ADR 0004).
+- [x] Content audit of the startup files (decisions in ADR 0004, Accepted).
+- [ ] Open the PR from `terminal-5` to `master`.
 
 ## Status
-- Branch: `terminal-5` (not pushed; the PR to `master` waits until the audit is done)
+- Branch: `terminal-5` (not pushed yet)
 - Last verified: 2026-12-08; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
@@ -48,8 +49,9 @@ One commit per step; macOS and Linux suites green after each.
    installs and migrates in a fresh `make` so it sees what the pull added).
 6. ~~Test: fail when `packages/` has untracked files or empty directories~~ (done:
    `test_packages_clean.sh`; ignored paths and submodules are skipped).
-7. Docs: CLAUDE.md (Options, Machine settings vs Local additions, `${GBP_HOME}` rule,
-   `migrate`), README, ADR 0004 → Accepted.
+7. ~~Docs~~ (done: CLAUDE.md rule against machine content in tracked files, Options
+   vs Local additions, the `${GBP_HOME}` rule; README configure and update sections;
+   ADR 0004 Accepted).
 
 ## Later
 - Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
@@ -64,9 +66,10 @@ One commit per step; macOS and Linux suites green after each.
   3rd_Party node is installed; it isn't on this Mac).
 
 ## Risks or Blockers
-- Every other install needs `make -f .gbpEnv/Makefile bash.reinstall zsh.reinstall`,
-  which moves an old plain `~/.profile` / `~/.zshenv` to `*.local`; then check those
-  for lines `.profile` now covers (cargo, juliaup) and run `juliaup config modifypath false`.
+- Every other install needs `make -f .gbpEnv/Makefile update` once this is on its
+  branch. That moves an old plain `.profile` / `.zshenv` to `*.local` and runs the
+  Migrations; act on what they print (Machine settings, cargo/juliaup lines, juliaup's
+  `modifypath`). Clusters lose their hostname-based queue type until they set it.
 - `.shrc` must hold only what works in both bash and zsh.
 
 ## Notes
