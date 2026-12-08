@@ -26,17 +26,9 @@ Use this file as the canonical handoff between sessions.
 ## Next Actions
 One commit per step; macOS and Linux suites green after each.
 
-1. Small content fixes:
-   - Locale: export only `LANG` (en_AU.UTF-8 where installed, else C.UTF-8); unset
-     `LC_ALL` and the individual `LC_*`.
-   - `TERM`: drop the `.zshrc` override; in `.shrc`, fall back to `xterm-256color`
-     only when `infocmp "$TERM"` fails.
-   - Quote the `[ $GBP_OS = ... ]` / `[ -n $GBP_HOSTNAME ]` tests in `.profile`.
-   - Remove dead macOS paths (mysql 5.7.19, `/usr/local/opt/llvm`, texlive x86_64,
-     MacGPG2, `/opt/X11`, modules-tcl, runz) and the g2 / sstar host entries and aliases.
-   - `.shrc`: `GREP_COLORS='mt=0;33'` in `.profile` instead of `GREP_COLOR`; one
-     `grep`/`egrep`/`G` definition using `grep -E`; `GBP_CAT`/`GBP_PAGER` not
-     exported; macOS-only aliases inside the `GBP_OS = Mac` guard.
+1. ~~Small content fixes~~ (done: locale is just `LANG`; `TERM` replaced only without
+   terminfo; quoted tests; dead macOS paths and g2/sstar gone; `.shrc` tidied, plus
+   `squeue_me` uses `$USER` and the Spotlight restart alias names `mds` correctly).
 2. Machine settings (ADR 0004): tracked `packages/bash/.gbpenv-config` catalogue;
    `.profile` sources `${GBP_HOME}/.gbpenv-config.local` then the catalogue, first;
    hostname table replaced by `GBP_QUEUE_TYPE`, `GBP_CUDA_ENABLED`, `GBP_CONDA_PATH`.
@@ -60,6 +52,8 @@ One commit per step; macOS and Linux suites green after each.
 - Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
   install under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.
+- `.profile` installs node as `darwin-x64` on Apple Silicon (only matters if the
+  3rd_Party node is installed; it isn't on this Mac).
 
 ## Risks or Blockers
 - Every other install needs `make -f .gbpEnv/Makefile bash.reinstall zsh.reinstall`,

@@ -8,11 +8,6 @@ if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zmodload zsh/zprof
 fi
 
-# Leave TERM alone inside tmux, which sets its own (see .tmux.conf)
-if [ -z "$TMUX" ]; then
-    export TERM="xterm-256color"
-fi
-
 # Load the Environment file if it wasn't inherited or loaded by .zshenv
 # (e.g. when this file is sourced from a script), as .bashrc does
 if [[ -z $GBP_ENV_LOADED ]]; then

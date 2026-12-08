@@ -72,9 +72,9 @@ add2path -q -f /usr/local/bin
 # Decide what sort of system we're on
 if [ -f /bin/uname ] || [ -f /usr/bin/uname ]; then
   export GBP_OS=`uname`
-  if [ $GBP_OS = 'Darwin' ]; then
+  if [ "$GBP_OS" = 'Darwin' ]; then
      export GBP_OS='Mac'
-  elif [ $GBP_OS = 'Linux' ]; then
+  elif [ "$GBP_OS" = 'Linux' ]; then
      export GBP_OS='linux'
   fi
 else
@@ -90,43 +90,26 @@ if locale -a 2> /dev/null | grep -qiE '^en_AU\.utf-?8$'; then
 else
     gbp_locale='C.UTF-8'
 fi
-if [[ -z "$LANG" ]]; then
-    export LANG=$gbp_locale
-    export LANGUAGE=$gbp_locale
-fi
-export LC_COLLATE=$gbp_locale
-export LC_CTYPE=$gbp_locale
-export LC_MESSAGES=$gbp_locale
-export LC_MONETARY=$gbp_locale
-export LC_NUMERIC=$gbp_locale
-export LC_TIME=$gbp_locale
-export LC_ALL=$gbp_locale
-unset gbp_locale
+# LANG alone sets every category.  Drop the overrides, including any
+# forwarded by ssh that this host may not have.
+export LANG=$gbp_locale
+export LANGUAGE=$gbp_locale
+unset gbp_locale LC_ALL LC_COLLATE LC_CTYPE LC_MESSAGES LC_MONETARY LC_NUMERIC LC_TIME
 export LESSCHARSET=utf-8
+
+# Colour grep's matches (GREP_COLOR, singular, is obsolete in GNU grep 3.8+)
+export GREP_COLORS='mt=0;33'
 
 # Set system-specific stuff, first based on HOSTNAME
 export GBP_HOSTNAME=`hostname`
 export GBP_QUEUE_TYPE='NONE'
 export GBP_CUDA_ENABLED='NO'
-if [ -n $GBP_HOSTNAME ]; then
-  if [ $GBP_OS = 'Mac' ]; then
+if [ -n "$GBP_HOSTNAME" ]; then
+  if [ "$GBP_OS" = 'Mac' ]; then
     export GBP_QUEUE_TYPE='NONE'
 
     # Make sure ._* files don't get added to tar files, etc.
     export COPYFILE_DISABLE=1
-    if [ -f "/usr/local/modules-tcl/init/sh" ]; then
-      source /usr/local/modules-tcl/init/sh
-    fi
-
-    # Add LLVM/Clang to the path
-    add2path -q -f /usr/local/opt/llvm/bin
-
-    # Add MacTex to the path
-    add2path -q -f /usr/local/texlive/latest/bin/x86_64-darwin
-
-    # Add mySQL to the path
-    export MYSQL_PATH=/usr/local/Cellar/mysql/5.7.19
-    add2path -b -q $MYSQL_PATH/bin
 
     # Homebrew, here so that the tool checks below (e.g. luarocks) find
     # what it installs.  Its bin dirs are put back in front of everything
@@ -161,34 +144,11 @@ if [ -n $GBP_HOSTNAME ]; then
     if [ ! -z ${EBROOTANACONDA3+x} ];then
        export GBP_CONDA_PATH=${EBROOTANACONDA3}
     fi
-  elif [ $GBP_HOSTNAME = 'g2.hpc.swin.edu.au' ]; then
-    export GBP_QUEUE_TYPE='PBS'
-  elif [[ $GBP_HOSTNAME = sstar* ]]; then
-    export GBP_QUEUE_TYPE='NONE'
   fi
   # Unrecognised hosts silently keep the defaults set above
   # (shell startup must stay quiet; see .test/tests)
 fi
 
-# macOS specific
-if [ $GBP_OS = 'Mac' ]; then
-
-    # /etc/zprofile is loaded and invokes
-    # /usr/libexec/path_helper that might slow down start-up.
-    # Better enter directly the content of /etc/paths.d here
-
-    # /etc/paths.d/40-XQuartz
-    add2path -b -q /opt/X11/bin
-
-    # /etc/paths.d/MacGPG2
-    add2path -b -q /usr/local/MacGPG2/bin
-
-    # GNU Core Utils
-    # brew info coreutils
-    # Add this to the end to prevent the following error when
-    # calling 'stty -g' in the autoloaded functions
-    #add2path -b -q /usr/local/opt/coreutils/libexec/gnubin
-fi
 
 #----------------------------------------------------------------------
 
@@ -324,7 +284,7 @@ export MATPLOTLIBRC=${GBP_HOME}/.config/matplotlib/matplotlibrc
 #       on any other extant install of .gbpEnv that will pull this change.
 # TODO: Find a better way to manage this
 export GBP_NODE_VERSION=25.4.0
-if [ $GBP_OS = 'Mac' ]; then
+if [ "$GBP_OS" = 'Mac' ]; then
     export GBP_NODE_PLATFORM=darwin-x64
 else
     export GBP_NODE_PLATFORM=linux-x64

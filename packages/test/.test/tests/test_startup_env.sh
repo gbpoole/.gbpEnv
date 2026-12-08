@@ -37,6 +37,10 @@ for sh in bash zsh; do
     # A plain non-interactive shell gets no aliases
     assert "has_alias $sh ''" "no"
 
+    # An unknown TERM falls back to xterm-256color; a known one is kept
+    assert "clean_shell $sh -i 'echo \$TERM' TERM=gbpenv-unknown | tail -n 1" "xterm-256color"
+    assert "clean_shell $sh -i 'echo \$TERM' TERM=vt100 | tail -n 1" "vt100"
+
     # Re-running startup in a child shell leaves search paths unchanged
     assert "nested_growth $sh" ""
 
