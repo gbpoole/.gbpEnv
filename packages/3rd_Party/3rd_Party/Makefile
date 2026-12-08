@@ -79,7 +79,7 @@ ccls-download:
 	@git clone --recursive https://github.com/MaskRay/ccls
 ccls-config:
 ccls-build:
-	@cd ccls; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=~/3rd_Party/ ..
+	@cd ccls; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
 ccls-install:
 	@cd ccls/build; make install
 ccls-clean:
@@ -310,7 +310,7 @@ libgit2-download:
 	@git clone https://github.com/libgit2/libgit2.git
 libgit2-config:
 libgit2-build:
-	@cd libgit2; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=~/3rd_Party/ ..
+	@cd libgit2; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
 libgit2-install:
 	@cd libgit2/build; make install
 libgit2-clean:

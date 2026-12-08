@@ -223,7 +223,8 @@ add2path -q -f $NODEJS_HOME/bin
 # Configure Luarocks (Lua package installer)
 if command -v luarocks &> /dev/null; then
     # luarocks only adds its bin dir when missing, which reorders PATH in
-    # nested shells; add it with add2path instead
+    # nested shells; add it with add2path instead.  (${HOME}, not
+    # ${GBP_HOME}: luarocks itself puts its user tree there.)
     eval "$(luarocks path --no-bin)"
     add2path -q -f ${HOME}/.luarocks/bin
 fi
@@ -236,7 +237,6 @@ if [ "$GBP_OS" = 'Mac' ]; then
     add2path -q -f /opt/homebrew/bin
 fi
 
-add2path -q -f ${HOME}/.poetry/bin
 
 # Julia (juliaup).  Configured here rather than by juliaup's own managed
 # block, which only adds its bin dir when missing and so reorders PATH in

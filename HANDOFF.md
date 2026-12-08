@@ -36,10 +36,13 @@ One commit per step; macOS and Linux suites green after each.
 3. ~~conda as an Option~~ (done: `GBP_USE_CONDA`, default false; `.shrc` loads
    `conda.sh` and `conda.load default` when on; tox wrapper generator and the empty
    `packages/bin/bin/anaconda` gone; `conda.load` just activates).
-4. `${GBP_HOME}` everywhere gbpEnv owns the path: 3rd_Party `cmake` prefixes,
-   `HISTFILE`, `tmux-sessionizer.conf`, `.tmux.conf` reload / sessionizer / TPM.
-   Delete `~/.poetry/bin`, the zsh `update` function, the vimrc miniconda comment.
-   Keep `~` (with a comment why) in `.ssh/config`, luarocks, the vimrc plugin bootstrap.
+4. ~~`${GBP_HOME}` where gbpEnv owns the path~~ (done: 3rd_Party `cmake` prefixes,
+   `HISTFILE`, sessionizer config and script, `.tmux.conf` sessionizer binding, vimrc
+   fzf dir (whose plugin now runs fzf's `install --bin`, not `--all`). `~` kept, with a
+   comment, for `.ssh/config`, luarocks, `.tmux.conf` reload and TPM, vim-plug.
+   Deleted `~/.poetry/bin`, the zsh `update` function, the vimrc conda comment.
+   Username scan: prompt names the user only when `GBP_HOME` isn't `$HOME`;
+   `sshfs.mount` leaves the user to ssh config; `.gitconfig` excludesfile uses `~`).
 5. `migrate` Makefile target, run by `init` and `update`: create a header-only
    `.gbpenv-config.local`; notice for cargo/juliaup lines left in `*.local`; notice
    for Options a cluster install used to get from its hostname. `update` pulls the

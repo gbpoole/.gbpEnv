@@ -4,7 +4,7 @@
 # https://github.com/ThePrimeagen/tmux-sessionizer/blob/7edf8211e36368c29ffc0d2c6d5d2d350b4d729b/tmux-sessionizer
 
 CONFIG_FILE_NAME="tmux-sessionizer.conf"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-sessionizer"
+CONFIG_DIR="${XDG_CONFIG_HOME:-${GBP_HOME:-$HOME}/.config}/tmux-sessionizer"
 CONFIG_FILE="$CONFIG_DIR/$CONFIG_FILE_NAME"
 PANE_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/tmux-sessionizer"
 PANE_CACHE_FILE="$PANE_CACHE_DIR/panes.cache"
@@ -390,7 +390,7 @@ hydrate() {
         tmux send-keys -t "$1" "source \"$2/.tmux-sessionizer.sh\"" c-M
     elif [ -f "$HOME/.tmux-sessionizer.sh" ]; then
         log "sourcing(global) $HOME/.tmux-sessionizer.sh"
-        tmux send-keys -t "$1" "source \"$HOME/.tmux-sessionizer.sh\"" c-M
+        tmux send-keys -t "$1" "source \"${GBP_HOME:-$HOME}/.tmux-sessionizer.sh\"" c-M
     fi
 }
 

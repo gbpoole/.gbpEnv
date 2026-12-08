@@ -56,7 +56,8 @@ if [ -n "$TERM" ] && [ "$TERM" != "dumb" ]; then
     fi
 
     # Define the CLI prompt
-    if [ "$pmt_usr" = "gpoole" ] || [ "$pmt_usr" = "gbpoole" ]; then
+    # Name the user only on accounts gbpEnv doesn't own (shared accounts)
+    if [ "$GBP_HOME" = "$HOME" ]; then
         alias setprompt='export PS1="${pmt_colour}[${pmt_hst}: \W] > ${pmt_reset}"'
     else
         alias setprompt='export PS1="${pmt_colour}[${usr_colour}${pmt_usr}${pmt_colour}@${pmt_hst}: \W] > ${pmt_reset}"'

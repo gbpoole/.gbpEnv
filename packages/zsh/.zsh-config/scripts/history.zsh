@@ -5,7 +5,7 @@
 #-----------------------------------------------------
 # ZSH HISTORY
 #
-export HISTFILE=${HOME}/.history
+export HISTFILE=${GBP_HOME}/.history
 export HISTSIZE=10000
 export SAVEHIST=$HISTSIZE
 #
