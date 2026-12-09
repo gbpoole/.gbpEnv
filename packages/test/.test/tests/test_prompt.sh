@@ -27,56 +27,67 @@ echo 3.12.1 > $tmp/pyenv/version
 # In the shell: a stand-in pyenv (none of gbpEnv's pyenv hook), no conda,
 # no background git fetch
 setup="precmd_functions=(\${precmd_functions:#gbp_pyenv_hook}); pyenv() { :; }; \
-export PYENV_ROOT=$tmp/pyenv; unset PYENV_VERSION PYENV_DIR CONDA_DEFAULT_ENV; PURE_GIT_PULL=0; \
+export PYENV_ROOT=$tmp/pyenv; unset PYENV_VERSION PYENV_DIR CONDA_DEFAULT_ENV VIRTUAL_ENV; PURE_GIT_PULL=0; \
 cd $tmp/repo"
 commit="git -c user.name=test -c user.email=test@test commit -q --allow-empty -m three"
 timing="() { local s=\$EPOCHREALTIME; repeat 20 { prompt_gbpPrompt_precmd; prompt_pure_precmd } > /dev/null; \
 print \$(( (EPOCHREALTIME - s) * 50 )) > $tmp/ms }"
 
-path_seg="<218><dir>"
-line=" | <218>╰<green>[U+F460] "
-global="<red>[py]3.12.1"
-behind="<208>[branch]main<226>[down]"
-both="<208>[branch]main<226>[down][up]"
+# (In the Palette's colours, by Kanagawa name; a rule above each prompt)
+path_seg="<sumiInk6>[rule] | <crystalBlue><dir>"
+line=" | <sumiInk6>╰<springGreen>[U+F460] "
+global="<fujiGray>[py]3.12.1"
+behind="<oniViolet>[branch]main<carpYellow>⇣"
+both="<oniViolet>[branch]main<carpYellow>⇣⇡"
 # (a pattern: 1 or 2 seconds)
-run_time='~*<red>\[py\]3.12.1 <red>[12]s \| <218>╰<green>\[U+F460\] '
+run_time='~*<fujiGray>\[py\]3.12.1 <surimiOrange>[12]s \| <sumiInk6>╰<springGreen>\[U+F460\] '
 zsh .test/lib/prompt_session.zsh $tmp \
     "$setup" "$path_seg $behind $global$line" \
-    "touch x" "$path_seg <208>[branch]main<226>*<226>[down] $global$line" \
+    "touch x" "$path_seg <oniViolet>[branch]main<carpYellow>*<carpYellow>⇣ $global$line" \
     "rm x; $commit" "$path_seg $both $global$line" \
-    "printf '# a comment\\n\\n3.11 x\\nproj\\n' > $tmp/.python-version" "$path_seg $both <47>[py]3.11:proj$line" \
-    "export PYENV_VERSION=python-3.10" "$path_seg $both <47>[py]3.10$line" \
+    "printf '# a comment\\n\\n3.11 x\\nproj\\n' > $tmp/.python-version" "$path_seg $both <springGreen>[py]3.11:proj$line" \
+    "export PYENV_VERSION=python-3.10" "$path_seg $both <springGreen>[py]3.10$line" \
     "unset PYENV_VERSION; rm $tmp/.python-version; export CONDA_DEFAULT_ENV=myenv" \
-        "$path_seg $both $global <35>[py]myenv$line" \
+        "$path_seg $both $global <waveAqua2>[py]myenv$line" \
     "unset CONDA_DEFAULT_ENV; PURE_CMD_MAX_EXEC_TIME=0; sleep 1" "$run_time" \
-    "PURE_CMD_MAX_EXEC_TIME=5; false" "$path_seg $both $global | <218>╰<red>[U+F460] " \
-    "$timing" "~*" \
+    "PURE_CMD_MAX_EXEC_TIME=5; false" "$path_seg $both $global | <sumiInk6>╰<samuraiRed>[U+F460] " \
+    "export VIRTUAL_ENV=$tmp/venvs/myvenv" "$path_seg $both <springGreen>[py]myvenv$line" \
+    "unset VIRTUAL_ENV; $timing" "~*" \
     > $tmp/prompts 2>&1
 prompt() { sed -n "$1p" $tmp/prompts; }
 
 # The branch, with the arrows for being behind its upstream; the global
-# pyenv version in its own colour
+# pyenv version, dimmed
 assert "prompt 1" "$path_seg $behind $global$line"
 # A dirty marker
-assert "prompt 2" "$path_seg <208>[branch]main<226>*<226>[down] $global$line"
+assert "prompt 2" "$path_seg <oniViolet>[branch]main<carpYellow>*<carpYellow>⇣ $global$line"
 # Ahead too
 assert "prompt 3" "$path_seg $both $global$line"
 # A .python-version above the directory: comments and blank lines skipped,
 # its first word on each line, joined with ':'
-assert "prompt 4" "$path_seg $both <47>[py]3.11:proj$line"
+assert "prompt 4" "$path_seg $both <springGreen>[py]3.11:proj$line"
 # PYENV_VERSION, without a 'python-' prefix
-assert "prompt 5" "$path_seg $both <47>[py]3.10$line"
+assert "prompt 5" "$path_seg $both <springGreen>[py]3.10$line"
 # The conda env
-assert "prompt 6" "$path_seg $both $global <35>[py]myenv$line"
+assert "prompt 6" "$path_seg $both $global <waveAqua2>[py]myenv$line"
 # The run time of the last command
 assert "prompt 7" "$run_time"
 # The prompt symbol after a failed command
-assert "prompt 8" "$path_seg $both $global | <218>╰<red>[U+F460] "
+assert "prompt 8" "$path_seg $both $global | <sumiInk6>╰<samuraiRed>[U+F460] "
+# A virtualenv pyenv didn't make, by its name
+assert "prompt 9" "$path_seg $both <springGreen>[py]myvenv$line"
 
 # The prompt's own work at each prompt takes under 5 ms
-assert "prompt 9" "~*"
+assert "prompt 10" "~*"
 ms=$(cat $tmp/ms)
 assert_raises "awk 'BEGIN { exit !($ms < 5) }'"
+
+# bash's prompt: host, directory and a symbol coloured by the last status,
+# from the Palette (the host in Kanagawa springViolet1, 256-colour 103)
+. .test/lib/on_tty.sh
+bash_ps1() { on_tty "TMUX=gbpenv-test GBP_LOGIN_REPORT=false COLORTERM= $(command -v bash) -i -c 'printf %s \"\$PS1\"'"; }
+assert "bash_ps1 | grep -c 'h.*W.*_gbp_ps1_colour'" "1"
+assert "bash_ps1 | grep -c \"$(printf '\033')\\[38;5;103m\"" "1"
 
 rm -rf $tmp
 

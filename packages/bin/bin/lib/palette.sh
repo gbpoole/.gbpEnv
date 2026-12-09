@@ -52,7 +52,29 @@ _gbp_kanagawa_katanaGray='717C7C 243'
 # The roles, '<role>:<Kanagawa name>', as Kanagawa wave itself uses them
 # (its diagnostic, comment and function colours)
 gbp_palette_roles="ok:springGreen warning:roninYellow error:samuraiRed info:dragonBlue \
-accent:crystalBlue dim:fujiGray rule:sumiInk6"
+accent:crystalBlue dim:fujiGray rule:sumiInk6 \
+prompt_path:crystalBlue prompt_branch:oniViolet prompt_git_status:carpYellow \
+prompt_env:springGreen prompt_env_global:fujiGray prompt_conda:waveAqua2 \
+prompt_time:surimiOrange prompt_user:springViolet2 prompt_host:springViolet1 \
+prompt_vicmd:oniViolet"
+
+# Set _gbp_hex to role $1's colour as '#RRGGBB' (e.g. for zsh's %F{...});
+# fails for an unknown role
+gbp_palette_hex() {
+    local name hexn
+    case " $gbp_palette_roles " in
+        *" $1:"*) name=${gbp_palette_roles#*"$1:"} name=${name%%[!A-Za-z0-9]*} ;;
+        *) return 1 ;;
+    esac
+    eval "hexn=\$_gbp_kanagawa_$name"
+    _gbp_hex="#${hexn%% *}"
+}
+
+# Kanagawa's colours for fzf, as its --color option (24-bit colours).  The
+# background stays the terminal's own.
+gbp_palette_fzf="--color=fg:#DCD7BA,bg:-1,hl:#7E9CD8,fg+:#DCD7BA,bg+:#2A2A37,hl+:#7FB4CA\
+,info:#727169,prompt:#957FB8,pointer:#98BB6C,marker:#E6C384,spinner:#957FB8\
+,header:#727169,border:#54546D,gutter:-1,query:#DCD7BA"
 
 # Set _gbp_c_<role> to the escape sequence that starts each role's colour,
 # and _gbp_c_bold and _gbp_c_reset; all empty when colour is off.  $1 is

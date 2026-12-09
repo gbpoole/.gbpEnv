@@ -68,9 +68,9 @@ printf 'probe\n' > $tmp/list
 assert "load 'probe' 'echo \$+functions[compdef]' $tmp/list" "probe:0 1"
 assert "load '' 'echo \$+functions[compdef]'" "1"
 
-# The plain prompt, when gbpPrompt isn't loaded
-assert "zsh -f -c 'source $config/scripts/prompt.zsh; print -r -- \$PROMPT' 2>&1" \
-    '%F{blue}%~%f %(?.%F{magenta}.%F{red})%#%f '
+# The plain prompt, when gbpPrompt isn't loaded, in the Palette's colours
+assert "GBP_HOME=$PWD zsh -f -c 'source $config/scripts/prompt.zsh; print -r -- \$PROMPT' 2>&1" \
+    '%F{#7E9CD8}%~%f %(?.%F{#98BB6C}.%F{#E82424})%#%f '
 
 rm -rf $tmp
 

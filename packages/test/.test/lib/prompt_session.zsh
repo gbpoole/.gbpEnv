@@ -12,14 +12,25 @@
 # PATTERN is literal text, or a zsh pattern after a leading '~'.  A COMMAND
 # of '' types nothing.  The prompt is $PROMPT
 # expanded, with
-#   - colours as <colour> (<208>, <red>) and colour resets removed
+#   - colours as <colour>: a Palette colour by its Kanagawa name
+#     (<oniViolet>), else <208>, <red>, <1;2;3>; colour resets removed
+#   - the rule across the terminal as [rule]
 #   - the directory (%~) as <dir>, and user@host (when shown) removed
 #   - Nerd Font icons as [branch], [py], [down], [up], and the prompt
 #     symbol gbpEnv sets as [U+F460]
-# It works on bytes.  (zsh 5.8's 'print -v' leaves a prompt it expands
-# metafied, so the prompt is captured with $(...).)
+# It works on the prompt's bytes, once expanded.  (zsh 5.8's 'print -v'
+# leaves a prompt it expands metafied, so the prompt is captured with $(...).)
 #   - the newline before the prompt line as ' | '
 zmodload zsh/zpty zsh/datetime
+
+# The Palette's colours, '<r>;<g>;<b>' to Kanagawa name, for the query
+source $PWD/.gbpEnv/packages/bin/bin/lib/palette.sh
+local -a kanagawa
+local v hex
+for v in ${(M)${(k)parameters}:#_gbp_kanagawa_*}; do
+    hex=${${(P)v}%% *}
+    kanagawa+=("'$((16#${hex[1,2]}));$((16#${hex[3,4]}));$((16#${hex[5,6]}))'" ${v#_gbp_kanagawa_})
+done
 
 local out=$1; shift
 local ready=$'\e[?2004h' buffer=
@@ -41,18 +52,22 @@ wait_ready() {
     return 1
 }
 
-# The query, defined in the shell as one line: write the expanded prompt
+# The query, a function defined in the shell: write the expanded prompt
 # (with $? still the previous command's), normalised, to $out/prompt
 local -a q=(
-    "_gbpenv_q() { local st=\$?; setopt localoptions extendedglob nomultibyte"
-    "local p MATCH userhost=\${(%):-%n@%m}"
-    "local -a match; p=\$(() { return \$st }; print -rP -- \"\$PROMPT\")"
+    "_gbpenv_q() { local st=\$?; setopt localoptions extendedglob"
+    "local p userhost=\${(%):-%n@%m}"
+    "local -a match mbegin mend; p=\$(() { return \$st }; print -rP -- \"\$PROMPT\")"
+    "setopt nomultibyte"
     "local dir=\${(%):-%~}"
     "local -A names=(30 black 31 red 32 green 33 yellow 34 blue 35 magenta 36 cyan 37 white)"
+    "local -A kanagawa=(${kanagawa[*]})"
     "p=\${p//\$'\\r'}"
     "p=\${p//\$'\\e[39m'}"
-    "while [[ \$p =~ \$'\\e\\\\[38;5;([0-9]+)m' ]]; do p=\${p/\$MATCH/<\$match[1]>}; done"
-    "while [[ \$p =~ \$'\\e\\\\[(3[0-7])m' ]]; do p=\${p/\$MATCH/<\$names[\$match[1]]>}; done"
+    "p=\${p//(#b)\$'\\e['38;5;([0-9]##)m/<\$match[1]>}"
+    "p=\${p//(#b)\$'\\e['38;2;([0-9]##;[0-9]##;[0-9]##)m/<\${kanagawa[\$match[1]]:-\$match[1]}>}"
+    "p=\${p//(\$'\\xE2\\x94\\x80')##/[rule]}"
+    "p=\${p//(#b)\$'\\e['(3[0-7])m/<\$names[\$match[1]]>}"
     "p=\${p/ <[a-z0-9]##>\${userhost%%@*}<[a-z0-9]##>@\${userhost#*@}}"
     "p=\${p/\$dir/<dir>}"
     "p=\${p//\$'\\xEE\\x9C\\xA5'/[branch]}"
@@ -63,9 +78,12 @@ local -a q=(
     "print -r -- \${p//\$'\\n'/ | } >| $out/prompt; }"
 )
 
-zpty -b s "TMUX=gbpenv-test GBP_LOGIN_REPORT=false zsh -il"
+zpty -b s "TMUX=gbpenv-test GBP_LOGIN_REPORT=false COLORTERM=truecolor zsh -il"
 wait_ready || { print "no prompt"; zpty -d s; return 1 }
-zpty -w s " ${(j:; :)q}"
+# (sourced from a file: typed, a line this long can overrun the terminal's
+# input buffer)
+print -r -- "${(j:; :)q}" >| $out/query.zsh
+zpty -w s " source $out/query.zsh"
 wait_ready
 
 local cmd pattern last deadline
