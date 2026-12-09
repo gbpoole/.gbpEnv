@@ -16,6 +16,9 @@ Use this file as the canonical handoff between sessions.
 - Owner: gbpoole
 
 ## Recently Completed
+- The Login report's look (grilled): drawn between rules in the Palette's colours
+  (Kanagawa wave; `docs/palette.md`, GLOSSARY "Palette"), items marked by urgency, fix
+  times learned from each fix's runs, messages naming `gbpenv` commands.
 - Phase 2, gbpPrompt (agreed in a grilling round):
   - gbpPrompt is Pure 1.28.4 plus `gbpPrompt.zsh` (same look: segments, colours, icons,
     presymbol); Pure's files unchanged but for one `async.zsh` fix, so `git merge` takes
@@ -66,7 +69,9 @@ Use this file as the canonical handoff between sessions.
   `gh pr create` was refused (sindresorhus/pure seems to limit who can open PRs). Reported
   as sindresorhus/pure#731, linking the fork; open a PR if asked. (mafredri/zsh-async,
   inactive since 2023, has the bug too.)
-- Revisit the prompt's look (deferred by choice). Inputs: the Nerd Font arrows are
+- Revisit the prompt's look (deferred by choice), on the Palette (`docs/palette.md` lists
+  what isn't yet: gbpPrompt, `prompt.zsh`'s underline and `RPROMPT`, the bash prompt,
+  fzf). Other inputs: the Nerd Font arrows are
   v2 codepoints (U+FC2C/U+FC35) that Nerd Fonts v3 dropped; `scripts/prompt.zsh` still
   draws an underlined line in `precmd`, and builds `RPROMPT` with a synchronous
   `vcs_info` on every `zle-line-init`/keymap change, which also replaces Pure's vi-mode
