@@ -4,9 +4,6 @@
 [submodule "packages/vim/.config/nvim"]
 	path = packages/vim/.config/nvim
 	url = git@github.com:gbpoole/kickstart.nvim.git
-[submodule "packages/zsh/.zsh-config/plugins/zsh-async"]
-	path = packages/zsh/.zsh-config/plugins/zsh-async
-	url = https://github.com/mafredri/zsh-async.git
 [submodule "packages/zsh/.zsh-config/plugins/gbpPrompt"]
 	path = packages/zsh/.zsh-config/plugins/gbpPrompt
 	url = git@github.com:gbpoole/gbpPrompt.git

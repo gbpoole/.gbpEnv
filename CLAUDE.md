@@ -77,6 +77,7 @@ Points to keep in mind:
 - `packages/3rd_Party/3rd_Party/Makefile` builds third-party tools (LSPs, lua, fzy, etc.) into `$GBP_HOME/3rd_Party`. Run it as `cd "$GBP_HOME/3rd_Party"; make <target>`.
 - `packages/ssh/.ssh/config` holds only generic defaults. Host entries live in `~/.ssh/config.local`, which is deliberately outside the repo (the repo is public) and is pulled in by an `Include` that must stay at the top, because ssh uses the first value it finds. Never add hosts, usernames or forwarding details to the repo's config.
 - Submodules: `packages/vim/.config/nvim` is a separate repo (`gbpoole/kickstart.nvim`), as is the gbpPrompt Zsh plugin (`gbpoole/gbpPrompt`). Commit changes there (check out a branch first: submodules start on a detached HEAD), push, then bump the pointer here. `packages/test/.test/assert` is assert.sh. `make update` moves every submodule to the pulled Pins.
+- gbpPrompt is [Pure](https://github.com/sindresorhus/pure) plus its own `gbpPrompt.zsh` (segments, colours, the pyenv version). Pure's `pure.zsh` and `async.zsh` (which it bundles; there is no separate zsh-async plugin) stay as upstream ships them, apart from the fixes its readme lists, so take Pure's updates with `git merge` from its upstream; run Pure's tests there with `zsh tests/test.zsh`. `test_prompt.sh` here draws the prompt in a real interactive shell (`.test/lib/prompt_session.zsh`) and holds the prompt's own per-prompt work under 5 ms.
 
 ## Session and decision records
 

@@ -32,6 +32,12 @@ rm $tmp/.zshenv.local
 mkdir -p $tmp/.cache/antidote
 assert "migrate" "gbpEnv migrate: $tmp/.cache/antidote is left from antidote, which is no longer used; remove it."
 assert_raises "test -d $tmp/.cache/antidote"
+rm -rf $tmp/.cache/antidote
+
+# ... and so is the zsh-async plugin's
+mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
+assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async is left from the zsh-async plugin, which is no longer used; remove it."
+assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
 
 rm -rf $tmp
 

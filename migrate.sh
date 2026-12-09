@@ -59,4 +59,12 @@ for f in "$dir/.gbpEnv/packages/zsh/.zsh-config/antidote" \
     fi
 done
 
+# 2026-12: gbpPrompt bundles the zsh-async it needs (it is now Pure with
+# gbpPrompt's look), so the zsh-async plugin's submodule is gone.  git
+# leaves its checkout behind.
+f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
+if [ -e "$f" ]; then
+    notice "$f is left from the zsh-async plugin, which is no longer used; remove it."
+fi
+
 exit 0

@@ -47,6 +47,11 @@ bindkey -M isearch " " magic-space # normal space during searches
 # change ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE in case the color contrast is bad
 # https://github.com/zsh-users/zsh-autosuggestions/blob/master/src/config.zsh
 #ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+#
+# Bind its widgets once, at the first prompt (after every plugin and fzf
+# has added theirs), rather than again before every prompt (~9 ms each).
+# After adding or wrapping a widget later, run _zsh_autosuggest_bind_widgets.
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
 
 #-----------------------------------------------------

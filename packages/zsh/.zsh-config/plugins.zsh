@@ -42,10 +42,6 @@ _gbp_compinit() {
         dir=${ZSHCONFIG}/plugins/$name
         files=($dir/$name.plugin.zsh(N) $dir/*.plugin.zsh(N))
         (( $#files )) || continue
-        # gbpPrompt needs zsh-async's 'async' function
-        if [[ $name == gbpPrompt ]] && (( ! $+functions[async] )); then
-            continue
-        fi
         fpath+=($dir)
         source $files[1]
     done

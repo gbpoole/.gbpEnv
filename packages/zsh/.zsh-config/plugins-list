@@ -3,8 +3,6 @@
 # 'make -f .gbpEnv/Makefile zsh-plugin-add URL=...' / 'zsh-plugin-remove NAME=...'.
 # The 'compinit' line marks where completion is initialised: after plugins
 # that add completions, before fzf-tab and the plugins that wrap widgets.
-# gbpPrompt needs zsh-async.
-zsh-async
 gbpPrompt
 zsh-completions
 compinit

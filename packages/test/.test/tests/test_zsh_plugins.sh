@@ -52,12 +52,12 @@ assert "load '' ':'" ""
 assert_raises "load '' ':'" 0
 assert "load '' 'echo \$+functions[prompt_gbpPrompt_setup]'" "0"
 
-# gbpPrompt without zsh-async, which it needs, is skipped
-assert "load 'gbpPrompt' 'echo \$+functions[prompt_gbpPrompt_setup]'" "0"
+# gbpPrompt on its own sets the prompt, using its bundled async
+assert "load 'gbpPrompt' 'echo \$+functions[prompt_gbpPrompt_setup] \$+functions[async_job] \${PROMPT:+set}'" "1 1 set"
 
 # Comments and blank lines in plugins-list are ignored
-printf '# a comment\n\n  zsh-async  # trailing\n' > $tmp/list
-assert "load 'zsh-async' 'echo \$+functions[async]' $tmp/list" "1"
+printf '# a comment\n\n  gbpPrompt  # trailing\n' > $tmp/list
+assert "load 'gbpPrompt' 'echo \$+functions[prompt_gbpPrompt_setup]' $tmp/list" "1"
 
 # Completion is initialised at the 'compinit' line, or after every plugin
 printf 'probe\ncompinit\n' > $tmp/list
