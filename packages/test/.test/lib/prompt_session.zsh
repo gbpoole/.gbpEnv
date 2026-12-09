@@ -14,7 +14,10 @@
 # expanded, with
 #   - colours as <colour> (<208>, <red>) and colour resets removed
 #   - the directory (%~) as <dir>, and user@host (when shown) removed
-#   - Nerd Font icons as [branch], [py], [down], [up], others as [U+xxxx]
+#   - Nerd Font icons as [branch], [py], [down], [up], and the prompt
+#     symbol gbpEnv sets as [U+F460]
+# It works on bytes.  (zsh 5.8's 'print -v' leaves a prompt it expands
+# metafied, so the prompt is captured with $(...).)
 #   - the newline before the prompt line as ' | '
 zmodload zsh/zpty zsh/datetime
 
@@ -41,9 +44,9 @@ wait_ready() {
 # The query, defined in the shell as one line: write the expanded prompt
 # (with $? still the previous command's), normalised, to $out/prompt
 local -a q=(
-    "_gbpenv_q() { local st=\$?; setopt localoptions extendedglob"
-    "local p c MATCH userhost=\${(%):-%n@%m}"
-    "local -a match; () { return \$st }; print -v p -rP -- \"\$PROMPT\""
+    "_gbpenv_q() { local st=\$?; setopt localoptions extendedglob nomultibyte"
+    "local p MATCH userhost=\${(%):-%n@%m}"
+    "local -a match; p=\$(() { return \$st }; print -rP -- \"\$PROMPT\")"
     "local dir=\${(%):-%~}"
     "local -A names=(30 black 31 red 32 green 33 yellow 34 blue 35 magenta 36 cyan 37 white)"
     "p=\${p//\$'\\r'}"
@@ -52,11 +55,11 @@ local -a q=(
     "while [[ \$p =~ \$'\\e\\\\[(3[0-7])m' ]]; do p=\${p/\$MATCH/<\$names[\$match[1]]>}; done"
     "p=\${p/ <[a-z0-9]##>\${userhost%%@*}<[a-z0-9]##>@\${userhost#*@}}"
     "p=\${p/\$dir/<dir>}"
-    "p=\${p//\$'\\uE725'/[branch]}"
-    "p=\${p//\$'\\uE73C'/[py]}"
-    "p=\${p//\$'\\uFC2C'/[down]}"
-    "p=\${p//\$'\\uFC35'/[up]}"
-    "for c in \${(s::)p}; do (( #c >= 0xE000 && #c <= 0xF8FF )) && p=\${p//\$c/[U+\$(( [##16] #c ))]}; done"
+    "p=\${p//\$'\\xEE\\x9C\\xA5'/[branch]}"
+    "p=\${p//\$'\\xEE\\x9C\\xBC'/[py]}"
+    "p=\${p//\$'\\xEF\\xB0\\xAC'/[down]}"
+    "p=\${p//\$'\\xEF\\xB0\\xB5'/[up]}"
+    "p=\${p//\$'\\xEF\\x91\\xA0'/[U+F460]}"
     "print -r -- \${p//\$'\\n'/ | } >| $out/prompt; }"
 )
 
