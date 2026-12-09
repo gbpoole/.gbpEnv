@@ -2,7 +2,9 @@
 # Use this makefile to install gbpEnv.  See README.md for instructions. #
 #########################################################################
 
-# Set the default target to 'init', which performs a full install ('make help' lists targets)
+# Set the default target to 'init', which performs a full install ('make help' lists targets).
+# Each target meant to be run by hand has a line '#> <usage> | <description>' above it;
+# 'make help' and the gbpenv command list them from those lines.
 .PHONY: default static_dirs devenv_libs
 default: init
 
@@ -31,6 +33,7 @@ ifeq (${STOW},)
 endif
 
 # Init (default) builds the following targets
+#> init | Install from scratch: submodules, Static directories, Packages, Migrations (the default)
 init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate
 
 ######################################################
@@ -38,6 +41,7 @@ init: check_stow submodules-init static_dirs packages-install 3rd_Party_required
 ## we don't want their eventual contents to ever be ##
 ## part of this repository.                         ##
 ######################################################
+#> static_dirs | Copy the Static directories into the Install directory
 static_dirs:
 	@cp -r ${REPO_DIR}/static_dirs/* ${INSTALL_DIR}
 
@@ -49,8 +53,10 @@ PACKAGE_LIST=$(notdir $(wildcard ${REPO_DIR}/packages/*))
 ##################################
 ## Initialize/update submodules ##
 ##################################
+#> submodules-init | Clone missing submodules and move every submodule to its Pin
 submodules-init:
 	@cd ${REPO_DIR};git submodule update --init --recursive
+#> submodules-update | Move existing submodules to their Pins
 submodules-update:
 	@cd ${REPO_DIR};git submodule update --recursive
 
@@ -78,32 +84,38 @@ endef
 ### Install packages with Stow ##
 #################################
 .PHONY: $(addsuffix .install,$(PACKAGE_LIST)) packages-install
+#> <pkg>.install | Install one Package with Stow
 $(addsuffix .install,$(PACKAGE_LIST)):
 	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Installing $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages $(basename $@)
 	@$(ECHO) Done.
+#> packages-install | Install every Package with Stow
 packages-install: check_stow $(addsuffix .install,$(PACKAGE_LIST))
 
 ##################################
 ### Unnstall packages with Stow ##
 ##################################
 .PHONY: $(addsuffix .uninstall,$(PACKAGE_LIST)) packages-uninstall
+#> <pkg>.uninstall | Uninstall one Package
 $(addsuffix .uninstall,$(PACKAGE_LIST)):
 	@$(ECHO) -n Uninstalling $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages -D $(basename $@)
 	@$(ECHO) Done.
+#> packages-uninstall | Uninstall every Package
 packages-uninstall: check_stow $(addsuffix .uninstall,$(PACKAGE_LIST))
 
 ###################################
 ### Reinstall packages with Stow ##
 ###################################
 .PHONY: $(addsuffix .reinstall,$(PACKAGE_LIST)) packages-reinstall
+#> <pkg>.reinstall | Reinstall one Package (after adding, removing or renaming files in it)
 $(addsuffix .reinstall,$(PACKAGE_LIST)):
 	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Reinstalling $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages -R $(basename $@)
 	@$(ECHO) Done.
+#> packages-reinstall | Reinstall every Package
 packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 
 ################
@@ -113,6 +125,7 @@ packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 # configuration is laid out.  The steps are in migrate.sh (see the notes
 # there on writing one); 'init' and 'update' run them.
 .PHONY: migrate
+#> migrate | Bring an existing install up to date (run by init and update)
 migrate:
 	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR}
 
@@ -122,12 +135,14 @@ migrate:
 .PHONY: pull update
 # Pull the checked-out branch's upstream.  Git's own config is unlinked by
 # then, so link it for the pull.
+#> pull | Pull this branch's upstream (fast-forward only)
 pull: git.install _do_pull git.uninstall
 _do_pull: git.install
 	@cd ${REPO_DIR};git pull --ff-only
 # The install and migrations run in a fresh make, so that packages and
 # Migrations added by the pull are seen.  Submodules move to the pulled Pins
 # (and new ones are cloned) first.
+#> update | Pull this branch, move submodules to its Pins, reinstall the Packages and migrate
 update: packages-uninstall pull
 	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate
 
@@ -139,7 +154,7 @@ update: packages-uninstall pull
 ZSH_PLUGINS_DIR = packages/zsh/.zsh-config/plugins
 ZSH_PLUGINS_LIST = packages/zsh/.zsh-config/plugins-list
 .PHONY: zsh-plugin-add zsh-plugin-remove zsh-plugins-update
-# Add a plugin, last in the load order: URL=<git url> [NAME=<name>]
+#> zsh-plugin-add URL=<git url> | Add a Zsh plugin as a submodule, last in the load order (NAME= to rename)
 zsh-plugin-add:
 	@test -n "$(URL)" || { $(ECHO) "Usage: make -f .gbpEnv/Makefile zsh-plugin-add URL=<git url> [NAME=<name>]"; exit 1; }
 	@cd ${REPO_DIR} \
@@ -147,7 +162,7 @@ zsh-plugin-add:
 	    && $(ECHO) $(_plugin_name) >> $(ZSH_PLUGINS_LIST) \
 	    && $(ECHO) "Added $(_plugin_name), last in $(ZSH_PLUGINS_LIST); move it if it must load earlier, then commit."
 _plugin_name = $(or $(NAME),$(basename $(notdir $(URL))))
-# Remove a plugin: NAME=<name>
+#> zsh-plugin-remove NAME=<name> | Remove a Zsh plugin and its submodule
 zsh-plugin-remove:
 	@test -n "$(NAME)" || { $(ECHO) "Usage: make -f .gbpEnv/Makefile zsh-plugin-remove NAME=<name>"; exit 1; }
 	@cd ${REPO_DIR} \
@@ -159,6 +174,7 @@ zsh-plugin-remove:
 	    && $(ECHO) "Removed $(NAME); commit the change."
 # Move every plugin's Pin to its upstream's latest commit and run the tests.
 # The new Pins are left for you to review (git diff --submodule) and commit.
+#> zsh-plugins-update | Move the Zsh plugins' Pins to their latest commits and run the tests
 zsh-plugins-update:
 	@cd ${REPO_DIR} && git submodule update --remote $(ZSH_PLUGINS_DIR)
 	@cd ${INSTALL_DIR} && $(MAKE) --no-print-directory -k -f .test/Makefile tests
@@ -174,6 +190,9 @@ $(generic_libs): % : %-download %-config %-build %.install %-clean
 ###################
 ## Install stow  ##
 ###################
+#> stow | Build GNU Stow into 3rd_Party, where no package manager provides it
+.PHONY: stow
+stow: stow-download stow-config stow-build stow.install
 stow-download:
 	@cd ${REPO_DIR};rm -rf stow
 	@cd ${REPO_DIR};git clone https://git.savannah.gnu.org/git/stow.git
@@ -193,20 +212,14 @@ stow-clean:
 .PHONY: $(3rd_Party_required) 3rd_Party_required
 $(3rd_Party_required):
 	cd ${INSTALL_DIR}/3rd_Party/; make $@
+#> 3rd_Party_required | Build the 3rd Party code this install requires
 3rd_Party_required: $(3rd_Party_required)
 
 ##############
 # Print help #
 ##############
+#> help | List these targets
+.PHONY: help
 help:
-	@$(ECHO) 
-	@$(ECHO) "The following targets are available (install directory assumed to be the run directory):"
-	@$(ECHO) "    init [default]     - Initialize"
-	@$(ECHO) "    stow               - Build and install Gnu Stow"
-	@$(ECHO) "    3rd_Party_required - Build all the 3rd Party codes required by this install"
-	@$(ECHO) "    packages-install   - Install everython in 'packages' with Stow"
-	@$(ECHO) "    packages-uninstall - Uninstall everything in 'packages' with Stow"
-	@$(ECHO) "    packages-reinstall - Reinstall everything in 'packages' with Stow"
-	@$(ECHO) "    update             - Pull this branch, reinstall the packages and run 'migrate'"
-	@$(ECHO) "    migrate            - Bring an existing install up to date (run by init and update)"
-	@$(ECHO) 
+	@$(ECHO) "Targets (run from the Install directory: make -f .gbpEnv/Makefile <target>):"
+	@sed -n 's/^#> //p' ${MAKEFILE_PATH} | awk -F' [|] ' '{ printf "    %-34s %s\n", $$1, $$2 }'

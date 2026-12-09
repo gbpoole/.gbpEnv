@@ -1,4 +1,6 @@
-# This makefile runs the .gbpEnv test suite (from the install directory)
+# This makefile runs the .gbpEnv test suite (from the install directory).
+# As in .gbpEnv/Makefile, '#> <usage> | <description>' lines document the
+# targets meant to be run by hand.
 
 .PHONY: tests clean
 
@@ -8,14 +10,17 @@ ECHO = /bin/echo
 # Generate a target for each test script
 TEST_LIST=$(notdir $(wildcard .test/tests/*))
 .PHONY: ${TEST_LIST}
+#> <test>.sh | Run one test script from .test/tests
 ${TEST_LIST}:
 	.test/tests/$@
+#> tests | Run every test script
 tests: ${TEST_LIST}
 	@$(ECHO) tests processed
 
 # Save the current login environment of each shell; test_startup_env.sh then
 # reports any change to it.  Re-run after reviewing an intended change.
 .PHONY: env-baseline
+#> env-baseline | Save each shell's login environment for test_startup_env.sh to compare against
 env-baseline:
 	@bash -c '. .test/lib/on_tty.sh; . .test/lib/startup_env.sh; write_env_baselines'
 
@@ -23,6 +28,7 @@ env-baseline:
 # Each image installs the current working tree of the repo from scratch.
 LINUX_BASES = ubuntu:24.04 rockylinux/rockylinux:9
 .PHONY: tests-linux
+#> tests-linux | Run the suite in fresh Ubuntu and Rocky Linux containers (needs Docker)
 tests-linux:
 	@for base in $(LINUX_BASES); do \
 	    tag=gbpenv-test:$$(echo $$base | sed 's|.*/||; s|:|-|'); \
