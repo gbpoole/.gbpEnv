@@ -7,14 +7,26 @@ Use this file as the canonical handoff between sessions.
 - [x] Phase 1 of `plugins-and-maintenance`: Zsh plugins as pinned submodules
   (ADR 0005), fzf-tab, generated make help, the Login report, `gbpenv`.
 - [ ] Open its PR (retarget to `master` once PR #1 merges).
-- [ ] Phase 2: gbpPrompt's own code (see Next Actions).
+- [x] Phase 2: gbpPrompt rebuilt on current Pure (gbpPrompt branch `rebase-on-pure`,
+  pushed; its `main` still has the 2019 fork).
 
 ## Status
 - Branch: `plugins-and-maintenance`, from `terminal-5`; not pushed yet
-- Last verified: 2026-12-09; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-09 (after phase 2); suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Recently Completed
+- Phase 2, gbpPrompt (agreed in a grilling round):
+  - gbpPrompt is Pure 1.28.4 plus `gbpPrompt.zsh` (same look: segments, colours, icons,
+    presymbol); Pure's files unchanged but for one `async.zsh` fix, so `git merge` takes
+    Pure's updates. The zsh-async plugin is gone (Migration notice for its checkout).
+  - `async.zsh` fix: `zpty -t` in Zsh <= 5.9 reads a character ahead, losing a waiting
+    result; since Pure 1.28 that also reported the worker broken at most prompts (git
+    info flickered, dirty marker never came). Jobs are now sent with `zpty -w` alone.
+  - pyenv version read from the version files in zsh, not by running pyenv; per-prompt
+    work ~24 ms -> under 1 ms; set up once; autosuggestions bind once (~9 ms).
+  - `test_prompt.sh` drives a real interactive shell through zpty
+    (`.test/lib/prompt_session.zsh`).
 - Phase 1 of `plugins-and-maintenance` (agreed in a grilling session; terms in
   GLOSSARY: Cold start, Login report, Zsh plugin, Pin):
   - Zsh plugins are submodules in `.zsh-config/plugins`, loaded in `plugins-list`
@@ -50,19 +62,16 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
-Phase 2, gbpPrompt's own code: start with a survey, then grill the changes. The
-gbpPrompt feature branch goes in its submodule (`.zsh-config/plugins/gbpPrompt`;
-check out a branch first, push it before bumping the pointer here). Known so far:
-- It runs `pyenv version-name` and `version-origin` (async) at every prompt; the
-  `VIRTUAL_ENV` that `gbp_pyenv_hook` keeps could replace them.
-- It hard-codes `${GBP_HOME}/.pyenv/version`, tying the prompt to gbpEnv.
-- Its setup runs twice: the plugin file calls `prompt_gbpPrompt_setup`, then
-  `scripts/prompt.zsh` runs `prompt gbpPrompt`.
-- It replaces `PS4` with a coloured one, which changes `GBPENV_DEBUG` traces once it
-  loads. Once on Ubuntu a debug login traced past it uncoloured, as if it hadn't
-  loaded; not reproduced since.
-- How far it has drifted from current pure, and whether to bundle zsh-async (as pure
-  does) rather than depend on the plugin.
+- When happy with `rebase-on-pure`: make it gbpPrompt's `main` with a merge that keeps the
+  old history (`git merge -s ours main` on the branch, then fast-forward `main`), push.
+- Offer the `async.zsh` fix upstream (Pure, and mafredri/zsh-async, inactive since 2023).
+- Revisit the prompt's look (deferred by choice). Inputs: the Nerd Font arrows are
+  v2 codepoints (U+FC2C/U+FC35) that Nerd Fonts v3 dropped; `scripts/prompt.zsh` still
+  draws an underlined line in `precmd`, and builds `RPROMPT` with a synchronous
+  `vcs_info` on every `zle-line-init`/keymap change, which also replaces Pure's vi-mode
+  symbol hook; a plain `python -m venv` env isn't shown (only pyenv and conda);
+  `.python-version` prefixes (e.g. `3.12`) show as written, not resolved.
+- Pure's coloured PS4 still changes `GBPENV_DEBUG` traces once gbpPrompt loads.
 
 ## Later
 - Ubuntu's `/etc/zsh/zshrc` runs its own `compinit` before ours (a second full
