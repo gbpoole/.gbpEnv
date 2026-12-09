@@ -63,8 +63,9 @@ Use this file as the canonical handoff between sessions.
 
 ## Next Actions
 - The `async.zsh` fix is on branch `fix-zpty-t-lost-result` of the fork gbpoole/pure, but
-  `gh pr create` was refused (sindresorhus/pure seems to limit who can open PRs); open it
-  from the web if GitHub allows. (mafredri/zsh-async, inactive since 2023, has it too.)
+  `gh pr create` was refused (sindresorhus/pure seems to limit who can open PRs). Reported
+  as sindresorhus/pure#731, linking the fork; open a PR if asked. (mafredri/zsh-async,
+  inactive since 2023, has the bug too.)
 - Revisit the prompt's look (deferred by choice). Inputs: the Nerd Font arrows are
   v2 codepoints (U+FC2C/U+FC35) that Nerd Fonts v3 dropped; `scripts/prompt.zsh` still
   draws an underlined line in `precmd`, and builds `RPROMPT` with a synchronous
