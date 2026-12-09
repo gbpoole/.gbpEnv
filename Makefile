@@ -34,7 +34,7 @@ endif
 
 # Init (default) builds the following targets
 #> init | Install from scratch: submodules, Static directories, Packages, Migrations (the default)
-init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate
+init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate record-update
 
 ######################################################
 ## These directories are installed directly because ##
@@ -126,8 +126,10 @@ packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 # there on writing one); 'init' and 'update' run them.
 .PHONY: migrate
 #> migrate | Bring an existing install up to date (run by init and update)
+# Their notices are kept in the Login report's records (see record-update).
 migrate:
-	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR}
+	@mkdir -p ${REPORT_DIR}
+	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR} | tee ${REPORT_DIR}/migrate-notices
 
 ##########
 # Update #
@@ -144,7 +146,17 @@ _do_pull: git.install
 # (and new ones are cloned) first.
 #> update | Pull this branch, move submodules to its Pins, reinstall the Packages and migrate
 update: packages-uninstall pull
-	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate
+	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate record-update
+# The Login report (bin/lib/gbpenv-checks.sh) reads its records from
+# REPORT_DIR: when the install was last updated, the submodules' Pins at
+# that commit, and the last Migration notices.
+REPORT_DIR = ${INSTALL_DIR}/.cache/gbpenv
+.PHONY: record-update
+record-update:
+	@mkdir -p ${REPORT_DIR}
+	@date +%s > ${REPORT_DIR}/last-update
+	@GBP_HOME=${INSTALL_DIR} bash -c '. "$$1" && gbpenv_save_pins' gbpenv_save_pins \
+	    ${REPO_DIR}/packages/bin/bin/lib/gbpenv-checks.sh
 
 #################
 ## Zsh plugins ##

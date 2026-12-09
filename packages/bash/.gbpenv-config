@@ -29,4 +29,26 @@
 # an 'anaconda3' environment module provides (e.g. on OzSTAR), if loaded.
 : ${GBP_CONDA_PATH:=${EBROOTANACONDA3:-${GBP_HOME}/miniconda3}}
 
-export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH
+# Show the Login report (what about this install needs attention) when an
+# interactive login shell starts
+: ${GBP_LOGIN_REPORT:=true}
+
+# Check for gbpEnv updates: a login starts a background 'git fetch' of the
+# repo at most once a day, for the Login report.  false where there is no
+# network.
+: ${GBP_UPDATE_CHECK:=true}
+
+# Days after a 'make update' before the Login report suggests another
+: ${GBP_UPDATE_DAYS:=14}
+
+# Days after a 'brew update' before the Login report suggests another
+# (macOS)
+: ${GBP_BREW_UPDATE_DAYS:=7}
+
+# This machine moves the Pins of the Zsh plugins (with 'make
+# zsh-plugins-update'), so the Login report says when their upstreams have
+# new commits.  Other machines get new Pins from 'make update'.
+: ${GBP_UPDATES_PINS:=false}
+
+export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH GBP_LOGIN_REPORT \
+    GBP_UPDATE_CHECK GBP_UPDATE_DAYS GBP_BREW_UPDATE_DAYS GBP_UPDATES_PINS

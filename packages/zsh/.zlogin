@@ -17,6 +17,12 @@ if [[ -n $_gbp_debug ]]; then
     unset _gbp_debug
 fi
 
+# Login action: the Login report, saying what about the install needs
+# attention (bin/lib/gbpenv-checks.sh; the GBP_LOGIN_REPORT Option)
+if [[ -o interactive && $GBP_LOGIN_REPORT == true && -f ${GBP_HOME}/bin/lib/gbpenv-checks.sh ]]; then
+    source ${GBP_HOME}/bin/lib/gbpenv-checks.sh && gbpenv_report
+fi
+
 # Login action: run interactive logins to remote (non-Mac) hosts in tmux
 if [[ -o interactive && $OSTYPE != darwin* ]]; then
     gbp_tmux_attach
