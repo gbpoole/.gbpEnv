@@ -24,12 +24,12 @@ Use this file as the canonical handoff between sessions.
   (Kanagawa wave; `docs/palette.md`, GLOSSARY "Palette"), items marked by urgency, fix
   times learned from each fix's runs, messages naming `gbpenv` commands.
 - Phase 2, gbpPrompt (agreed in a grilling round):
-  - gbpPrompt is Pure 1.28.4 plus `gbpPrompt.zsh` (same look: segments, colours, icons,
-    presymbol); Pure's files unchanged but for one `async.zsh` fix, so `git merge` takes
-    Pure's updates. The zsh-async plugin is gone (Migration notice for its checkout).
+  - gbpPrompt is Pure 1.28.5 plus `gbpPrompt.zsh` (same look: segments, colours, icons,
+    presymbol); Pure's files are unchanged, so `git merge` takes Pure's updates. The zsh-async plugin is gone (Migration notice for its checkout).
   - `async.zsh` fix: `zpty -t` in Zsh <= 5.9 reads a character ahead, losing a waiting
     result; since Pure 1.28 that also reported the worker broken at most prompts (git
     info flickered, dirty marker never came). Jobs are now sent with `zpty -w` alone.
+    Pure took the fix (sindresorhus/pure#731, Pure 1.28.5), and gbpPrompt merged it back.
   - pyenv version read from the version files in zsh, not by running pyenv; per-prompt
     work ~24 ms -> under 1 ms; set up once; autosuggestions bind once (~9 ms).
   - `test_prompt.sh` drives a real interactive shell through zpty
@@ -69,10 +69,6 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
-- The `async.zsh` fix is on branch `fix-zpty-t-lost-result` of the fork gbpoole/pure, but
-  `gh pr create` was refused (sindresorhus/pure seems to limit who can open PRs). Reported
-  as sindresorhus/pure#731, linking the fork; open a PR if asked. (mafredri/zsh-async,
-  inactive since 2023, has the bug too.)
 - tmux's status bar on the Palette (`.tmux.conf` has the kanagawa-tmux plugin commented
   out).
 - The prompt itself, if you want more: `.python-version` prefixes (e.g. `3.12`) show as
