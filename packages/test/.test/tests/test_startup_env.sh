@@ -133,7 +133,7 @@ done
 echo false > $shared/.profile.local
 debug_report() {
     cd $shared && clean_shell $1 "$2" 'false; echo started' "GBPENV_DEBUG=1 $3" \
-        | grep -E 'from "false"|> false$|^started'
+        | grep -E 'from "false"|\.profile\.local:1> false$|^started'
 }
 assert "debug_report bash '--rcfile .bashrc -i'" \
     "gbpEnv: status 1 from \"false\" at $shared/.profile.local:1\nstarted"

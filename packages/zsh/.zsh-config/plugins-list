@@ -1,11 +1,14 @@
 # Zsh plugins (ADR 0005), loaded in this order by plugins.zsh.  Each is a
 # git submodule in plugins/<name>; add and remove them with
 # 'make -f .gbpEnv/Makefile zsh-plugin-add URL=...' / 'zsh-plugin-remove NAME=...'.
-# gbpPrompt needs zsh-async; zsh-history-substring-search must follow
-# zsh-syntax-highlighting.
+# The 'compinit' line marks where completion is initialised: after plugins
+# that add completions, before fzf-tab and the plugins that wrap widgets.
+# gbpPrompt needs zsh-async.
 zsh-async
 gbpPrompt
-zsh-autosuggestions
 zsh-completions
+compinit
+fzf-tab
+zsh-autosuggestions
 zsh-syntax-highlighting
 zsh-history-substring-search

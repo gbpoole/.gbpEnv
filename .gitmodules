@@ -22,3 +22,6 @@
 [submodule "packages/zsh/.zsh-config/plugins/zsh-history-substring-search"]
 	path = packages/zsh/.zsh-config/plugins/zsh-history-substring-search
 	url = https://github.com/zsh-users/zsh-history-substring-search.git
+[submodule "packages/zsh/.zsh-config/plugins/fzf-tab"]
+	path = packages/zsh/.zsh-config/plugins/fzf-tab
+	url = https://github.com/Aloxaf/fzf-tab.git
