@@ -38,7 +38,7 @@ gbpenv update        # or: cd $INSTALL_PATH; make -f .gbpEnv/Makefile update
 ```
 This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `gbpenv migrate` on its own after pulling by hand.
 
-Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  `gbpenv fix` offers to fix each item, and `gbpenv status` checks for updates there and then.  Run `gbpenv` on its own for a menu of everything it can do, or `gbpenv help` for the list.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags.
+Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  Each item is marked `!` (act now) or `•` (when convenient), with roughly how long its fix takes, learned from the fix's last few runs on that machine.  `gbpenv fix` offers to fix each item, and `gbpenv status` checks for updates there and then.  Run `gbpenv` on its own for a menu of everything it can do, or `gbpenv help` for the list.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags.
 
 Zsh plugins:
 ------------
@@ -78,6 +78,7 @@ cd INSTALL_PATH/3rd_Party ; make pyenv-default
 ```
 This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
 - Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Option values go in `.gbpenv-config.local` (above); machine-specific code goes in `.profile.local`, `.shrc.local` or `.zshenv.local` in the install directory, which run last; see `docs/adr/0004-machine-settings-outside-the-repo.md`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
+- Colours (the Login report, `gbpenv`) come from one Palette, the Kanagawa wave theme that Neovim uses here; see `docs/palette.md`.
 
 Session and architecture docs
 -----------------------------

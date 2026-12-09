@@ -6,11 +6,14 @@
 #
 # Each check is a function _gbpenv_check_<name> which, when it finds a
 # problem, sets
-#     _gbpenv_msg   the report line
-#     _gbpenv_fix   shell code that fixes it, run from ${GBP_HOME} (empty
-#                   when it must be dealt with by hand)
-#     _gbpenv_est   roughly how long the fix takes
-#     _gbpenv_slow  1 when the fix is slow enough to skip unless asked for
+#     _gbpenv_msg    the report line
+#     _gbpenv_level  'warning' (act now) or 'info' (when convenient)
+#     _gbpenv_fix    shell code that fixes it, run from ${GBP_HOME} (empty
+#                    when it must be dealt with by hand)
+#     _gbpenv_job    what the fix does, by the name its run times are kept
+#                    under, then a space and a guess in seconds for before
+#                    it has run (see _gbpenv_estimate)
+#     _gbpenv_slow   1 when the fix is slow enough to skip unless asked for
 # and otherwise leaves _gbpenv_msg empty.  The checks read only files (and
 # 'git ls-tree'), so the report is quick and works offline.  What needs the
 # network, whether gbpEnv or a Pin is behind its upstream, comes from the
@@ -24,6 +27,7 @@ if [ -n "$ZSH_VERSION" ]; then
 else
     _gbpenv_lib=${BASH_SOURCE[0]}
 fi
+. "${_gbpenv_lib%/*}/palette.sh"
 
 # Set the paths and the time, and read the status file
 _gbpenv_init() {
@@ -36,8 +40,17 @@ _gbpenv_init() {
     _gbpenv_now=${EPOCHSECONDS:-$(date +%s)}
     _gbpenv_s_checked= _gbpenv_s_head= _gbpenv_s_upstream= _gbpenv_s_ahead=0
     _gbpenv_s_behind=0 _gbpenv_s_plugins_behind= _gbpenv_s_error= _gbpenv_s_last_ok=
-    [ -f "$_gbpenv_cache/status" ] || return 0
     local key value
+    # How long each fix's job took, its last few runs: '<job> <seconds>...'
+    if [ -f "$_gbpenv_cache/durations" ]; then
+        while read -r key value; do
+            case $key in
+                *[!a-z_]*|'') ;;
+                *) eval "_gbpenv_d_$key=\$value" ;;
+            esac
+        done < "$_gbpenv_cache/durations"
+    fi
+    [ -f "$_gbpenv_cache/status" ] || return 0
     while IFS='=' read -r key value; do
         case $key in
             checked|head|upstream|ahead|behind|plugins_behind|error|last_ok)
@@ -71,6 +84,63 @@ _gbpenv_head() {
 
 # Set _gbpenv_days to the whole days since epoch time $1
 _gbpenv_days_since() { _gbpenv_days=$(( (_gbpenv_now - $1) / 86400 )); }
+
+# Set _gbpenv_w to '$1 $2', with $2 made plural ($3, or $2 plus 's') unless
+# $1 is 1
+_gbpenv_count() {
+    if [ "$1" -eq 1 ]; then
+        _gbpenv_w="$1 $2"
+    else
+        _gbpenv_w="$1 ${3:-${2}s}"
+    fi
+}
+
+# Set _gbpenv_est to roughly how long job $1 takes ('~2 min'): the median
+# of its last few runs on this machine, or guess $2 (seconds) before any
+_gbpenv_estimate() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
+    local times x y lt le k=0 n=0 secs=$2
+    eval "times=\${_gbpenv_d_$1:-}"
+    if [ -n "$times" ]; then
+        for x in $times; do n=$((n + 1)); done
+        k=$(( (n - 1) / 2 ))
+        for x in $times; do
+            lt=0 le=0
+            for y in $times; do
+                [ "$y" -lt "$x" ] && lt=$((lt + 1))
+                [ "$y" -le "$x" ] && le=$((le + 1))
+            done
+            if [ $lt -le $k ] && [ $k -lt $le ]; then
+                secs=$x
+                break
+            fi
+        done
+    fi
+    if [ "$secs" -lt 60 ]; then
+        _gbpenv_est="~$(( secs < 1 ? 1 : secs )) s"
+    else
+        _gbpenv_est="~$(( (secs + 30) / 60 )) min"
+    fi
+}
+
+# Record that job $1 just took $2 seconds, keeping its last 5 runs
+gbpenv_record_duration() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
+    local job=$1 secs=$2 key times out=
+    _gbpenv_init
+    mkdir -p "$_gbpenv_cache" || return 1
+    eval "times=\${_gbpenv_d_$job:-}"
+    set -- $times $secs
+    while [ $# -gt 5 ]; do shift; done
+    if [ -f "$_gbpenv_cache/durations" ]; then
+        while read -r key times; do
+            [ "$key" = "$job" ] || out="$out$key $times
+"
+        done < "$_gbpenv_cache/durations"
+    fi
+    printf '%s%s %s\n' "$out" "$job" "$*" > "$_gbpenv_cache/durations.tmp" \
+        && mv "$_gbpenv_cache/durations.tmp" "$_gbpenv_cache/durations"
+}
 
 # Set _gbpenv_pins to the Pins of the submodules at the commit checked out,
 # a line '<commit> <path>' each.  They are read from the copy that
@@ -117,18 +187,22 @@ gbpenv_save_pins() {
 
 # Zsh plugins whose submodules aren't initialised
 _gbpenv_check_plugins() {
-    local name missing=
+    local name missing= paths=
     [ -f "$_gbpenv_zsh/plugins-list" ] || return 0
     while read -r name; do
         name=${name%%[#]*}
         name=${name//[[:space:]]/}
         case $name in ''|compinit) continue ;; esac
-        [ -e "$_gbpenv_zsh/plugins/$name/.git" ] || missing="$missing $name"
+        if [ ! -e "$_gbpenv_zsh/plugins/$name/.git" ]; then
+            missing="$missing, $name"
+            paths="$paths packages/zsh/.zsh-config/plugins/$name"
+        fi
     done < "$_gbpenv_zsh/plugins-list"
     [ -n "$missing" ] || return 0
-    _gbpenv_msg="Zsh plugins missing:$missing"
-    _gbpenv_fix="make -f .gbpEnv/Makefile submodules-init"
-    _gbpenv_est="~1 min"
+    _gbpenv_msg="Zsh plugins missing: ${missing#, }"
+    _gbpenv_level=warning
+    _gbpenv_fix="gbpenv submodules-init PATHS='${paths# }'"
+    _gbpenv_job="submodules 60"
 }
 
 # Other submodules missing, or not at their Pins (e.g. after a 'git pull'
@@ -153,15 +227,16 @@ _gbpenv_check_pins() {
             # Zsh plugins have their own check
             case $sub in packages/zsh/.zsh-config/plugins/*) continue ;; esac
         fi
-        off="$off ${sub##*/}"
+        off="$off, ${sub##*/}"
         offpaths="$offpaths $sub"
     done <<EOF
 $_gbpenv_pins
 EOF
     [ -n "$off" ] || return 0
-    _gbpenv_msg="Submodules not at their Pins:$off"
-    _gbpenv_fix="git -C .gbpEnv submodule update --init --recursive --$offpaths"
-    _gbpenv_est="~1 min"
+    _gbpenv_msg="Submodules not at their Pins: ${off#, }"
+    _gbpenv_level=warning
+    _gbpenv_fix="gbpenv submodules-init PATHS='${offpaths# }'"
+    _gbpenv_job="submodules 60"
 }
 
 # gbpEnv behind (or diverged from) its upstream, as of the last update check
@@ -171,12 +246,17 @@ _gbpenv_check_update() {
     _gbpenv_head
     [ "$_gbpenv_head_sha" = "$_gbpenv_s_head" ] || return 0
     [ "${_gbpenv_s_behind:-0}" -gt 0 ] || return 0
+    _gbpenv_level=warning
     if [ "${_gbpenv_s_ahead:-0}" -gt 0 ]; then
-        _gbpenv_msg="gbpEnv has diverged from $_gbpenv_s_upstream ($_gbpenv_s_ahead local, $_gbpenv_s_behind upstream commits); merge it by hand"
+        _gbpenv_count "$_gbpenv_s_ahead" "local commit"
+        _gbpenv_msg="gbpEnv has diverged from $_gbpenv_s_upstream ($_gbpenv_w"
+        _gbpenv_count "$_gbpenv_s_behind" "upstream commit"
+        _gbpenv_msg="$_gbpenv_msg, $_gbpenv_w); merge it by hand"
     else
-        _gbpenv_msg="gbpEnv update available: $_gbpenv_s_behind new commit(s) on $_gbpenv_s_upstream"
-        _gbpenv_fix="make -f .gbpEnv/Makefile update"
-        _gbpenv_est="~2 min"
+        _gbpenv_count "$_gbpenv_s_behind" "new commit"
+        _gbpenv_msg="gbpEnv update available: $_gbpenv_w on $_gbpenv_s_upstream"
+        _gbpenv_fix="gbpenv update"
+        _gbpenv_job="update 120"
     fi
 }
 
@@ -193,23 +273,25 @@ _gbpenv_check_update_check() {
     else
         _gbpenv_msg="No check for gbpEnv updates has worked yet ($_gbpenv_s_error)"
     fi
-    _gbpenv_fix="gbpenv_refresh"
-    _gbpenv_est="~10 s"
+    _gbpenv_level=warning
+    _gbpenv_fix="gbpenv status"
+    _gbpenv_job="status 10"
 }
 
-# Time since the last 'make update' (or 'make init')
+# Time since the last 'gbpenv update' (or 'make init')
 _gbpenv_check_update_age() {
     local last=
     [ -f "$_gbpenv_cache/last-update" ] && read -r last < "$_gbpenv_cache/last-update"
     if [ -z "$last" ]; then
-        _gbpenv_msg="No record of a 'make update' on this machine"
+        _gbpenv_msg="No gbpenv update on record for this machine"
     else
         _gbpenv_days_since "$last"
         [ "$_gbpenv_days" -ge "${GBP_UPDATE_DAYS:-14}" ] || return 0
-        _gbpenv_msg="Last 'make update' was $_gbpenv_days days ago"
+        _gbpenv_msg="Last gbpenv update was $_gbpenv_days days ago"
     fi
-    _gbpenv_fix="make -f .gbpEnv/Makefile update"
-    _gbpenv_est="~2 min"
+    _gbpenv_level=info
+    _gbpenv_fix="gbpenv update"
+    _gbpenv_job="update 120"
 }
 
 # Notices from the last Migration run, which only a person can act on
@@ -219,9 +301,11 @@ _gbpenv_check_migrate() {
     while read -r line; do
         n=$((n + 1))
     done < "$_gbpenv_cache/migrate-notices"
-    _gbpenv_msg="$n Migration notice(s) to act on"
-    _gbpenv_fix="make -f .gbpEnv/Makefile migrate"
-    _gbpenv_est="~5 s"
+    _gbpenv_count $n "Migration notice"
+    _gbpenv_msg="$_gbpenv_w to act on"
+    _gbpenv_level=info
+    _gbpenv_fix="gbpenv migrate"
+    _gbpenv_job="migrate 5"
 }
 
 # Time since Homebrew last fetched its updates (macOS)
@@ -245,8 +329,9 @@ _gbpenv_check_brew() {
         [ -n "$(find "$fetched" -mtime +"${GBP_BREW_UPDATE_DAYS:-7}" 2> /dev/null)" ] || return 0
     fi
     _gbpenv_msg="Homebrew not updated for over ${GBP_BREW_UPDATE_DAYS:-7} days"
+    _gbpenv_level=info
     _gbpenv_fix="brew update && brew upgrade"
-    _gbpenv_est="~10 min"
+    _gbpenv_job="brew 600"
     _gbpenv_slow=1
 }
 
@@ -258,39 +343,111 @@ _gbpenv_check_plugins_upstream() {
     [ "${_gbpenv_s_ahead:-0}" -eq 0 ] || return 0
     _gbpenv_head
     [ "$_gbpenv_head_sha" = "$_gbpenv_s_head" ] || return 0
-    _gbpenv_msg="Zsh plugins with newer upstream commits: ${_gbpenv_s_plugins_behind#,}"
-    _gbpenv_fix="make -f .gbpEnv/Makefile zsh-plugins-update"
-    _gbpenv_est="~3 min"
+    _gbpenv_w=${_gbpenv_s_plugins_behind#,}
+    _gbpenv_msg="Zsh plugins with newer upstream commits: ${_gbpenv_w//,/, }"
+    _gbpenv_level=info
+    _gbpenv_fix="gbpenv plugin update"
+    _gbpenv_job="plugins_update 180"
 }
 
-# Run check $1, setting the _gbpenv_* results
+# Run check $1, setting the _gbpenv_* results, and _gbpenv_est to roughly
+# how long its fix takes
 gbpenv_check() {
-    _gbpenv_msg= _gbpenv_fix= _gbpenv_est= _gbpenv_slow=
+    _gbpenv_msg= _gbpenv_level=info _gbpenv_fix= _gbpenv_job= _gbpenv_est= _gbpenv_slow=
     _gbpenv_check_$1
+    [ -n "$_gbpenv_job" ] && _gbpenv_estimate ${_gbpenv_job% *} ${_gbpenv_job#* }
+    return 0
 }
 
-# The Login report: one line per problem, then how to fix them; nothing
-# when all is well.  Starts a background update check when one is due.
+# Drawing the report, in the Palette's colours (docs/palette.md) when
+# standard output is a terminal: GBPENV_COLOUR=always or never overrides
+# that.  Lines are as wide as the terminal, up to 72 columns.
+_gbpenv_style() {
+    gbp_palette_colours "${GBPENV_COLOUR:-auto}"
+    gbp_palette_glyphs
+    # (no terminal: zsh's COLUMNS is 0 or so; take 72)
+    _gbpenv_width=${COLUMNS:-0}
+    case $_gbpenv_width in *[!0-9]*|'') _gbpenv_width=0 ;; esac
+    if [ "$_gbpenv_width" -lt 20 ] || [ "$_gbpenv_width" -gt 72 ]; then
+        _gbpenv_width=72
+    elif [ "$_gbpenv_width" -lt 40 ]; then
+        _gbpenv_width=40
+    fi
+}
+
+# Print a rule across the width with title $1 in it ($2: the title as
+# shown, coloured; $1 is used for its length)
+_gbpenv_rule() {
+    local fill r=$_gbp_g_rule
+    fill=$(( _gbpenv_width - ${#1} - 4 ))
+    [ $fill -ge 2 ] || fill=2
+    printf -v fill '%*s' $fill ''
+    printf '%s\n' "$_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1} $_gbp_c_rule${fill// /$r}$_gbp_c_reset"
+}
+
+# Print the title rule: 'gbpEnv', then $1
+_gbpenv_title() {
+    local r=$_gbp_g_rule
+    _gbpenv_rule "gbpEnv $r$r $1" \
+        "$_gbp_c_accent$_gbp_c_bold""gbpEnv$_gbp_c_reset $_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1}"
+}
+
+# Set _gbpenv_line to an item: marker for level $2, message $1, and time $3
+# at the right; $4 goes before the marker (e.g. a number)
+_gbpenv_item() {
+    local msg=$1 level=$2 est=$3 lead=${4:-} glyph colour pad
+    if [ "$level" = warning ]; then
+        glyph=$_gbp_g_warning colour=$_gbp_c_warning
+    else
+        glyph=$_gbp_g_info colour=$_gbp_c_info
+    fi
+    pad=$(( _gbpenv_width - 3 - ${#lead} - ${#glyph} - ${#msg} - ${#est} ))
+    [ $pad -ge 2 ] || pad=2
+    [ -n "$est" ] || pad=0
+    if [ "$level" = warning ]; then
+        printf -v _gbpenv_line '  %s%s%s %s%s%*s%s%s%s' "$lead" "$colour" "$glyph" "$msg" "$_gbp_c_reset" \
+            $pad '' "$_gbp_c_dim" "$est" "$_gbp_c_reset"
+    else
+        printf -v _gbpenv_line '  %s%s%s%s %s%*s%s%s%s' "$lead" "$colour" "$glyph" "$_gbp_c_reset" "$msg" \
+            $pad '' "$_gbp_c_dim" "$est" "$_gbp_c_reset"
+    fi
+}
+
+# Print the line for nothing to report
+gbpenv_report_ok() {
+    _gbpenv_style
+    _gbpenv_title "$_gbp_g_ok all is well" "$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset all is well"
+}
+
+# The Login report: a title rule, one line per thing that needs attention
+# (marked by how urgent it is, with roughly how long its fix takes), then a
+# rule saying how to fix them; nothing when all is well.  Sets _gbpenv_n
+# to how many things there are.  Starts a background update check when one
+# is due.
 gbpenv_report() {
     [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
-    local name n=0 lines=
+    local name items=
+    _gbpenv_n=0
     _gbpenv_init
     _gbpenv_start_refresh
+    _gbpenv_style
     for name in $gbpenv_checks; do
         gbpenv_check $name
         [ -n "$_gbpenv_msg" ] || continue
-        n=$((n + 1))
-        lines="$lines  - $_gbpenv_msg
+        _gbpenv_n=$((_gbpenv_n + 1))
+        _gbpenv_item "$_gbpenv_msg" "$_gbpenv_level" "$_gbpenv_est"
+        items="$items$_gbpenv_line
 "
     done
-    [ $n -gt 0 ] || return 0
-    if [ $n -eq 1 ]; then
-        echo "gbpEnv: 1 thing needs attention"
+    [ $_gbpenv_n -gt 0 ] || return 0
+    _gbpenv_count $_gbpenv_n thing
+    if [ $_gbpenv_n -eq 1 ]; then
+        _gbpenv_title "$_gbpenv_w needs attention"
     else
-        echo "gbpEnv: $n things need attention"
+        _gbpenv_title "$_gbpenv_w need attention"
     fi
-    printf '%s' "$lines"
-    echo "  Run 'gbpenv fix' to deal with them."
+    printf '%s' "$items"
+    _gbpenv_rule "gbpenv fix to deal with them" "$_gbp_c_dim""gbpenv fix to deal with them$_gbp_c_reset"
 }
 
 # Start an update check in the background, unless one ran in the last day

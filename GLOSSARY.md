@@ -73,3 +73,9 @@ _Avoid_: autoload function, bin function
 **Zsh function**:
 A function loaded only by zsh, free to use zsh-only syntax.
 _Avoid_: autoload function
+
+## Look
+
+**Palette**:
+The named colours gbpEnv draws everything it colours from, each given a meaning (such as a warning, or something done well) so that the same meaning looks the same everywhere.
+_Avoid_: theme, colour scheme (for this meaning)

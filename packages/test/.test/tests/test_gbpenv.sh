@@ -59,16 +59,19 @@ for sh in bash zsh; do
 0"
 done
 
+all_well="-- gbpEnv -- ok all is well --------------------------------------------"
+
 # fix -n lists the problems and their fixes, and runs nothing
 problems
-assert "gbpenv fix -n" "1. gbpEnv update available: 2 new commit(s) on origin/main  [update]
-   fix: make -f .gbpEnv/Makefile update  (~2 min)
-2. No record of a 'make update' on this machine  [update_age]
-   fix: make -f .gbpEnv/Makefile update  (~2 min)
-3. 1 Migration notice(s) to act on  [migrate]
-   fix: make -f .gbpEnv/Makefile migrate  (~5 s)
-4. Homebrew not updated for over 7 days  [brew]
-   fix: brew update && brew upgrade  (~10 min)"
+assert "gbpenv fix -n" "-- gbpEnv -- 4 things to fix -------------------------------------------
+  1. ! gbpEnv update available: 2 new commits on origin/main      ~2 min
+       gbpenv update  [update]
+  2. - No gbpenv update on record for this machine                ~2 min
+       gbpenv update  [update_age]
+  3. - 1 Migration notice to act on                                 ~5 s
+       gbpenv migrate  [migrate]
+  4. - Homebrew not updated for over 7 days                      ~10 min
+       brew update && brew upgrade  [brew]"
 assert "calls" ""
 
 # fix -y runs every fix once, from the Install directory
@@ -78,6 +81,17 @@ assert "calls" "make -f .gbpEnv/Makefile update
 make -f .gbpEnv/Makefile migrate
 brew update
 brew upgrade"
+
+# ... recording how long each took, for the Login report's estimates
+assert "cut -d' ' -f1 $cache/durations | sort | tr '\n' ' '" "brew migrate update "
+rm $cache/durations
+# and so do the commands those fixes are
+healthy
+gbpenv update > /dev/null
+gbpenv migrate > /dev/null
+gbpenv plugin update > /dev/null
+assert "cut -d' ' -f1 $cache/durations | tr '\n' ' '" "update migrate plugins_update "
+rm $cache/durations
 
 # --only and --skip choose checks by name
 problems
@@ -107,14 +121,14 @@ assert "calls" ""
 
 # Nothing to fix
 healthy
-assert "gbpenv fix" "Nothing to fix."
+assert "gbpenv fix" "$all_well"
 
 # status checks for updates now, then reports (nothing to fetch here)
 healthy
 assert "gbpenv status" "Checking for gbpEnv updates...
-gbpEnv: all is well."
+$all_well"
 problems
-assert "gbpenv status | sed -n 2p" "gbpEnv: 3 things need attention"
+assert "gbpenv status | sed -n 2p | sed 's/ -*\$//'" "-- gbpEnv -- 3 things need attention"
 
 # Make targets run from the Install directory, by name or through the
 # shorthands
@@ -142,14 +156,14 @@ assert_raises "gbpenv plugin" 2
 assert_raises "gbpenv install" 2
 
 # help lists the subcommands and every documented make target
-assert "gbpenv help | grep -c '^ *gbpenv '" "8"
+assert "gbpenv help | grep -c '^ *gbpenv '" "9"
 assert "gbpenv help | grep -c 'zsh-plugin-add URL=<git url>'" "1"
 assert "gbpenv help | grep -c 'tests-linux'" "1"
 
 # The menu (a numbered list without fzf): 'status' is first
 healthy
-assert "on_tty_keys '1\r' 'env -i $env_vars $bin/gbpenv' | tail -n 2" "Checking for gbpEnv updates...
-gbpEnv: all is well."
+assert "on_tty_keys '1\r' 'env -i $env_vars NO_COLOR=1 $bin/gbpenv' | tail -n 2" "Checking for gbpEnv updates...
+$all_well"
 
 rm -rf $tmp
 

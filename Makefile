@@ -53,9 +53,9 @@ PACKAGE_LIST=$(notdir $(wildcard ${REPO_DIR}/packages/*))
 ##################################
 ## Initialize/update submodules ##
 ##################################
-#> submodules-init | Clone missing submodules and move every submodule to its Pin
+#> submodules-init [PATHS=...] | Clone missing submodules and move them to their Pins (all, or those in PATHS)
 submodules-init:
-	@cd ${REPO_DIR};git submodule update --init --recursive
+	@cd ${REPO_DIR};git submodule update --init --recursive -- ${PATHS}
 #> submodules-update | Move existing submodules to their Pins
 submodules-update:
 	@cd ${REPO_DIR};git submodule update --recursive

@@ -47,31 +47,54 @@ run() {
         $(command -v $1) -c ". $lib; $2"
 }
 report() { run $1 gbpenv_report "$2"; }
-# Just the problem lines
-problems() { report $1 "$2" | sed -n 's/^  - //p'; }
+# Just the problems: the item lines, without their markers and times
+problems() { report $1 "$2" | sed -n -E '/^  [!-] /{s/^  [!-] //; s/ +~[0-9]+ (s|min)$//; p;}'; }
+# Items' markers: ! to act now, - when convenient (ASCII without UTF-8)
+markers() { report $1 "$2" | sed -n 's/^  \([!-]\) .*/\1/p' | tr -d '\n'; }
+
+one_problem="-- gbpEnv -- 1 thing needs attention -----------------------------------
+  - No gbpenv update on record for this machine                   ~2 min
+-- gbpenv fix to deal with them ----------------------------------------"
 
 for sh in bash zsh; do
     healthy
     assert "report $sh" ""
 
-    # One problem: a header, the line, how to fix it
+    # One problem: a title rule, the line with how long its fix takes, a
+    # rule saying how to fix it, 72 columns wide with no terminal
     rm $home/.cache/gbpenv/last-update
-    assert "report $sh" "gbpEnv: 1 thing needs attention
-  - No record of a 'make update' on this machine
-  Run 'gbpenv fix' to deal with them."
+    assert "report $sh" "$one_problem"
 
-    # Two
+    # Two, plurals agreeing
     echo $(( $(date +%s) - 20 * 86400 )) > $home/.cache/gbpenv/last-update
     printf 'notice one\nnotice two\n' > $home/.cache/gbpenv/migrate-notices
-    assert "report $sh | head -n 1" "gbpEnv: 2 things need attention"
-    assert "problems $sh" "Last 'make update' was 20 days ago
-2 Migration notice(s) to act on"
-    assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notice(s) to act on"
+    assert "report $sh | head -n 1 | sed 's/ -*\$//'" "-- gbpEnv -- 2 things need attention"
+    assert "problems $sh" "Last gbpenv update was 20 days ago
+2 Migration notices to act on"
+    assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
+    echo notice > $home/.cache/gbpenv/migrate-notices
+    assert "problems $sh GBP_UPDATE_DAYS=30" "1 Migration notice to act on"
+
+    # As wide as the terminal, up to 72 columns
+    assert "report $sh COLUMNS=50 | awk '{ print length }' | sort -u" "50"
+    assert "report $sh COLUMNS=200 | head -n 1 | awk '{ print length }'" "72"
+
+    # Fix times are guesses until a fix has run, then the median of its
+    # last runs here
+    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~5 s"
+    run $sh 'gbpenv_record_duration migrate 100; gbpenv_record_duration migrate 300; gbpenv_record_duration migrate 30'
+    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~2 min"
+    run $sh 'for t in 1 2 3 4 5 6; do gbpenv_record_duration migrate 40; done'
+    assert "cat $home/.cache/gbpenv/durations" "migrate 40 40 40 40 40"
+    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~40 s"
+    rm $home/.cache/gbpenv/durations
     healthy
 
     # Zsh plugins missing
     printf 'p1\nmissing\n' > $repo/packages/zsh/.zsh-config/plugins-list
     assert "problems $sh" "Zsh plugins missing: missing"
+    # ... which needs acting on now
+    assert "markers $sh" "!"
     printf 'p1\ncompinit\n' > $repo/packages/zsh/.zsh-config/plugins-list
 
     # A submodule off its Pin, unless a branch is checked out in it
@@ -110,11 +133,13 @@ for sh in bash zsh; do
     git -C $tmp/other push -q 2> /dev/null
     assert "problems $sh" ""
     run $sh gbpenv_refresh
-    assert "problems $sh" "gbpEnv update available: 1 new commit(s) on origin/main"
+    assert "problems $sh" "gbpEnv update available: 1 new commit on origin/main"
     git -C $repo commit -q --allow-empty -m local
     assert "problems $sh" ""
     run $sh gbpenv_refresh
-    assert "problems $sh" "gbpEnv has diverged from origin/main (1 local, 1 upstream commits); merge it by hand"
+    assert "problems $sh" "gbpEnv has diverged from origin/main (1 local commit, 1 upstream commit); merge it by hand"
+    # (which has no fix, so no time)
+    assert "report $sh | sed -n 2p" "  ! gbpEnv has diverged from origin/main (1 local commit, 1 upstream commit); merge it by hand"
     git -C $repo reset -q --hard origin/main
     run $sh gbpenv_refresh
     assert "problems $sh" ""
@@ -173,14 +198,17 @@ login() {
 PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false ZDOTDIR=$shared $2 \
 $(command -v $1) $3 -c true" | grep -v "^$"
 }
-report_text="gbpEnv: 1 thing needs attention
-  - No record of a 'make update' on this machine
-  Run 'gbpenv fix' to deal with them."
+# ... its text, without colour and with the UTF-8 glyphs as ASCII
+login_text() { login $1 "NO_COLOR=1 $2" "$3" | sed 's/─/-/g; s/•/-/g'; }
+report_text=$one_problem
 for sh in bash zsh; do
     if [ $sh = bash ]; then opts="--login -i"; else opts="-il"; fi
-    assert "login $sh GBP_LOGIN_REPORT=true '$opts'" "$report_text"
+    assert "login_text $sh GBP_LOGIN_REPORT=true '$opts'" "$report_text"
     assert "login $sh GBP_LOGIN_REPORT=false '$opts'" ""
     assert "login $sh GBP_LOGIN_REPORT=true -i" ""
+    # On a terminal it is in the Palette's colours: the marker for something
+    # to do when convenient is Kanagawa's dragonBlue (256-colour 66)
+    assert "login $sh GBP_LOGIN_REPORT=true '$opts' | grep -c \"$(printf '\033')\[38;5;66m\"" "1"
 done
 
 rm -rf $tmp

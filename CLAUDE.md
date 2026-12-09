@@ -70,6 +70,8 @@ Points to keep in mind:
 - **`GBPENV_DEBUG=1`** diagnoses startup, e.g. `GBPENV_DEBUG=1 zsh -il`. bash reports each failing startup command with its file:line and carries on; zsh can't trap failures in startup files, so it traces every startup line as `+file:line> command` instead. Either way it stops once startup ends.
 - **Zsh plugins are git submodules** in `packages/zsh/.zsh-config/plugins/` (ADR 0005), loaded by `plugins.zsh` in the order of `plugins-list`, whose `compinit` line marks where completion is initialised; a missing one is skipped, and without gbpPrompt `scripts/prompt.zsh` sets a plain prompt. Add or remove them with `make -f .gbpEnv/Makefile zsh-plugin-add URL=...` / `zsh-plugin-remove NAME=...`, and move their Pins with `zsh-plugins-update`, which runs the tests and leaves the commit to you.
 - **Branch on OS** using `GBP_OS` in bash files, or `$OSTYPE` in zsh files.
+- **Colours come from the Palette** (`docs/palette.md`): Kanagawa wave, used through roles (`ok`, `warning`, `error`, `info`, `accent`, `dim`, `rule`) that `packages/bin/bin/lib/palette.sh` defines. Never write raw colour codes or pick colours of your own; add a role there if one is missing. Output must still read correctly without colour (off a terminal, or with `NO_COLOR`).
+- **User-facing text names `gbpenv` commands** (`gbpenv update`, `gbpenv migrate`, `gbpenv fix`), not the make targets behind them.
 
 ## Other layout notes
 
