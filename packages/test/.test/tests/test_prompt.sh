@@ -85,7 +85,7 @@ assert_raises "awk 'BEGIN { exit !($ms < 5) }'"
 # bash's prompt: host, directory and a symbol coloured by the last status,
 # from the Palette (the host in Kanagawa springViolet1, 256-colour 103)
 . .test/lib/on_tty.sh
-bash_ps1() { on_tty "TMUX=gbpenv-test GBP_LOGIN_REPORT=false COLORTERM= $(command -v bash) -i -c 'printf %s \"\$PS1\"'"; }
+bash_ps1() { on_tty "TMUX=gbpenv-test GBP_LOGIN_REPORT=false TERM=xterm-256color COLORTERM= $(command -v bash) -i -c 'printf %s \"\$PS1\"'"; }
 assert "bash_ps1 | grep -c 'h.*W.*_gbp_ps1_colour'" "1"
 assert "bash_ps1 | grep -c \"$(printf '\033')\\[38;5;103m\"" "1"
 
