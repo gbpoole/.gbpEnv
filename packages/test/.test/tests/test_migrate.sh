@@ -4,10 +4,10 @@
 
 # The Migrations in .gbpEnv/migrate.sh, run against a scratch Install
 # directory.  Each must act only when needed, be silent otherwise, and never
-# change a file that already exists.  (A minimal PATH keeps this machine's
-# juliaup out of it.)
+# change a file that already exists.  (A minimal PATH and HOME keep this
+# machine's juliaup and caches out of it.)
 tmp=$(mktemp -d)
-migrate() { PATH=/usr/bin:/bin sh .gbpEnv/migrate.sh $tmp; }
+migrate() { env -u XDG_CACHE_HOME HOME=$tmp PATH=/usr/bin:/bin sh .gbpEnv/migrate.sh $tmp; }
 
 # A fresh install gets a header-only .gbpenv-config.local, and is told so
 assert "migrate | grep -c 'created $tmp/.gbpenv-config.local'" "1"
@@ -25,6 +25,13 @@ assert "cat $tmp/.gbpenv-config.local" "GBP_QUEUE_TYPE=SLURM"
 echo '. "$HOME/.cargo/env"' > $tmp/.zshenv.local
 assert "migrate" "gbpEnv migrate: $tmp/.zshenv.local has cargo or juliaup lines that .profile now covers; remove them."
 assert "cat $tmp/.zshenv.local" '. "$HOME/.cargo/env"'
+
+rm $tmp/.zshenv.local
+
+# antidote's leftovers are pointed out, not removed
+mkdir -p $tmp/.cache/antidote
+assert "migrate" "gbpEnv migrate: $tmp/.cache/antidote is left from antidote, which is no longer used; remove it."
+assert_raises "test -d $tmp/.cache/antidote"
 
 rm -rf $tmp
 

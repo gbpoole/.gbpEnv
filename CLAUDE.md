@@ -66,7 +66,7 @@ Points to keep in mind:
 - **Use `add2path` / `del_path` to change `PATH`, not direct assignment,** and `add2path -v VAR` for other search paths (`LD_LIBRARY_PATH`, `CPATH`, ...). Startup re-runs in nested shells, so prepends use `-f`: mixing forced and unforced prepends reorders the path each time. `_init.sh` deliberately leaves `PATH` alone, and `.zshrc` runs a final dedupe pass.
 - **`GBP_HOME` may differ from `$HOME`.** This supports installing to a non-home directory on shared accounts (see README). It is an inherited value if that holds `.gbpEnv`, else the parent of the repo the startup file is linked from, else `$HOME`; `$PWD` is never consulted. Use `${GBP_HOME}` for every path gbpEnv installs or owns (config files, `3rd_Party`, `.fzf`, history, scripts), never `~` or `$HOME`. Use `~`/`$HOME` only where the tool itself fixes the location (ssh's `config.local`, luarocks' tree, the files tmux and vim-plug look for), and say so in a comment.
 - **`GBPENV_DEBUG=1`** diagnoses startup, e.g. `GBPENV_DEBUG=1 zsh -il`. bash reports each failing startup command with its file:line and carries on; zsh can't trap failures in startup files, so it traces every startup line as `+file:line> command` instead. Either way it stops once startup ends.
-- **zsh plugins are managed by antidote.** Edit `plugins-list.darwin` / `plugins-list.linux`. `plugins-list.zsh` is generated from them automatically whenever it's older than its source list.
+- **Zsh plugins are git submodules** in `packages/zsh/.zsh-config/plugins/` (ADR 0005), loaded by `plugins.zsh` in the order of `plugins-list`; a missing one is skipped, and without gbpPrompt `scripts/prompt.zsh` sets a plain prompt. Add or remove them with `make -f .gbpEnv/Makefile zsh-plugin-add URL=...` / `zsh-plugin-remove NAME=...`, and move their Pins with `zsh-plugins-update`, which runs the tests and leaves the commit to you.
 - **Branch on OS** using `GBP_OS` in bash files, or `$OSTYPE` in zsh files.
 
 ## Other layout notes
@@ -74,7 +74,7 @@ Points to keep in mind:
 - `static_dirs/` holds the Static directories (`3rd_Party/`, `my_code/`, `.cache/`). They are **copied**, not stowed, into the Install directory, so whatever ends up in them stays out of the repo.
 - `packages/3rd_Party/3rd_Party/Makefile` builds third-party tools (LSPs, lua, fzy, etc.) into `$GBP_HOME/3rd_Party`. Run it as `cd "$GBP_HOME/3rd_Party"; make <target>`.
 - `packages/ssh/.ssh/config` holds only generic defaults. Host entries live in `~/.ssh/config.local`, which is deliberately outside the repo (the repo is public) and is pulled in by an `Include` that must stay at the top, because ssh uses the first value it finds. Never add hosts, usernames or forwarding details to the repo's config.
-- Submodules: `packages/vim/.config/nvim` is a separate repo (`gbpoole/kickstart.nvim`). Commit Neovim changes there, then bump the pointer here. `packages/test/.test/assert` is assert.sh.
+- Submodules: `packages/vim/.config/nvim` is a separate repo (`gbpoole/kickstart.nvim`), as is the gbpPrompt Zsh plugin (`gbpoole/gbpPrompt`). Commit changes there (check out a branch first: submodules start on a detached HEAD), push, then bump the pointer here. `packages/test/.test/assert` is assert.sh. `make update` moves every submodule to the pulled Pins.
 
 ## Session and decision records
 

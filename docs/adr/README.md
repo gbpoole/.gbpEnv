@@ -24,3 +24,4 @@ that capture important technical decisions and their tradeoffs.
 - `0002-rename-handoff-file.md` - Rename `AGENT.md` to `HANDOFF.md`
 - `0003-split-startup-into-environment-and-interactive-files.md` - Split shell startup into Environment and Interactive files
 - `0004-machine-settings-outside-the-repo.md` - Keep Machine settings outside the repo, with a tracked Option catalogue
+- `0005-zsh-plugins-as-submodules.md` - Install Zsh plugins as git submodules, not with antidote

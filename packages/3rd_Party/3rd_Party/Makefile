@@ -47,7 +47,7 @@ lsps: ${lsp_list}
 ###############################################
 ## List of supported generic library targets ##
 ###############################################
-generic_libs = lua bitop pyenv poetry rust openssl libsixel imgcat node libgit2 antibody zsh fzy ag ripgrep fzf neovim tree-sitter gcc cmake mpich gsl cfitsio gd fftw2 fftw3 $(lsp_list)
+generic_libs = lua bitop pyenv poetry rust openssl libsixel imgcat node libgit2 zsh ag ripgrep fzf neovim tree-sitter gcc cmake mpich gsl cfitsio gd fftw2 fftw3 $(lsp_list)
 
 ############################
 ## Generic library target ##
@@ -272,19 +272,6 @@ ag-install:
 ag-clean:
 	@rm -rf ag
 
-###################
-## fzy from HEAD ##
-###################
-fzy-download:
-	@git clone https://github.com/jhawthorn/fzy
-fzy-config:
-fzy-build:
-	@cd fzy;make -j ${N_CORES}
-fzy-install:
-	@cd fzy;PREFIX=${INSTALL_DIR}/ make install
-fzy-clean:
-	@rm -rf fzy
-
 #######################################
 ## Neovim from HEAD                  ##
 ## n.b.: You might need to make sure ##
@@ -315,21 +302,6 @@ libgit2-install:
 	@cd libgit2/build; make install
 libgit2-clean:
 	@rm -rf libgit2
-
-##############
-## antibody ##
-##############
-antibody_version = $(shell curl -s https://raw.githubusercontent.com/getantibody/homebrew-tap/master/Formula/antibody.rb | grep url | tail -n1 | cut -f8 -d'/')
-antibody-download:
-	@curl -s -L -o /tmp/antibody.tar.gz \
-		https://github.com/getantibody/antibody/releases/download/$(antibody_version)/antibody_$(shell uname -s)_$(shell uname -m).tar.gz
-antibody-config: antibody-download
-antibody-build: antibody-config
-	@$(ECHO) Uncompressing ...;tar xzf /tmp/antibody.tar.gz;$(ECHO) Done.
-antibody-install: antibody-build
-	@mv -f antibody ${INSTALL_DIR}/bin/
-antibody-clean:
-	@rm -rf antibody_install
 
 ########################
 ## libsixel from HEAD ##
@@ -364,7 +336,7 @@ imgcat-clean:
 ###################
 ## zsh from HEAD ##
 ###################
-zsh-download: antibody
+zsh-download:
 	@git clone git://zsh.git.sf.net/gitroot/zsh/zsh
 zsh-config:
 	@cd zsh;autoreconf

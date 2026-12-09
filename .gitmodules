@@ -4,3 +4,21 @@
 [submodule "packages/vim/.config/nvim"]
 	path = packages/vim/.config/nvim
 	url = git@github.com:gbpoole/kickstart.nvim.git
+[submodule "packages/zsh/.zsh-config/plugins/zsh-async"]
+	path = packages/zsh/.zsh-config/plugins/zsh-async
+	url = https://github.com/mafredri/zsh-async.git
+[submodule "packages/zsh/.zsh-config/plugins/gbpPrompt"]
+	path = packages/zsh/.zsh-config/plugins/gbpPrompt
+	url = git@github.com:gbpoole/gbpPrompt.git
+[submodule "packages/zsh/.zsh-config/plugins/zsh-autosuggestions"]
+	path = packages/zsh/.zsh-config/plugins/zsh-autosuggestions
+	url = https://github.com/zsh-users/zsh-autosuggestions.git
+[submodule "packages/zsh/.zsh-config/plugins/zsh-completions"]
+	path = packages/zsh/.zsh-config/plugins/zsh-completions
+	url = https://github.com/zsh-users/zsh-completions.git
+[submodule "packages/zsh/.zsh-config/plugins/zsh-syntax-highlighting"]
+	path = packages/zsh/.zsh-config/plugins/zsh-syntax-highlighting
+	url = https://github.com/zsh-users/zsh-syntax-highlighting.git
+[submodule "packages/zsh/.zsh-config/plugins/zsh-history-substring-search"]
+	path = packages/zsh/.zsh-config/plugins/zsh-history-substring-search
+	url = https://github.com/zsh-users/zsh-history-substring-search.git

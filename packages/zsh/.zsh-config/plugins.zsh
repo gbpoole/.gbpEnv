@@ -2,34 +2,25 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
-# Load plugins
-if [[ $OSTYPE = (darwin)* ]]; then
-    local plugins_list=${ZSHCONFIG}/plugins-list.darwin
-else
-    local plugins_list=${ZSHCONFIG}/plugins-list.linux
-fi
-local plugins_list_zsh=${ZSHCONFIG}/plugins-list.zsh
-
-# The following code is a modified version of code found here: https://getantidote.github.io
-
-# Clone antidote if necessary and generate a static plugin file
-zhome=${ZSHCONFIG}
-if [[ ! $plugins_list_zsh -nt $plugins_list ]]; then
-  [[ -e $zhome/antidote ]] \
-    || git clone --depth=1 https://github.com/mattmc3/antidote.git $zhome/antidote
-  [[ -e $plugins_list ]] || touch $plugins_list
-  (
-    source $zhome/antidote/antidote.zsh
-    antidote bundle <$plugins_list >$plugins_list_zsh
-  )
-fi
-
-# For commands like `antidote update`
-autoload -Uz $zhome/antidote/functions/antidote
-
-# source static plugins file
-source $plugins_list_zsh
-unset zhome
-
-unset plugins_list
-unset plugins_list_zsh
+# Load the Zsh plugins (ADR 0005): git submodules in plugins/, named in
+# plugins-list in load order.  Each plugin's directory goes on fpath and its
+# <name>.plugin.zsh (or other *.plugin.zsh) is sourced.  A plugin that isn't
+# there (its submodule not initialised) is skipped silently; nothing is
+# downloaded here.
+() {
+    local name dir
+    local -a files
+    for name in ${(f)"$(< ${ZSHCONFIG}/plugins-list)"}; do
+        name=${${name%%\#*}//[[:space:]]/}
+        [[ -n $name ]] || continue
+        dir=${ZSHCONFIG}/plugins/$name
+        files=($dir/$name.plugin.zsh(N) $dir/*.plugin.zsh(N))
+        (( $#files )) || continue
+        # gbpPrompt needs zsh-async's 'async' function
+        if [[ $name == gbpPrompt ]] && (( ! $+functions[async] )); then
+            continue
+        fi
+        fpath+=($dir)
+        source $files[1]
+    done
+}

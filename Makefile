@@ -126,9 +126,43 @@ pull: git.install _do_pull git.uninstall
 _do_pull: git.install
 	@cd ${REPO_DIR};git pull --ff-only
 # The install and migrations run in a fresh make, so that packages and
-# Migrations added by the pull are seen.
+# Migrations added by the pull are seen.  Submodules move to the pulled Pins
+# (and new ones are cloned) first.
 update: packages-uninstall pull
-	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} packages-install migrate
+	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate
+
+#################
+## Zsh plugins ##
+#################
+# Zsh plugins are submodules in ZSH_PLUGINS_DIR, loaded in the order of
+# ZSH_PLUGINS_LIST (ADR 0005).
+ZSH_PLUGINS_DIR = packages/zsh/.zsh-config/plugins
+ZSH_PLUGINS_LIST = packages/zsh/.zsh-config/plugins-list
+.PHONY: zsh-plugin-add zsh-plugin-remove zsh-plugins-update
+# Add a plugin, last in the load order: URL=<git url> [NAME=<name>]
+zsh-plugin-add:
+	@test -n "$(URL)" || { $(ECHO) "Usage: make -f .gbpEnv/Makefile zsh-plugin-add URL=<git url> [NAME=<name>]"; exit 1; }
+	@cd ${REPO_DIR} \
+	    && git submodule add $(URL) $(ZSH_PLUGINS_DIR)/$(_plugin_name) \
+	    && $(ECHO) $(_plugin_name) >> $(ZSH_PLUGINS_LIST) \
+	    && $(ECHO) "Added $(_plugin_name), last in $(ZSH_PLUGINS_LIST); move it if it must load earlier, then commit."
+_plugin_name = $(or $(NAME),$(basename $(notdir $(URL))))
+# Remove a plugin: NAME=<name>
+zsh-plugin-remove:
+	@test -n "$(NAME)" || { $(ECHO) "Usage: make -f .gbpEnv/Makefile zsh-plugin-remove NAME=<name>"; exit 1; }
+	@cd ${REPO_DIR} \
+	    && git submodule deinit -q -f $(ZSH_PLUGINS_DIR)/$(NAME) \
+	    && git rm -q -f $(ZSH_PLUGINS_DIR)/$(NAME) \
+	    && rm -rf "$$(git rev-parse --git-dir)/modules/$(ZSH_PLUGINS_DIR)/$(NAME)" \
+	    && grep -v -x '$(NAME)' $(ZSH_PLUGINS_LIST) > $(ZSH_PLUGINS_LIST).tmp \
+	    && mv $(ZSH_PLUGINS_LIST).tmp $(ZSH_PLUGINS_LIST) \
+	    && $(ECHO) "Removed $(NAME); commit the change."
+# Move every plugin's Pin to its upstream's latest commit and run the tests.
+# The new Pins are left for you to review (git diff --submodule) and commit.
+zsh-plugins-update:
+	@cd ${REPO_DIR} && git submodule update --remote $(ZSH_PLUGINS_DIR)
+	@cd ${INSTALL_DIR} && $(MAKE) --no-print-directory -k -f .test/Makefile tests
+	@cd ${REPO_DIR} && git diff --submodule=log --stat -- $(ZSH_PLUGINS_DIR)
 
 #######################
 ## Generic libraries ##
@@ -155,7 +189,7 @@ stow-clean:
 #############################
 ## Required 3rd Party Code ##
 #############################
-3rd_Party_required = fzy
+3rd_Party_required =
 .PHONY: $(3rd_Party_required) 3rd_Party_required
 $(3rd_Party_required):
 	cd ${INSTALL_DIR}/3rd_Party/; make $@

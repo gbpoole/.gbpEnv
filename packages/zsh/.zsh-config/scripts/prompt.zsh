@@ -5,8 +5,13 @@
 # Load the theme system
 autoload -U promptinit && promptinit
 
-# Activate theme
-prompt gbpPrompt
+# Activate theme.  Without gbpPrompt (its plugin missing, see plugins.zsh),
+# a plain prompt: the directory, then % (or #), red after a failed command.
+if (( $+functions[prompt_gbpPrompt_setup] )); then
+    prompt gbpPrompt
+else
+    PROMPT='%F{blue}%~%f %(?.%F{magenta}.%F{red})%#%f '
+fi
 
 # -----------------------------------------------
 # for dynamic named directories

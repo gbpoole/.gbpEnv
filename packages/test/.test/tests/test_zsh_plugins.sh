@@ -1,0 +1,58 @@
+#!/bin/bash
+
+. .test/assert/assert.sh
+
+# The Zsh plugins (ADR 0005): every plugin in plugins-list is a submodule
+# and the other way round, and plugins.zsh loads what is there, skips what
+# isn't, and never prints anything.  Without gbpPrompt, prompt.zsh sets a
+# plain prompt.
+config=$(cd .zsh-config && pwd -P)
+repo=$(cd .gbpEnv && pwd -P)
+tmp=$(mktemp -d)
+
+# Names in plugins-list, and submodules under plugins/, sorted
+listed() { sed 's/#.*//; s/[[:space:]]//g; /^$/d' $config/plugins-list | sort; }
+submodules() {
+    git -C $repo config -f .gitmodules --get-regexp '\.path$' \
+        | sed -n 's|.* packages/zsh/.zsh-config/plugins/||p' | sort
+}
+assert "listed" "$(submodules)"
+assert_raises "test -n \"\$(listed)\""
+
+# Load plugins.zsh in zsh with a scratch ZSHCONFIG holding plugins-list (or
+# list file $3) and the plugins named in $1 (links to the real ones), then
+# run $2
+load() {
+    rm -rf $tmp/config; mkdir -p $tmp/config/plugins
+    cp $config/plugins.zsh $tmp/config/
+    cp ${3:-$config/plugins-list} $tmp/config/plugins-list
+    for p in $1; do ln -s $config/plugins/$p $tmp/config/plugins/$p; done
+    zsh -f -c "ZSHCONFIG=$tmp/config; source $tmp/config/plugins.zsh; $2"
+}
+all=$(listed | tr '\n' ' ')
+
+# Everything present: every plugin is loaded, in silence
+assert "load '$all' ':'" ""
+assert "load '$all' 'echo \$+functions[prompt_gbpPrompt_setup] \$+functions[_zsh_highlight]'" "1 1"
+assert "load '$all' 'print -l \$fpath | grep -c $tmp/config/plugins/'" "$(listed | wc -l | tr -d ' ')"
+
+# Nothing present (submodules not initialised): nothing loaded, no error
+assert "load '' ':'" ""
+assert_raises "load '' ':'" 0
+assert "load '' 'echo \$+functions[prompt_gbpPrompt_setup]'" "0"
+
+# gbpPrompt without zsh-async, which it needs, is skipped
+assert "load 'gbpPrompt' 'echo \$+functions[prompt_gbpPrompt_setup]'" "0"
+
+# Comments and blank lines in plugins-list are ignored
+printf '# a comment\n\n  zsh-async  # trailing\n' > $tmp/list
+assert "load 'zsh-async' 'echo \$+functions[async]' $tmp/list" "1"
+
+# The plain prompt, when gbpPrompt isn't loaded
+assert "zsh -f -c 'source $config/scripts/prompt.zsh; print -r -- \$PROMPT' 2>&1" \
+    '%F{blue}%~%f %(?.%F{magenta}.%F{red})%#%f '
+
+rm -rf $tmp
+
+# end of test suite
+assert_end zsh_plugins_tests

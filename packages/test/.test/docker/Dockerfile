@@ -26,14 +26,11 @@ WORKDIR /home/tester
 # run the full install from the install directory (the repo's parent)
 COPY --chown=tester . /home/tester/.gbpEnv
 # The build context is the host's working tree; drop git-ignored files (e.g.
-# a generated plugins-list.zsh with macOS paths) so this matches a fresh clone
+# what antidote left in an older install) so this matches a fresh clone.
+# The install initialises the submodules, Zsh plugins included.
 RUN git -C .gbpEnv clean -fdqX \
     && rm -f .bashrc .bash_profile .bash_logout .profile .zshrc \
     && make -f .gbpEnv/Makefile
-
-# First zsh start clones antidote and the plugins; do it now, while the
-# build has network access, so test runs don't need it
-RUN zsh -i -c exit > /dev/null 2>&1 || true
 
 # -k: run every test script and report all failures, not just the first
 CMD ["make", "-k", "-f", ".test/Makefile", "tests"]
