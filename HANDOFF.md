@@ -7,8 +7,8 @@ Use this file as the canonical handoff between sessions.
 - [x] Phase 1 of `plugins-and-maintenance`: Zsh plugins as pinned submodules
   (ADR 0005), fzf-tab, generated make help, the Login report, `gbpenv`.
 - [ ] Open its PR (retarget to `master` once PR #1 merges).
-- [x] Phase 2: gbpPrompt rebuilt on current Pure (gbpPrompt branch `rebase-on-pure`,
-  pushed; its `main` still has the 2019 fork).
+- [x] Phase 2: gbpPrompt rebuilt on current Pure; now gbpPrompt's `main` (merged so the
+  old fork's history stays), and pinned here.
 
 ## Status
 - Branch: `plugins-and-maintenance`, from `terminal-5`; not pushed yet
@@ -62,9 +62,9 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
-- When happy with `rebase-on-pure`: make it gbpPrompt's `main` with a merge that keeps the
-  old history (`git merge -s ours main` on the branch, then fast-forward `main`), push.
-- Offer the `async.zsh` fix upstream (Pure, and mafredri/zsh-async, inactive since 2023).
+- The `async.zsh` fix is on branch `fix-zpty-t-lost-result` of the fork gbpoole/pure, but
+  `gh pr create` was refused (sindresorhus/pure seems to limit who can open PRs); open it
+  from the web if GitHub allows. (mafredri/zsh-async, inactive since 2023, has it too.)
 - Revisit the prompt's look (deferred by choice). Inputs: the Nerd Font arrows are
   v2 codepoints (U+FC2C/U+FC35) that Nerd Fonts v3 dropped; `scripts/prompt.zsh` still
   draws an underlined line in `precmd`, and builds `RPROMPT` with a synchronous
