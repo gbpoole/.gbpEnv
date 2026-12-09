@@ -15,6 +15,7 @@ export INSTALL_PATH=$HOME
 cd $INSTALL_PATH
 git clone https://github.com/gbpoole/.gbpEnv.git
 ```
+The zsh plugins (including the prompt) are git submodules, which the install clones; shells never download anything.
 - Make sure that any old or default config files are moved out of the way (a pre-existing `.profile` or `.zshenv`, often written by installers, is kept automatically as `.profile.local` / `.zshenv.local`):
 ```bash
 mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .default_config
@@ -33,10 +34,21 @@ Never put anything specific to one machine (hostnames, usernames, paths) in the 
 Updating an install:
 --------------------
 ```bash
-cd $INSTALL_PATH
-make -f .gbpEnv/Makefile update
+gbpenv update        # or: cd $INSTALL_PATH; make -f .gbpEnv/Makefile update
 ```
-This pulls the current branch, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `make -f .gbpEnv/Makefile migrate` on its own after pulling by hand.
+This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `gbpenv migrate` on its own after pulling by hand.
+
+Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  `gbpenv fix` offers to fix each item, and `gbpenv status` checks for updates there and then.  Run `gbpenv` on its own for a menu of everything it can do, or `gbpenv help` for the list.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags.
+
+Zsh plugins:
+------------
+Plugins are submodules in `.gbpEnv/packages/zsh/.zsh-config/plugins/`, loaded in the order of `plugins-list` there.
+```bash
+gbpenv plugin add https://github.com/owner/plugin.git   # added last; move its line in plugins-list if needed
+gbpenv plugin remove plugin
+gbpenv plugin update     # move every plugin to its latest commit and run the tests; review and commit the result
+```
+Other machines pick up added, removed or updated plugins with `gbpenv update`.
 
 Some advantages of this setup:
 ------------------------------

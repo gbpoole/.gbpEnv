@@ -3,17 +3,30 @@
 Use this file as the canonical handoff between sessions.
 
 ## Current Focus
-- [x] Content audit of the startup files (decisions in ADR 0004, Accepted).
-- [x] Startup time: zsh login 1040 -> 480 ms, bash 1320 -> 530 ms, nested interactive
-  zsh ~90 ms; pyenv's per-prompt cost 290 -> 0.08 ms.
-- [ ] Open the PR from `terminal-5` to `master`.
+- [x] `terminal-5`: startup split, content audit, startup time (PR #1, open).
+- [x] Phase 1 of `plugins-and-maintenance`: Zsh plugins as pinned submodules
+  (ADR 0005), fzf-tab, generated make help, the Login report, `gbpenv`.
+- [ ] Open its PR (retarget to `master` once PR #1 merges).
+- [ ] Phase 2: gbpPrompt's own code (see Next Actions).
 
 ## Status
-- Branch: `terminal-5` (not pushed yet)
-- Last verified: 2026-12-08; suite green on macOS, Ubuntu 24.04, Rocky 9
+- Branch: `plugins-and-maintenance`, from `terminal-5`; not pushed yet
+- Last verified: 2026-12-09; suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Recently Completed
+- Phase 1 of `plugins-and-maintenance` (agreed in a grilling session; terms in
+  GLOSSARY: Cold start, Login report, Zsh plugin, Pin):
+  - Zsh plugins are submodules in `.zsh-config/plugins`, loaded in `plugins-list`
+    order; antidote, `k`, `zsh-fzy`, the `fzy` and `antibody` builds are gone; startup
+    downloads nothing; without gbpPrompt there's a plain prompt. `make update` moves
+    submodules to the pulled Pins.
+  - fzf-tab, with `compinit` run at the list's `compinit` line (moved from `.zshrc`).
+  - `make help` is generated from `#> usage | description` lines.
+  - The Login report (`bin/lib/gbpenv-checks.sh`), its records in `.cache/gbpenv`, a
+    daily background update check, five new Options.
+  - `gbpenv` (status, fix, menu, make targets); `gbp_user_validate` returns 0 for yes
+    (in bash it used to go ahead even after 'n').
 - Startup time (profiled with a timestamped xtrace, PS4 with `$EPOCHREALTIME`):
   - `gbp_pyenv_hook` replaces pyenv-virtualenv's prompt hook: it asks pyenv only when
     the applicable version file, its contents, `PYENV_VERSION`/`PYENV_DIR` or the
@@ -37,35 +50,26 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
-One commit per step; macOS and Linux suites green after each.
-
-1. ~~Small content fixes~~ (done: locale is just `LANG`; `TERM` replaced only without
-   terminfo; quoted tests; dead macOS paths and g2/sstar gone; `.shrc` tidied, plus
-   `squeue_me` uses `$USER` and the Spotlight restart alias names `mds` correctly).
-2. ~~Machine settings~~ (done: `.gbpenv-config` catalogue with `GBP_QUEUE_TYPE` and
-   `GBP_CONDA_PATH`; no hostnames left in `.profile`; `GBP_CUDA_ENABLED` and
-   `GBP_HOSTNAME` dropped as unused. The `go_*` host aliases moved from `.shrc` to
-   `~/.ssh/config.local` on this Mac, with X11 forwarding as `-Y` gave).
-3. ~~conda as an Option~~ (done: `GBP_USE_CONDA`, default false; `.shrc` loads
-   `conda.sh` and `conda.load default` when on; tox wrapper generator and the empty
-   `packages/bin/bin/anaconda` gone; `conda.load` just activates).
-4. ~~`${GBP_HOME}` where gbpEnv owns the path~~ (done: 3rd_Party `cmake` prefixes,
-   `HISTFILE`, sessionizer config and script, `.tmux.conf` sessionizer binding, vimrc
-   fzf dir (whose plugin now runs fzf's `install --bin`, not `--all`). `~` kept, with a
-   comment, for `.ssh/config`, luarocks, `.tmux.conf` reload and TPM, vim-plug.
-   Deleted `~/.poetry/bin`, the zsh `update` function, the vimrc conda comment.
-   Username scan: prompt names the user only when `GBP_HOME` isn't `$HOME`;
-   `sshfs.mount` leaves the user to ssh config; `.gitconfig` excludesfile uses `~`).
-5. ~~`migrate` target~~ (done: steps in `migrate.sh`, run by `init` and `update`,
-   tested by `test_migrate.sh`; `update` pulls the current branch with `--ff-only`, then
-   installs and migrates in a fresh `make` so it sees what the pull added).
-6. ~~Test: fail when `packages/` has untracked files or empty directories~~ (done:
-   `test_packages_clean.sh`; ignored paths and submodules are skipped).
-7. ~~Docs~~ (done: CLAUDE.md rule against machine content in tracked files, Options
-   vs Local additions, the `${GBP_HOME}` rule; README configure and update sections;
-   ADR 0004 Accepted).
+Phase 2, gbpPrompt's own code: start with a survey, then grill the changes. The
+gbpPrompt feature branch goes in its submodule (`.zsh-config/plugins/gbpPrompt`;
+check out a branch first, push it before bumping the pointer here). Known so far:
+- It runs `pyenv version-name` and `version-origin` (async) at every prompt; the
+  `VIRTUAL_ENV` that `gbp_pyenv_hook` keeps could replace them.
+- It hard-codes `${GBP_HOME}/.pyenv/version`, tying the prompt to gbpEnv.
+- Its setup runs twice: the plugin file calls `prompt_gbpPrompt_setup`, then
+  `scripts/prompt.zsh` runs `prompt gbpPrompt`.
+- It replaces `PS4` with a coloured one, which changes `GBPENV_DEBUG` traces once it
+  loads. Once on Ubuntu a debug login traced past it uncoloured, as if it hadn't
+  loaded; not reproduced since.
+- How far it has drifted from current pure, and whether to bundle zsh-async (as pure
+  does) rather than depend on the plugin.
 
 ## Later
+- Ubuntu's `/etc/zsh/zshrc` runs its own `compinit` before ours (a second full
+  run); `skip_global_compinit=1` in `.zshenv` would stop it.
+- `add2path` resolves symlinks, so `PATH` holds versioned Homebrew Cellar paths (e.g.
+  llvm) that go stale in open shells after a `brew upgrade`.
+- `plugins-list`'s header comment names plugins; `zsh-plugin-remove` leaves it stale.
 - A fresh login still spends ~250 ms on one `pyenv sh-activate` (accepted for now;
   could set `VIRTUAL_ENV` directly in the simple case).
 - Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
@@ -85,6 +89,10 @@ One commit per step; macOS and Linux suites green after each.
   Migrations; act on what they print (Machine settings, cargo/juliaup lines, juliaup's
   `modifypath`). Clusters lose their hostname-based queue type until they set it.
 - `.shrc` must hold only what works in both bash and zsh.
+- An install that pulls this branch by hand, not with `make update`, has no Zsh
+  plugins until `gbpenv fix` (or `make submodules-init`) clones them; meanwhile the
+  plain prompt stands in and the Login report says so. Until an install's first
+  `make update` on this branch, the report also says there's no record of one.
 
 ## Notes
 - Keep this file short and practical.
