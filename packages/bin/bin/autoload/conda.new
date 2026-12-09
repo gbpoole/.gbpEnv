@@ -34,12 +34,10 @@ conda.new () {
     fi
     
     # Create environment
-    gbp_user_validate "Proceed with creating Conda environment with name {"${MY_NEWENV_NAME}"} with version {"${MY_NEWENV_VERSION}"}:"
-    if [ $? -eq 0 ] ; then
+    if ! gbp_user_validate "Proceed with creating Conda environment with name {"${MY_NEWENV_NAME}"} with version {"${MY_NEWENV_VERSION}"}:"; then
         return 1
-    else
-        conda create -n ${MY_NEWENV_NAME} python=${MY_NEWENV_VERSION} anaconda
     fi
+    conda create -n ${MY_NEWENV_NAME} python=${MY_NEWENV_VERSION} anaconda
     
     # Switch to it
     if [ $? -eq 0 ]; then

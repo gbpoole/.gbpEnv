@@ -25,7 +25,7 @@ make -f .gbpEnv/Makefile update               # pull this branch, reinstall all 
 make -f .gbpEnv/Makefile migrate              # bring an existing install up to date (init and update run it)
 ```
 
-`make -f .gbpEnv/Makefile help` lists every target. It is generated from the `#> <usage> | <description>` line above each target meant to be run by hand (in `.test/Makefile` too), so give a new target one; `test_make_help.sh` checks that each documented target exists.
+`gbpenv` (`packages/bin/bin/gbpenv`, on `PATH`) wraps these from any directory: `gbpenv update`, `gbpenv install <pkg>`, `gbpenv test [name]`, `gbpenv plugin add|remove|update`, `gbpenv status` (check for updates now and show the Login report) and `gbpenv fix` (fix what the report lists, asking about each; `-y`, `-n`, `--only`, `--skip`); with no arguments it shows a menu. `make -f .gbpEnv/Makefile help` lists every target. It is generated from the `#> <usage> | <description>` line above each target meant to be run by hand (in `.test/Makefile` too), so give a new target one; `test_make_help.sh` checks that each documented target exists.
 
 **Migrations** live in `migrate.sh` (repo root). When a change alters how an existing install must be laid out (a renamed or new untracked file, a setting moved out of the repo, an installer that must stop editing rc files), add a step there in the same commit, headed with the date and the change it supports. Steps must be safe to repeat, act or print a notice only when their condition holds, and never delete or overwrite a file. `test_migrate.sh` runs them against a scratch directory.
 

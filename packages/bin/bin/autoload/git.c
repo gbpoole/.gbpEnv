@@ -19,16 +19,14 @@ git.c () {
     
     # Stage (upon validation)
     git status
-    gbp_user_validate "Stage changes"
-    if [ $? -eq 0 ] ; then
+    if ! gbp_user_validate "Stage changes"; then
         return 1
     fi
     git add .
     
     # Commit (upon validation)
     git status
-    gbp_user_validate "Commit with message {$COMMIT_MESSAGE}"
-    if [ $? -eq 0 ] ; then
+    if ! gbp_user_validate "Commit with message {$COMMIT_MESSAGE}"; then
         return 1
     fi
     git commit -m "$COMMIT_MESSAGE"
