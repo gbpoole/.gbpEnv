@@ -3,15 +3,15 @@
 Use this file as the canonical handoff between sessions.
 
 ## Current Focus
-- [x] `terminal-5`: startup split, content audit, startup time (PR #1, open).
+- [x] `terminal-5`: startup split, content audit, startup time (PR #1, merged).
 - [x] Phase 1 of `plugins-and-maintenance`: Zsh plugins as pinned submodules
   (ADR 0005), fzf-tab, generated make help, the Login report, `gbpenv`.
-- [ ] Open its PR (retarget to `master` once PR #1 merges).
+- [x] Its PR (#2), merged into `master`.
 - [x] Phase 2: gbpPrompt rebuilt on current Pure.
 - [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
 
 ## Status
-- Branch: `plugins-and-maintenance`, from `terminal-5`; not pushed yet
+- Branch: `master` (PRs #1 and #2 merged 2026-12-10)
 - Last verified: 2026-12-10 (after folding gbpPrompt in); suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
