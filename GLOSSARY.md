@@ -26,9 +26,21 @@ _Avoid_: profile, env script
 A startup file that configures a shell a person types into (aliases, prompt, completion, keybindings), run by every interactive shell and by no other.
 _Avoid_: rc file (for this meaning)
 
+**Cold start**:
+The first shell started on an install whose zsh plugins are not yet present, such as just after installing or after they have been removed.
+_Avoid_: first run, fresh start
+
 **Login action**:
 Something done once per login session rather than per shell, such as attaching to a tmux session.
 _Avoid_: login hook
+
+**Login report**:
+A Login action that lists, in a line each, what about the install needs attention, and says nothing when all is well.
+_Avoid_: status message, health check, motd
+
+**Zsh plugin**:
+A separately maintained piece of zsh code, such as the prompt or syntax highlighting, that every interactive zsh loads in a fixed order.
+_Avoid_: bundle, module
 
 ## Per-machine configuration
 
@@ -44,6 +56,10 @@ _Avoid_: local config, host config
 Code appended to startup on one machine, by hand or by an installer, kept outside the repo and run after everything else.
 _Avoid_: local config, override
 
+**Pin**:
+The exact version of a dependency that the repo records, so that every install uses the same one until the Pin is deliberately moved.
+_Avoid_: lock, version (for this meaning)
+
 **Migration**:
 A step, safe to repeat, that brings an existing install up to date after a change to how the configuration is laid out.
 _Avoid_: upgrade script
@@ -57,3 +73,9 @@ _Avoid_: autoload function, bin function
 **Zsh function**:
 A function loaded only by zsh, free to use zsh-only syntax.
 _Avoid_: autoload function
+
+## Look
+
+**Palette**:
+The named colours gbpEnv draws everything it colours from, each given a meaning (such as a warning, or something done well) so that the same meaning looks the same everywhere.
+_Avoid_: theme, colour scheme (for this meaning)

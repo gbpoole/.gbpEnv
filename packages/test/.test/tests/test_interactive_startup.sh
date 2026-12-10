@@ -9,7 +9,8 @@
 #
 # On Linux, interactive login shells attach to tmux unless they are already
 # inside it; TMUX is set here to skip that (test_startup_env.sh tests it).
-start() { on_tty "TMUX=gbpenv-test $(command -v $1) $2 -c true"; }
+# The Login report is off too (test_login_report.sh tests it).
+start() { on_tty "TMUX=gbpenv-test GBP_LOGIN_REPORT=false $(command -v $1) $2 -c true"; }
 
 for sh in bash zsh; do
     for opts in -i -il; do

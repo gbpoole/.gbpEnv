@@ -26,23 +26,7 @@ else
     echo "Could not find the zsh init script ${ZSH_INIT}"
 fi
 
-# https://gist.github.com/ctechols/ca1035271ad134841284
-# https://carlosbecker.com/posts/speeding-up-zsh
-# Do a full (checked) compinit at most once a day.  The glob qualifier
-# (N.mh+24) matches the dump only if it is older than 24 hours; unlike
-# 'stat', it is portable between macOS and Linux.
-# compinit only rewrites the dump when it changes, so touch it after a
-# full run; otherwise every startup after the first day would be a full run.
-autoload -Uz compinit
-_gbp_zcompdump=${GBP_HOME}/.zcompdump
-_gbp_zcompdump_stale=( ${_gbp_zcompdump}(N.mh+24) )
-if [[ ! -s $_gbp_zcompdump || -n $_gbp_zcompdump_stale ]]; then
-    compinit -d $_gbp_zcompdump
-    touch $_gbp_zcompdump
-else
-   compinit -C -d $_gbp_zcompdump
-fi
-unset _gbp_zcompdump _gbp_zcompdump_stale
+# (Completion is initialised while the plugins load; see plugins.zsh.)
 
 # Report profiling (if activated)
 if [ $ZSH_PROFILE_MODE -eq 1 ]; then

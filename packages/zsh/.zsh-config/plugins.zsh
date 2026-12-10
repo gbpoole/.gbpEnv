@@ -2,34 +2,51 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
-# Load plugins
-if [[ $OSTYPE = (darwin)* ]]; then
-    local plugins_list=${ZSHCONFIG}/plugins-list.darwin
-else
-    local plugins_list=${ZSHCONFIG}/plugins-list.linux
-fi
-local plugins_list_zsh=${ZSHCONFIG}/plugins-list.zsh
+# Initialise completion.
+# https://gist.github.com/ctechols/ca1035271ad134841284
+# https://carlosbecker.com/posts/speeding-up-zsh
+# Do a full (checked) compinit at most once a day.  The glob qualifier
+# (N.mh+24) matches the dump only if it is older than 24 hours; unlike
+# 'stat', it is portable between macOS and Linux.
+# compinit only rewrites the dump when it changes, so touch it after a
+# full run; otherwise every startup after the first day would be a full run.
+_gbp_compinit() {
+    local dump=${GBP_HOME}/.zcompdump
+    local -a stale=( ${dump}(N.mh+24) )
+    autoload -Uz compinit
+    if [[ ! -s $dump || -n $stale ]]; then
+        compinit -d $dump
+        touch $dump
+    else
+        compinit -C -d $dump
+    fi
+}
 
-# The following code is a modified version of code found here: https://getantidote.github.io
-
-# Clone antidote if necessary and generate a static plugin file
-zhome=${ZSHCONFIG}
-if [[ ! $plugins_list_zsh -nt $plugins_list ]]; then
-  [[ -e $zhome/antidote ]] \
-    || git clone --depth=1 https://github.com/mattmc3/antidote.git $zhome/antidote
-  [[ -e $plugins_list ]] || touch $plugins_list
-  (
-    source $zhome/antidote/antidote.zsh
-    antidote bundle <$plugins_list >$plugins_list_zsh
-  )
-fi
-
-# For commands like `antidote update`
-autoload -Uz $zhome/antidote/functions/antidote
-
-# source static plugins file
-source $plugins_list_zsh
-unset zhome
-
-unset plugins_list
-unset plugins_list_zsh
+# Load the Zsh plugins (ADR 0005): git submodules in plugins/, named in
+# plugins-list in load order.  Each plugin's directory goes on fpath and its
+# <name>.plugin.zsh (or other *.plugin.zsh) is sourced.  A plugin that isn't
+# there (its submodule not initialised) is skipped silently; nothing is
+# downloaded here.  Completion is initialised at the list's 'compinit' line,
+# or after the last plugin.  The debug prompt (PS4) is kept as it was, for
+# GBPENV_DEBUG's traces: Pure sets its own.
+() {
+    local name dir compinit_done=0 ps4=$PS4
+    local -a files
+    for name in ${(f)"$(< ${ZSHCONFIG}/plugins-list)"}; do
+        name=${${name%%\#*}//[[:space:]]/}
+        [[ -n $name ]] || continue
+        if [[ $name == compinit ]]; then
+            _gbp_compinit
+            compinit_done=1
+            continue
+        fi
+        dir=${ZSHCONFIG}/plugins/$name
+        files=($dir/$name.plugin.zsh(N) $dir/*.plugin.zsh(N))
+        (( $#files )) || continue
+        fpath+=($dir)
+        source $files[1]
+        PS4=$ps4
+    done
+    (( compinit_done )) || _gbp_compinit
+}
+unfunction _gbp_compinit

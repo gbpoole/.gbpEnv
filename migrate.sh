@@ -48,4 +48,31 @@ if command -v juliaup > /dev/null 2>&1 \
     notice "juliaup still edits startup files; run 'juliaup config modifypath false'."
 fi
 
+# 2026-12, ADR 0005: Zsh plugins are submodules; antidote, its generated
+# plugin file and its cache of plugins are no longer used.  (antidote put
+# its cache under $HOME, not the Install directory.)
+for f in "$dir/.gbpEnv/packages/zsh/.zsh-config/antidote" \
+         "$dir/.gbpEnv/packages/zsh/.zsh-config/plugins-list.zsh" \
+         "$HOME/Library/Caches/antidote" "${XDG_CACHE_HOME:-$HOME/.cache}/antidote"; do
+    if [ -e "$f" ]; then
+        notice "$f is left from antidote, which is no longer used; remove it."
+    fi
+done
+
+# 2026-12: gbpPrompt bundles the zsh-async it needs (it is now Pure with
+# gbpPrompt's look), so the zsh-async plugin's submodule is gone.  git
+# leaves its checkout behind.
+f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
+if [ -e "$f" ]; then
+    notice "$f is left from the zsh-async plugin, which is no longer used; remove it."
+fi
+
+# 2026-12: Pure is the prompt's plugin, and gbpPrompt (its look) is now
+# gbpEnv's own .zsh-config/gbpPrompt.zsh, so the gbpPrompt plugin's
+# submodule is gone.  git leaves its checkout behind.
+f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
+if [ -e "$f" ]; then
+    notice "$f is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
+fi
+
 exit 0

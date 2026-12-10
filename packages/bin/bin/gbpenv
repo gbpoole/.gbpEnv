@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# vim:syntax=sh
+# vim:filetype=sh
+
+# gbpenv: look after this gbpEnv install, from any directory.
+#
+#     gbpenv                     pick a task from a menu
+#     gbpenv status              check for updates now, then show the Login report
+#     gbpenv update              update this install (pull, reinstall, migrate)
+#     gbpenv fix [options]       fix what the Login report lists ('gbpenv fix -h')
+#     gbpenv test [<name>]       run the test suite, or one test (e.g. login_report)
+#     gbpenv install <pkg>...    make <pkg>.install (also uninstall, reinstall)
+#     gbpenv plugin add <url> [<name>] | remove <name> | update
+#     gbpenv <target> [VAR=...]  run any other make target ('gbpenv help' lists them)
+#     gbpenv help
+#
+# Make targets run from the Install directory, as they must.  The menu and
+# the help list the targets from the '#>' lines in the Makefiles.
+
+# This script's real location, in the repo (bin/ links to it)
+self=${BASH_SOURCE[0]}
+while [ -L "$self" ]; do
+    link=$(readlink "$self")
+    case $link in
+        /*) self=$link ;;
+        *) self=$(dirname "$self")/$link ;;
+    esac
+done
+here=$(cd "$(dirname "$self")" && pwd -P)
+repo=$(cd "$here/../../.." && pwd -P)
+if [ -z "${GBP_HOME:-}" ] || [ ! -d "$GBP_HOME/.gbpEnv" ]; then
+    GBP_HOME=$(dirname "$repo")
+fi
+export GBP_HOME
+
+. "$here/lib/gbpenv-checks.sh"
+. "$here/autoload/gbp_user_validate"
+
+# The fixes 'gbpenv fix' runs are gbpenv commands; this one, whatever PATH is
+gbpenv() { "$here/gbpenv" "$@"; }
+
+# Run "$@" as job $1 (named as in gbpenv-checks.sh), recording how long it
+# took when it works, so the Login report can say how long its fix takes.
+# A run inside 'gbpenv fix' is left to that to record.
+timed() {
+    local job=$1 start=$SECONDS
+    shift
+    "$@" || return
+    [ -n "${GBPENV_TIMED:-}" ] || gbpenv_record_duration "$job" $((SECONDS - start))
+}
+
+# Run make targets from the Install directory
+make_gbpenv() { (cd "$GBP_HOME" && make -f .gbpEnv/Makefile "$@"); }
+make_test() { (cd "$GBP_HOME" && make -f .test/Makefile "$@"); }
+
+# The documented targets: '<usage>|<description>' a line, for the main
+# Makefile, then the test one
+documented() {
+    sed -n 's/^#> //p' "$repo/Makefile" | sed 's/ | /|/'
+    sed -n 's/^#> //p' "$repo/packages/test/.test/Makefile" | sed 's/ | /|/'
+}
+
+usage() {
+    sed -n '/^# gbpenv:/,/^# Make targets/p' "$self" | sed '$d; s/^# \{0,1\}//'
+}
+
+cmd_help() {
+    usage
+    echo "Make targets:"
+    documented | awk -F'|' '{ printf "    %-34s %s\n", $1, $2 }'
+}
+
+# Check for updates now (rather than waiting for a login to), then report
+cmd_status() {
+    _gbpenv_style
+    echo "${_gbp_c_dim}Checking for gbpEnv updates...${_gbp_c_reset}"
+    timed status gbpenv_refresh
+    gbpenv_report
+    [ "$_gbpenv_n" -gt 0 ] || gbpenv_report_ok
+}
+
+fix_usage() {
+    cat << 'EOF'
+Usage: gbpenv fix [-y | -n] [--only <checks>] [--skip <checks>]
+
+Fix what the Login report lists, asking about each fix in turn (Return
+takes the default: yes, or no for a slow fix).
+  -y               fix everything, without asking
+  -n               list the fixes that would run, and run none
+  --only a,b       consider only these checks
+  --skip a,b       leave these checks out
+Checks: plugins pins update update_check update_age migrate brew plugins_upstream
+EOF
+}
+
+cmd_fix() {
+    local yes= dry= only= skip= name i n=0 done_fixes= failed=0 default start
+    local -a msgs levels fixes jobs ests slows names
+    while [ $# -gt 0 ]; do
+        case $1 in
+            -y|--yes) yes=1 ;;
+            -n|--dry-run) dry=1 ;;
+            --only) only=${2:-}; shift ;;
+            --skip) skip=${2:-}; shift ;;
+            -h|--help) fix_usage; return 0 ;;
+            *) fix_usage >&2; return 2 ;;
+        esac
+        shift
+    done
+
+    _gbpenv_init
+    for name in $gbpenv_checks; do
+        if [ -n "$only" ]; then
+            case ",$only," in *",$name,"*) ;; *) continue ;; esac
+        fi
+        case ",$skip," in *",$name,"*) continue ;; esac
+        gbpenv_check "$name"
+        [ -n "$_gbpenv_msg" ] || continue
+        names[n]=$name msgs[n]=$_gbpenv_msg levels[n]=$_gbpenv_level fixes[n]=$_gbpenv_fix
+        jobs[n]=${_gbpenv_job%% *} ests[n]=$_gbpenv_est slows[n]=$_gbpenv_slow
+        n=$((n + 1))
+    done
+    _gbpenv_style
+    if [ $n -eq 0 ]; then
+        gbpenv_report_ok
+        return 0
+    fi
+
+    # Each thing, then its fix and its check's name (for --only and --skip)
+    _gbpenv_count $n thing
+    _gbpenv_title "$_gbpenv_w to fix"
+    for ((i = 0; i < n; i++)); do
+        _gbpenv_item "${msgs[i]}" "${levels[i]}" "${ests[i]}" "$((i + 1)). "
+        echo "$_gbpenv_line"
+        if [ -n "${fixes[i]}" ]; then
+            echo "       ${fixes[i]}  ${_gbp_c_dim}[${names[i]}]${_gbp_c_reset}"
+        else
+            echo "       ${_gbp_c_dim}deal with this by hand  [${names[i]}]${_gbp_c_reset}"
+        fi
+    done
+    if [ -n "$dry" ]; then
+        return 0
+    fi
+    if [ -z "$yes" ] && [ ! -t 0 ]; then
+        echo "gbpenv fix: not on a terminal; use -y to fix everything, or -n to list the fixes" >&2
+        return 2
+    fi
+
+    echo
+    for ((i = 0; i < n; i++)); do
+        [ -n "${fixes[i]}" ] || continue
+        case "$done_fixes" in
+            *"|${fixes[i]}|"*) continue ;;
+        esac
+        if [ -z "$yes" ]; then
+            if [ -n "${slows[i]}" ]; then default=n; else default=y; fi
+            gbp_user_validate -d $default "Fix: ${msgs[i]} (${ests[i]})" || continue
+        fi
+        echo "${_gbp_c_accent}==>${_gbp_c_reset} ${fixes[i]}"
+        start=$SECONDS
+        if (cd "$GBP_HOME" && export GBPENV_TIMED=1 && eval "${fixes[i]}"); then
+            [ -n "${jobs[i]}" ] && gbpenv_record_duration "${jobs[i]}" $((SECONDS - start))
+        else
+            echo "${_gbp_c_error}gbpenv fix: that failed${_gbp_c_reset}" >&2
+            failed=1
+        fi
+        done_fixes="$done_fixes|${fixes[i]}|"
+    done
+
+    echo
+    gbpenv_report
+    [ "$_gbpenv_n" -gt 0 ] || gbpenv_report_ok
+    return $failed
+}
+
+cmd_test() {
+    if [ $# -eq 0 ]; then
+        make_test tests
+    else
+        local name
+        for name in "$@"; do
+            name=${name#test_}
+            name=${name%.sh}
+            make_test "test_$name.sh"
+        done
+    fi
+}
+
+cmd_plugin() {
+    case ${1:-} in
+        add) [ $# -ge 2 ] || { echo "Usage: gbpenv plugin add <url> [<name>]" >&2; return 2; }
+             make_gbpenv zsh-plugin-add URL="$2" ${3:+NAME="$3"} ;;
+        remove) [ $# -ge 2 ] || { echo "Usage: gbpenv plugin remove <name>" >&2; return 2; }
+                make_gbpenv zsh-plugin-remove NAME="$2" ;;
+        update) timed plugins_update make_gbpenv zsh-plugins-update ;;
+        *) echo "Usage: gbpenv plugin add <url> [<name>] | remove <name> | update" >&2; return 2 ;;
+    esac
+}
+
+# Pick one of lines $2... with fzf, or from a numbered list; prompt $1
+pick() {
+    local prompt=$1 choice
+    shift
+    if command -v fzf > /dev/null 2>&1; then
+        printf '%s\n' "$@" | fzf --prompt="$prompt> " --height=40% --reverse --no-multi
+    else
+        PS3="$prompt (number): "
+        select choice in "$@"; do
+            if [ -n "$choice" ]; then
+                echo "$choice"
+                break
+            fi
+        done < /dev/tty
+    fi
+}
+
+# The menu: the gbpenv tasks, then the make targets; ask for any argument
+# a target's usage names
+cmd_menu() {
+    local -a entries
+    local line choice target arg value words
+    entries=("status|Check for updates now, then show the Login report"
+             "fix|Fix what the Login report lists")
+    while IFS= read -r line; do
+        entries+=("$line")
+    done < <(documented)
+    choice=$(pick gbpenv "${entries[@]}") || return 1
+    [ -n "$choice" ] || return 1
+    words=${choice%%|*}
+    target=${words%% *}
+    case $target in
+        status) cmd_status; return ;;
+        fix) cmd_fix; return ;;
+        "<pkg>."*)
+            value=$(pick package $(ls "$repo/packages")) || return 1
+            target=$value.${target#<pkg>.} ;;
+        "<test>.sh")
+            value=$(pick test $(ls "$repo/packages/test/.test/tests")) || return 1
+            make_test "$value"
+            return ;;
+    esac
+    set -- "$target"
+    for arg in ${words#"$target"}; do
+        case $arg in
+            *=*)
+                read -r -p "${arg%%=*} (${arg#*=}): " value < /dev/tty
+                set -- "$@" "${arg%%=*}=$value" ;;
+        esac
+    done
+    if sed -n 's/^#> \([^ |]*\).*/\1/p' "$repo/packages/test/.test/Makefile" | grep -qx "$target"; then
+        make_test "$@"
+    else
+        make_gbpenv "$@"
+    fi
+}
+
+case ${1:-} in
+    '') cmd_menu ;;
+    help|-h|--help) cmd_help ;;
+    status) cmd_status ;;
+    fix) shift; cmd_fix "$@" ;;
+    test) shift; cmd_test "$@" ;;
+    plugin) shift; cmd_plugin "$@" ;;
+    install|uninstall|reinstall)
+        action=$1
+        shift
+        [ $# -gt 0 ] || { echo "Usage: gbpenv $action <pkg>..." >&2; exit 2; }
+        for pkg in "$@"; do
+            make_gbpenv "$pkg.$action" || exit
+        done ;;
+    tests|env-baseline|tests-linux|test_*.sh) make_test "$@" ;;
+    update) timed update make_gbpenv "$@" ;;
+    migrate) timed migrate make_gbpenv "$@" ;;
+    zsh-plugins-update) timed plugins_update make_gbpenv "$@" ;;
+    submodules-init) timed submodules make_gbpenv "$@" ;;
+    *) make_gbpenv "$@" ;;
+esac

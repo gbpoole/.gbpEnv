@@ -33,44 +33,33 @@ esac
 # Aliases and other setup shared with zsh
 . "${GBP_HOME}/.shrc"
 
-# Set the prompt, unless the terminal is 'dumb'
-if [ -n "$TERM" ] && [ "$TERM" != "dumb" ]; then
-    # Set control sequences for prompt
-    # pmt_black=$(tput setaf   0)
-    pmt_red=$(tput setaf     1)
-    pmt_green=$(tput setaf   2)
-    pmt_blue=$(tput setaf    4)
-    pmt_magenta=$(tput setaf 5)
-    pmt_cyan=$(tput setaf    6)
-    pmt_reset=$(tput sgr0)
-    pmt_hst=$(hostname -s)
-    pmt_usr=$(whoami)
-
-    # Set terminal prompt color
-    if [ "$GBPDOCKER_ENV" = "ON" ]; then
-        export pmt_colour=$pmt_cyan
-        export usr_colour=$pmt_blue
-    else
-        export pmt_colour=$pmt_red
-        export usr_colour=$pmt_magenta
-    fi
-
-    # Define the CLI prompt
-    # Name the user only on accounts gbpEnv doesn't own (shared accounts)
-    if [ "$GBP_HOME" = "$HOME" ]; then
-        alias setprompt='export PS1="${pmt_colour}[${pmt_hst}: \W] > ${pmt_reset}"'
-    else
-        alias setprompt='export PS1="${pmt_colour}[${usr_colour}${pmt_usr}${pmt_colour}@${pmt_hst}: \W] > ${pmt_reset}"'
+# The prompt, in the Palette's colours (docs/palette.md): host, directory,
+# then a symbol, red after a failed command; the user too on accounts
+# gbpEnv doesn't own (shared accounts).  The host is in the 'info' colour
+# inside gbpEnv's Docker environment.  Plain where the terminal is 'dumb'.
+if [ -n "$TERM" ] && [ "$TERM" != "dumb" ] && [ -f "${GBP_HOME}/bin/lib/palette.sh" ]; then
+    . "${GBP_HOME}/bin/lib/palette.sh"
+    gbp_palette_colours always
+    gbp_palette_glyphs
+    if [ "$_gbp_g_ok" = ok ]; then _gbp_ps1_symbol='>'; else _gbp_ps1_symbol='❯'; fi
+    if [ "$GBPDOCKER_ENV" = "ON" ]; then _gbp_ps1_host=$_gbp_c_info; else _gbp_ps1_host=$_gbp_c_prompt_host; fi
+    # The symbol's colour, set from the last command's status before each prompt
+    _gbp_ps1_status() {
+        if [ $? -eq 0 ]; then _gbp_ps1_colour=$_gbp_c_ok; else _gbp_ps1_colour=$_gbp_c_error; fi
+    }
+    case ";${PROMPT_COMMAND:-};" in
+        *";_gbp_ps1_status;"*) ;;
+        *) PROMPT_COMMAND="_gbp_ps1_status${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+    esac
+    PS1="\[$_gbp_ps1_host\]\h\[$_gbp_c_reset\] \[$_gbp_c_prompt_path\]\W\[$_gbp_c_reset\] "
+    PS1+='\[$_gbp_ps1_colour\]'"$_gbp_ps1_symbol"'\[$_gbp_c_reset\] '
+    if [ "$GBP_HOME" != "$HOME" ]; then
+        PS1="\[$_gbp_c_prompt_user\]\u\[$_gbp_c_reset\]@$PS1"
     fi
 fi
-# (in a separate command: bash reads a whole 'if' before running it, so an
-# alias defined inside one isn't expanded there)
-if alias setprompt > /dev/null 2>&1; then
-    setprompt
-fi
 
-# Colour the timestamps in history
-export HISTTIMEFORMAT="$pmt_green%d/%m/%y $pmt_blue%T$pmt_reset "
+# Timestamps in history, coloured from the Palette where the prompt is
+export HISTTIMEFORMAT="${_gbp_c_dim:-}%d/%m/%y ${_gbp_c_accent:-}%T${_gbp_c_reset:-} "
 
 # Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
 if [ -f ${GBP_HOME}/.fzf.bash ]; then

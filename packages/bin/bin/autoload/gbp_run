@@ -102,8 +102,7 @@ gbp_run () {
         cat $filename_script
         echo "=================================="
         if [[ "$run_script" != "false" ]]; then
-            gbp_user_validate "Submit script"
-            if [[ $? -ne 0 ]] ; then
+            if gbp_user_validate "Submit script"; then
                 gbp_run.submit $filename_script
                 return 0
             fi

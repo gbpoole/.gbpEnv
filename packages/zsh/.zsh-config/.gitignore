@@ -1,3 +1,5 @@
+# Left by older installs (zpm, then antidote; see ADR 0005), so they
+# don't show up as untracked until removed
 zpm
 antidote
 plugins-list.zsh

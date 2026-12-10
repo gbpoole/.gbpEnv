@@ -50,6 +50,17 @@ zstyle ':completion:*:default' list-prompt '%S%M matches%s'
 zstyle ':completion:*' format ' %F{yellow}-- %d --%f'
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*' verbose yes
+
+# With fzf-tab, completions are picked in fzf rather than zsh's menu, as
+# its README recommends: no menu (so fzf-tab sees the common prefix),
+# group headers without escape sequences (fzf-tab drops them), unsorted
+# git checkout targets, and < / > to switch group
+if (( $+functions[enable-fzf-tab] )); then
+    zstyle ':completion:*:*:*:*:*' menu no
+    zstyle ':completion:*:descriptions' format '[%d]'
+    zstyle ':completion:*:git-checkout:*' sort false
+    zstyle ':fzf-tab:*' switch-group '<' '>'
+fi
 # https://goo.gl/wFKHYw
 #zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' '+r:|?=**'
 # https://goo.gl/zuzuP2

@@ -16,3 +16,26 @@ on_tty() {
     printf '%s' "$out" | sed 's/^\^D//' | tr -d '\r\004\b'
     return $status
 }
+
+# Like on_tty for command $2, with the keys in $1 typed into the terminal
+# one at a time, as a person would after each prompt ('\r' for Return)
+on_tty_keys() {
+    local out status
+    type_keys() {
+        local keys i
+        keys=$(printf '%b' "$1")
+        for ((i = 0; i < ${#keys}; i++)); do
+            sleep 0.4
+            printf '%s' "${keys:i:1}"
+        done
+        sleep 0.4
+    }
+    if script --version > /dev/null 2>&1; then
+        out=$(type_keys "$1" | script -qec "$2" /dev/null)
+    else
+        out=$(type_keys "$1" | script -q /dev/null sh -c "$2")
+    fi
+    status=$?
+    printf '%s' "$out" | sed 's/^\^D//' | tr -d '\r\004\b'
+    return $status
+}

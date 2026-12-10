@@ -254,6 +254,15 @@ add2path -q -f ${GBP_HOME}/.juliaup/bin
 # integration is loaded by .bashrc and .zshrc).  Appended, as fzf's own
 # setup does.
 add2path -q -b ${GBP_HOME}/.fzf/bin
+# ... in the Palette's colours (docs/palette.md), ahead of any options the
+# environment already gives it
+if [ -f "${GBP_HOME}/bin/lib/palette.sh" ]; then
+    . "${GBP_HOME}/bin/lib/palette.sh"
+    case " ${FZF_DEFAULT_OPTS:-} " in
+        *" $gbp_palette_fzf "*) ;;
+        *) export FZF_DEFAULT_OPTS="$gbp_palette_fzf${FZF_DEFAULT_OPTS:+ $FZF_DEFAULT_OPTS}" ;;
+    esac
+fi
 
 # Eliminate duplicates in paths
 if [ -n "$ZSH_VERSION" ]; then
