@@ -19,7 +19,7 @@
 # network, whether gbpEnv or a Pin is behind its upstream, comes from the
 # status file that gbpenv_refresh writes in the background, at most once a
 # day, when the GBP_UPDATE_CHECK Option is on.
-gbpenv_checks="plugins pins update update_check update_age migrate brew plugins_upstream"
+gbpenv_checks="deps_manual deps plugins pins update update_check update_age migrate brew plugins_upstream"
 
 # This file, for running gbpenv_refresh in the background
 if [ -n "$ZSH_VERSION" ]; then
@@ -28,6 +28,7 @@ else
     _gbpenv_lib=${BASH_SOURCE[0]}
 fi
 . "${_gbpenv_lib%/*}/palette.sh"
+. "${_gbpenv_lib%/*}/deps.sh"
 
 # Set the paths and the time, and read the status file
 _gbpenv_init() {
@@ -183,6 +184,57 @@ gbpenv_save_pins() {
     [ -n "$_gbpenv_head_sha" ] || return 0
     { echo "head $_gbpenv_head_sha"; printf '%s\n' "$_gbpenv_pins"; } > "$_gbpenv_cache/pins.tmp" \
         && mv "$_gbpenv_cache/pins.tmp" "$_gbpenv_cache/pins"
+}
+
+# Set _gbpenv_deps_missing to the wanted Dependencies (deps.sh) that are
+# missing or, as of the versions 'gbpenv deps' last recorded, too old, each
+# as '<name>' or '<name> <version> (needs <minimum>)', comma-separated: those
+# with a make target that installs them when $1 is 'target', else the rest.
+# Set _gbpenv_deps_names to their names, space-separated.
+_gbpenv_deps_scan() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
+    local name tier os probe min target key value version
+    _gbpenv_deps_missing= _gbpenv_deps_names=
+    while read -r name tier os probe min target; do
+        [ -n "$name" ] || continue
+        case $target in -) [ "$1" = target ] && continue ;; *) [ "$1" = target ] || continue ;; esac
+        gbp_deps_wanted "$name" "$tier" "$os" || continue
+        if ! gbp_deps_present "$probe"; then
+            _gbpenv_deps_missing="$_gbpenv_deps_missing, $name"
+        elif [ "$min" != - ] && [ -f "$_gbpenv_cache/deps" ]; then
+            version=
+            while read -r key value; do
+                [ "$key" = "$name" ] && version=$value
+            done < "$_gbpenv_cache/deps"
+            [ -n "$version" ] && gbp_deps_version_lt "$version" "$min" || continue
+            _gbpenv_deps_missing="$_gbpenv_deps_missing, $name $version (needs $min)"
+        else
+            continue
+        fi
+        _gbpenv_deps_names="$_gbpenv_deps_names $name"
+    done <<EOF
+$gbp_deps
+EOF
+    _gbpenv_deps_missing=${_gbpenv_deps_missing#, }
+    _gbpenv_deps_names=${_gbpenv_deps_names# }
+}
+
+# Dependencies missing or too old that gbpEnv can install
+_gbpenv_check_deps() {
+    _gbpenv_deps_scan target
+    [ -n "$_gbpenv_deps_missing" ] || return 0
+    _gbpenv_msg="Dependencies to install: $_gbpenv_deps_missing"
+    _gbpenv_level=warning
+    _gbpenv_fix="gbpenv deps install $_gbpenv_deps_names"
+    _gbpenv_job="deps 300"
+}
+
+# Dependencies missing or too old that come from the system's package manager
+_gbpenv_check_deps_manual() {
+    _gbpenv_deps_scan
+    [ -n "$_gbpenv_deps_missing" ] || return 0
+    _gbpenv_msg="Dependencies to install with the package manager: $_gbpenv_deps_missing"
+    _gbpenv_level=warning
 }
 
 # Zsh plugins whose submodules aren't initialised

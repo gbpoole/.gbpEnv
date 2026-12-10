@@ -40,11 +40,15 @@ healthy() {
     rm -f $home/.cache/gbpenv/migrate-notices $home/.cache/gbpenv/status
 }
 
+# The Dependencies (deps.sh) the checks see: by default only one that is
+# always there
+deps='sh required any cmd:sh - -'
+
 # Run commands $2 in shell $1 with the library loaded and only the
 # Options in $3 set beyond these
 run() {
-    env -i HOME=$home PATH=$testpath GBP_HOME=$home GBP_OS=linux GBP_UPDATE_CHECK=false $3 \
-        $(command -v $1) -c ". $lib; $2"
+    env -i HOME=$home PATH=$testpath GBP_HOME=$home GBP_OS=linux GBP_UPDATE_CHECK=false \
+        GBPENV_DEPS="$deps" $3 $(command -v $1) -c ". $lib; $2"
 }
 report() { run $1 gbpenv_report "$2"; }
 # Just the problems: the item lines, without their markers and times
@@ -74,6 +78,38 @@ for sh in bash zsh; do
     assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
     echo notice > $home/.cache/gbpenv/migrate-notices
     assert "problems $sh GBP_UPDATE_DAYS=30" "1 Migration notice to act on"
+
+    # Dependencies: the wanted ones missing, by whether gbpEnv installs
+    # them, and those too old as of the versions 'gbpenv deps' recorded;
+    # optional ones only when GBP_DEPS_WANTED names them, and each only on
+    # its os
+    healthy
+    rm -f $home/.cache/gbpenv/deps
+    deps='sh required any cmd:sh - -
+nosuch required any cmd:nosuchtool - -
+fakecore core any cmd:fakecoretool - 3rd_Party/fakecore
+oldtool core any cmd:sh 2.0 3rd_Party/oldtool
+tpmlike core any dir:$HOME/tpm - 3rd_Party/tpm
+fakeopt optional any cmd:fakeopttool - 3rd_Party/fakeopt
+maconly core mac cmd:nosuchtool - -'
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore, tpmlike"
+    assert "markers $sh" "!!"
+    assert "run $sh 'gbpenv_check deps; echo \$_gbpenv_fix'" "gbpenv deps install fakecore tpmlike"
+    echo "oldtool 1.5" > $home/.cache/gbpenv/deps
+    mkdir $home/tpm
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore, oldtool 1.5 (needs 2.0)"
+    assert "problems $sh 'GBP_DEPS_WANTED=fakeopt GBP_OS=Mac'" "Dependencies to install with the package manager: nosuch, maconly
+Dependencies to install: fakecore, oldtool 1.5 (needs 2.0), fakeopt"
+    echo "oldtool 2.1" > $home/.cache/gbpenv/deps
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore"
+    rm -rf $home/tpm $home/.cache/gbpenv/deps
+    deps='sh required any cmd:sh - -'
+    # (back to the two problems the tests below expect)
+    echo $(( $(date +%s) - 20 * 86400 )) > $home/.cache/gbpenv/last-update
+    echo notice > $home/.cache/gbpenv/migrate-notices
 
     # As wide as the terminal, up to 72 columns
     assert "report $sh COLUMNS=50 | awk '{ print length }' | sort -u" "50"
@@ -195,7 +231,7 @@ cp -R .gbpEnv/packages/bash .gbpEnv/packages/zsh .gbpEnv/packages/bin $shared/.g
 stow -d $shared/.gbpEnv/packages -t $shared bash zsh bin
 login() {
     cd $shared && on_tty "env -i HOME=$shared USER='$USER' TERM=xterm-256color TMUX=gbpenv-test \
-PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false ZDOTDIR=$shared $2 \
+PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false GBPENV_DEPS='$deps' ZDOTDIR=$shared $2 \
 $(command -v $1) $3 -c true" | grep -v "^$"
 }
 # ... its text, without colour and with the UTF-8 glyphs as ASCII

@@ -9,13 +9,30 @@ Use this file as the canonical handoff between sessions.
 - [x] Its PR (#2), merged into `master`.
 - [x] Phase 2: gbpPrompt rebuilt on current Pure.
 - [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
+- [x] Dependencies (ADR 0006, `docs/dependencies.md`), on branch `dependencies`.
 
 ## Status
-- Branch: `master` (PRs #1 and #2 merged 2026-12-10)
-- Last verified: 2026-12-10 (after folding gbpPrompt in); suite green on macOS, Ubuntu 24.04, Rocky 9
+- Branch: `dependencies`, from `master` (PRs #1 and #2 merged 2026-12-10)
+- Last verified: 2026-12-10 (Dependencies); suite green on macOS, Ubuntu 24.04, Rocky 9; tests-linux-deps green
 - Owner: gbpoole
 
 ## Recently Completed
+- Dependencies (asked for: required/optional inventory, 3rd_Party targets, status checks):
+  - `bin/lib/deps.sh` lists every one in four tiers (Required, Core, Optional, Research)
+    with a probe, minimum version and make target; `docs/dependencies.md` describes them;
+    `test_dependencies.sh` keeps the two and the targets in step.
+  - `gbpenv deps` lists them and records versions; `gbpenv deps install [--force] [names]`
+    installs the wanted ones missing or too old (skips any already there, e.g. Homebrew's).
+    `make init` runs it (`deps-install`) unless `GBP_DEPS_INSTALL=false`;
+    `GBP_DEPS_WANTED` adds Optional/Research ones per machine.
+  - Login report: `deps` (installable, fix `gbpenv deps install ...`) and `deps_manual`.
+  - 3rd_Party Makefile rewritten: pinned release builds (nvim, rg, fd, bat, uv; musl on
+    Linux), fzf/tpm/pyenv at tags, tmux from source with its own libevent and ncurses;
+    LSP, ag, libgit2, libsixel, openssl targets gone; poetry fixed, uv added; generated help.
+  - Fixes: `cat` fell back to nothing when bat's theme cache was stale (gbp_cat/gbp_pager
+    now fall back to cat); `ls` colour via `gls` on Apple Silicon; git's `core.editor`
+    dropped (uses `$EDITOR`, now nvim first); tmux copies with pbcopy on macOS; tmux no
+    longer clones tpm itself; Node.js on PATH from `3rd_Party/node` (Migration notice).
 - gbpPrompt folded into gbpEnv (ADR 0005 Update): Pure 1.28.5 is the plugin submodule,
   `.zsh-config/gbpPrompt.zsh` applies the look (from `scripts/prompt.zsh`), `plugins.zsh`
   keeps `PS4` across plugins; Migration notice for the old `plugins/gbpPrompt` checkout.

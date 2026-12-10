@@ -8,6 +8,9 @@
 #     gbpenv status              check for updates now, then show the Login report
 #     gbpenv update              update this install (pull, reinstall, migrate)
 #     gbpenv fix [options]       fix what the Login report lists ('gbpenv fix -h')
+#     gbpenv deps                list the Dependencies: what's installed, what's missing
+#     gbpenv deps install [--force] [<name>...]
+#                                install them (the missing wanted ones, or those named)
 #     gbpenv test [<name>]       run the test suite, or one test (e.g. login_report)
 #     gbpenv install <pkg>...    make <pkg>.install (also uninstall, reinstall)
 #     gbpenv plugin add <url> [<name>] | remove <name> | update
@@ -75,6 +78,7 @@ cmd_status() {
     _gbpenv_style
     echo "${_gbp_c_dim}Checking for gbpEnv updates...${_gbp_c_reset}"
     timed status gbpenv_refresh
+    (deps_setup && deps_scan > /dev/null)
     gbpenv_report
     [ "$_gbpenv_n" -gt 0 ] || gbpenv_report_ok
 }
@@ -89,7 +93,7 @@ takes the default: yes, or no for a slow fix).
   -n               list the fixes that would run, and run none
   --only a,b       consider only these checks
   --skip a,b       leave these checks out
-Checks: plugins pins update update_check update_age migrate brew plugins_upstream
+Checks: deps_manual deps plugins pins update update_check update_age migrate brew plugins_upstream
 EOF
 }
 
@@ -173,6 +177,178 @@ cmd_fix() {
     return $failed
 }
 
+# The Dependencies (bin/lib/deps.sh, docs/dependencies.md).  Run from a
+# Makefile, startup may not have run, so take the Options and the search
+# paths from where .profile would.
+deps_setup() {
+    [ -n "${GBP_OS:-}" ] || case $(uname) in Darwin) GBP_OS=Mac ;; Linux) GBP_OS=linux ;; esac
+    export GBP_OS PYENV_ROOT=${PYENV_ROOT:-$GBP_HOME/.pyenv}
+    if [ -z "${GBP_ENV_LOADED:-}" ]; then
+        [ -f "$GBP_HOME/.gbpenv-config.local" ] && . "$GBP_HOME/.gbpenv-config.local"
+        [ -f "$GBP_HOME/.gbpenv-config" ] && . "$GBP_HOME/.gbpenv-config"
+    fi
+    local dir
+    for dir in "$GBP_HOME/.fzf/bin" "$GBP_HOME/.cargo/bin" "$GBP_HOME/3rd_Party/node/bin" \
+            "$PYENV_ROOT/bin" "$GBP_HOME/3rd_Party/bin"; do
+        case ":$PATH:" in *":$dir:"*) ;; *) PATH=$dir:$PATH ;; esac
+    done
+    _gbpenv_init
+}
+
+# Set dep_version to the version of command $1 (its --version, or tmux's -V)
+dep_version() {
+    local out
+    case $1 in
+        tmux) out=$("$1" -V 2> /dev/null) ;;
+        *) out=$("$1" --version 2> /dev/null < /dev/null) ;;
+    esac
+    dep_version=
+    [[ $out =~ [0-9]+(\.[0-9]+)+[a-z]? ]] && dep_version=${BASH_REMATCH[0]}
+}
+
+# Set dep_state to the state of dependency $1 (probe $2, minimum $3): ok,
+# missing, old (dep_version below $3) or broken (there, but doesn't work)
+dep_check() {
+    dep_version= dep_state=ok
+    if ! gbp_deps_present "$2"; then
+        dep_state=missing
+        return
+    fi
+    if [ "$3" != - ]; then
+        dep_version "${2#cmd:}"
+        [ -n "$dep_version" ] && gbp_deps_version_lt "$dep_version" "$3" && dep_state=old
+    fi
+    # bat's theme cache must be rebuilt for each new version of bat
+    if [ "$1" = bat ] && ! bat --list-themes > /dev/null 2>&1; then
+        dep_state=broken
+    fi
+}
+
+# Check every Dependency, keeping their versions for the Login report;
+# with $1 'list', list them by tier.  Fails when a wanted one is missing,
+# too old or broken.
+deps_scan() {
+    local name tier os probe min target tiers=required heading line note mark versions= failed=0
+    _gbpenv_style
+    [ "${1:-}" = list ] && _gbpenv_title dependencies
+    for tiers in required core optional research; do
+        heading=
+        while read -r name tier os probe min target; do
+            [ "$tier" = "$tiers" ] || continue
+            case $os in mac) [ "$GBP_OS" = Mac ] || continue ;; linux) [ "$GBP_OS" = linux ] || continue ;; esac
+            dep_check "$name" "$probe" "$min"
+            [ -n "$dep_version" ] && versions="$versions$name $dep_version
+"
+            if [ "$target" = - ]; then
+                note="install it with the package manager"
+            else
+                note="gbpenv deps install $name"
+            fi
+            if gbp_deps_wanted "$name" "$tier" "$os"; then
+                case $dep_state in
+                    ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note=${min#-} note=${note:+($note or later)} ;;
+                    missing) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset; failed=1 ;;
+                    old) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="needs $min: $note"; failed=1 ;;
+                    broken) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="its theme cache is stale: $note"; failed=1 ;;
+                esac
+            else
+                case $dep_state in
+                    ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note= ;;
+                    missing) mark=$_gbp_c_dim-$_gbp_c_reset note="$_gbp_c_dim$note$_gbp_c_reset" ;;
+                    old) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="needs $min: $note" ;;
+                    broken) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="its theme cache is stale: $note" ;;
+                esac
+            fi
+            [ "${1:-}" = list ] || continue
+            if [ -z "$heading" ]; then
+                case $tiers in
+                    required) heading="Required: gbpEnv doesn't work without these" ;;
+                    core) heading="Core: installed by gbpEnv" ;;
+                    optional) heading="Optional: GBP_DEPS_WANTED adds them to the checks" ;;
+                    research) heading="Research: GBP_DEPS_WANTED adds them to the checks" ;;
+                esac
+                echo "$_gbp_c_accent$heading$_gbp_c_reset"
+            fi
+            printf -v line '  %s %-14s %-9s %s' "$mark" "$name" "${dep_version:-${dep_state/ok/}}" "$note"
+            echo "${line%"${line##*[! ]}"}"
+        done <<< "$gbp_deps"
+    done
+    mkdir -p "$_gbpenv_cache" && printf '%s' "$versions" > "$_gbpenv_cache/deps"
+    return $failed
+}
+
+# Install Dependencies: those named, or else the wanted ones that are
+# missing, too old or broken.  Ones already working are skipped unless
+# --force.  With --init (as 'make init' runs it), only when the
+# GBP_DEPS_INSTALL Option is on.
+deps_install() {
+    local force= init= name tier os probe min target failed=0 todo= wanted
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --force) force=1 ;;
+            --init) init=1 ;;
+            -*) echo "Usage: gbpenv deps install [--force] [<name>...]" >&2; return 2 ;;
+            *) wanted="${wanted:-} $1" ;;
+        esac
+        shift
+    done
+    if [ -n "$init" ] && [ "${GBP_DEPS_INSTALL:-true}" != true ]; then
+        return 0
+    fi
+    for name in ${wanted:-}; do
+        grep -q "^$name " <<< "$gbp_deps" || { echo "gbpenv deps: no Dependency called $name" >&2; return 2; }
+    done
+    _gbpenv_style
+    # (in the list's order, so that e.g. tmux comes before tpm)
+    while read -r name tier os probe min target; do
+        [ -n "$name" ] || continue
+        if [ -n "${wanted:-}" ]; then
+            case " $wanted " in *" $name "*) ;; *) continue ;; esac
+        else
+            gbp_deps_wanted "$name" "$tier" "$os" || continue
+        fi
+        dep_check "$name" "$probe" "$min"
+        if [ "$dep_state" = ok ] && [ -z "$force" ]; then
+            [ -n "${wanted:-}" ] && echo "$name: installed already (--force installs it again)"
+            continue
+        fi
+        if [ "$dep_state" = broken ] && [ -z "$force" ]; then
+            echo "$_gbp_c_accent==>$_gbp_c_reset bat cache --build"
+            bat cache --build || failed=1
+            continue
+        fi
+        case $target in
+            -)
+                echo "$name: install it with the package manager (see docs/dependencies.md)" >&2
+                failed=1
+                continue ;;
+            3rd_Party/*)
+                if [ ! -f "$GBP_HOME/3rd_Party/Makefile" ]; then
+                    echo "gbpenv deps: no $GBP_HOME/3rd_Party/Makefile; run 'gbpenv install 3rd_Party' first" >&2
+                    return 1
+                fi
+                echo "$_gbp_c_accent==>$_gbp_c_reset $name: make -C $GBP_HOME/3rd_Party ${target#*/}"
+                make -C "$GBP_HOME/3rd_Party" "${target#*/}" GBP_HOME="$GBP_HOME" PYENV_ROOT="$PYENV_ROOT" || failed=1 ;;
+            gbpEnv/*)
+                echo "$_gbp_c_accent==>$_gbp_c_reset $name: make ${target#*/}"
+                make_gbpenv "${target#*/}" || failed=1 ;;
+        esac
+        hash -r
+    done <<< "$gbp_deps"
+    deps_scan > /dev/null
+    [ $failed -eq 0 ] || echo "${_gbp_c_error}gbpenv deps: some installs failed${_gbp_c_reset}" >&2
+    return $failed
+}
+
+cmd_deps() {
+    deps_setup
+    case ${1:-} in
+        ''|list) deps_scan list ;;
+        install) shift; deps_install "$@" ;;
+        *) echo "Usage: gbpenv deps | gbpenv deps install [--force] [<name>...]" >&2; return 2 ;;
+    esac
+}
+
 cmd_test() {
     if [ $# -eq 0 ]; then
         make_test tests
@@ -220,7 +396,8 @@ cmd_menu() {
     local -a entries
     local line choice target arg value words
     entries=("status|Check for updates now, then show the Login report"
-             "fix|Fix what the Login report lists")
+             "fix|Fix what the Login report lists"
+             "deps|List the Dependencies: what's installed, what's missing")
     while IFS= read -r line; do
         entries+=("$line")
     done < <(documented)
@@ -231,6 +408,7 @@ cmd_menu() {
     case $target in
         status) cmd_status; return ;;
         fix) cmd_fix; return ;;
+        deps) cmd_deps; return ;;
         "<pkg>."*)
             value=$(pick package $(ls "$repo/packages")) || return 1
             target=$value.${target#<pkg>.} ;;
@@ -259,6 +437,8 @@ case ${1:-} in
     help|-h|--help) cmd_help ;;
     status) cmd_status ;;
     fix) shift; cmd_fix "$@" ;;
+    deps) shift
+          if [ "${1:-}" = install ]; then timed deps cmd_deps "$@"; else cmd_deps "$@"; fi ;;
     test) shift; cmd_test "$@" ;;
     plugin) shift; cmd_plugin "$@" ;;
     install|uninstall|reinstall)
@@ -268,7 +448,7 @@ case ${1:-} in
         for pkg in "$@"; do
             make_gbpenv "$pkg.$action" || exit
         done ;;
-    tests|env-baseline|tests-linux|test_*.sh) make_test "$@" ;;
+    tests|env-baseline|tests-linux|tests-linux-deps|test_*.sh) make_test "$@" ;;
     update) timed update make_gbpenv "$@" ;;
     migrate) timed migrate make_gbpenv "$@" ;;
     zsh-plugins-update) timed plugins_update make_gbpenv "$@" ;;

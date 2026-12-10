@@ -75,4 +75,13 @@ if [ -e "$f" ]; then
     notice "$f is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
 fi
 
+# 2026-12: Node.js goes on PATH from 3rd_Party/node, a link that 'gbpenv
+# deps install node' makes, rather than from its versioned directory.
+for f in "$dir"/3rd_Party/node-v*; do
+    if [ -d "$f" ] && [ ! -e "$dir/3rd_Party/node" ]; then
+        notice "$f is no longer on PATH; run 'gbpenv deps install --force node' to link it as 3rd_Party/node."
+        break
+    fi
+done
+
 exit 0

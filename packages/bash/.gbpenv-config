@@ -50,5 +50,16 @@
 # new commits.  Other machines get new Pins from 'make update'.
 : ${GBP_UPDATES_PINS:=false}
 
+# Optional and research Dependencies this machine wants (names from
+# docs/dependencies.md, space-separated, e.g. 'conda sshfs gsl'): 'gbpenv
+# deps install' installs them and the Login report checks them, as it does
+# the Core ones
+: ${GBP_DEPS_WANTED:=}
+
+# 'make init' installs the missing Core Dependencies (and those
+# GBP_DEPS_WANTED names).  false where they come from elsewhere.
+: ${GBP_DEPS_INSTALL:=true}
+
 export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH GBP_LOGIN_REPORT \
-    GBP_UPDATE_CHECK GBP_UPDATE_DAYS GBP_BREW_UPDATE_DAYS GBP_UPDATES_PINS
+    GBP_UPDATE_CHECK GBP_UPDATE_DAYS GBP_BREW_UPDATE_DAYS GBP_UPDATES_PINS \
+    GBP_DEPS_WANTED GBP_DEPS_INSTALL

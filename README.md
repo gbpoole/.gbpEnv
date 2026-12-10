@@ -20,10 +20,12 @@ The zsh plugins (including the prompt) are git submodules, which the install clo
 ```bash
 mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .default_config
 ```
+- Make sure the Required Dependencies are there: git, make, perl, curl, unzip, a C compiler, bash, zsh and GNU Stow (`docs/dependencies.md`; Stow can also be built with `make -f .gbpEnv/Makefile stow`).  Building tmux needs `bison`, and building Python needs `patch` and its libraries' development headers (listed there).
 - Perform the install:
 ```bash
 make -f .gbpEnv/Makefile
 ```
+This also installs the Core Dependencies a machine is missing (fzf, Neovim, ripgrep, tmux and its plugins, pyenv and the default Python environment), at pinned versions, into `$INSTALL_PATH/3rd_Party` and the places those tools expect.  Set `GBP_DEPS_INSTALL=false` in `.gbpenv-config.local` (below) where they come from elsewhere.
 - Configure this machine.  The install creates `$INSTALL_PATH/.gbpenv-config.local`, which is not part of the repo: set this machine's values there for any of the Options listed (with their defaults) in `.gbpEnv/packages/bash/.gbpenv-config`.  For example, on a cluster:
 ```bash
 GBP_QUEUE_TYPE=SLURM
@@ -67,16 +69,8 @@ ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH && ZDOTDIR=\$PWD exec zsh 
 
 Additional notes
 ----------------
-- To configure Python, this system is set-up to work best when you do the following:
-	- Install `pyenv` and create the default Python environment as follows:
-```bash
-cd INSTALL_PATH/3rd_Party ; make pyenv
-```
-Then exit and start a new shell, and run:
-```bash
-cd INSTALL_PATH/3rd_Party ; make pyenv-default
-```
-This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
+- Dependencies: `gbpenv deps` lists every tool gbpEnv uses, by tier (Required, Core, Optional, Research), and whether each is there; `gbpenv deps install [<name>...]` installs them; the Login report says what's missing.  Optional and Research ones a machine wants go in its `GBP_DEPS_WANTED` Option.  See `docs/dependencies.md`.
+- Python: the install builds pyenv's default environment (`gbpenv deps install pyenv pyenv-default` does it later): the Python version set in `3rd_Party/Makefile`, a virtualenv named `default` made from it, and the global default; new interactive shells activate it.  Shell startup never installs anything itself.
 - Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Option values go in `.gbpenv-config.local` (above); machine-specific code goes in `.profile.local`, `.shrc.local` or `.zshenv.local` in the install directory, which run last; see `docs/adr/0004-machine-settings-outside-the-repo.md`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
 - Colours (the Login report, `gbpenv`) come from one Palette, the Kanagawa wave theme that Neovim uses here; see `docs/palette.md`.
 

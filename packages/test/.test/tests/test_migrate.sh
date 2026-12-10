@@ -44,6 +44,13 @@ rm -rf $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
 mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt
 assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
 assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
+rm -rf $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt
+
+# A Node.js in its versioned directory, not yet linked as 3rd_Party/node
+mkdir -p $tmp/3rd_Party/node-v1.2.3-linux-x64
+assert "migrate" "gbpEnv migrate: $tmp/3rd_Party/node-v1.2.3-linux-x64 is no longer on PATH; run 'gbpenv deps install --force node' to link it as 3rd_Party/node."
+ln -s node-v1.2.3-linux-x64 $tmp/3rd_Party/node
+assert "migrate" ""
 
 rm -rf $tmp
 

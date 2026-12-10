@@ -159,7 +159,7 @@ add2path -q -f -v LD_LIBRARY_PATH ${GBP_HOME}/3rd_Party/lib64
 add2path -q -f ${GBP_HOME}/bin
 
 # Set default editor
-  export EDITOR=$(command -v vim || command -v vi)
+  export EDITOR=$(command -v nvim || command -v vim || command -v vi)
 
 # Add scripts to the executable to the PATH
   add2path -q -f ${GBP_HOME}/bin/scripts
@@ -207,18 +207,9 @@ fi
 # Set the filename for the global Matplotlib config
 export MATPLOTLIBRC=${GBP_HOME}/.config/matplotlib/matplotlibrc
 
-# Set the verion of Node.js that we will use and add it to the path
-# n.b.: If you change this, then node needs to be updated - not just here - but
-#       on any other extant install of .gbpEnv that will pull this change.
-# TODO: Find a better way to manage this
-export GBP_NODE_VERSION=25.4.0
-if [ "$GBP_OS" = 'Mac' ]; then
-    export GBP_NODE_PLATFORM=darwin-x64
-else
-    export GBP_NODE_PLATFORM=linux-x64
-fi
-export NODEJS_HOME=${GBP_HOME}/3rd_Party/node-v${GBP_NODE_VERSION}-${GBP_NODE_PLATFORM}
-add2path -q -f $NODEJS_HOME/bin
+# Node.js, where 'gbpenv deps install node' puts it (3rd_Party/Makefile
+# holds its version)
+add2path -q -f ${GBP_HOME}/3rd_Party/node/bin
 
 # Configure Luarocks (Lua package installer)
 if command -v luarocks &> /dev/null; then
