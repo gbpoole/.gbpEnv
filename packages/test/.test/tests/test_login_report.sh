@@ -88,6 +88,13 @@ for sh in bash zsh; do
     assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
     echo notice > $home/.cache/gbpenv/migrate-notices
     assert "problems $sh GBP_UPDATE_DAYS=30" "1 Migration notice to act on"
+    # ... a notice's further lines, and its fix, being part of it
+    printf 'gbpEnv migrate: one\ngbpEnv migrate:   more of one\ngbpEnv migrate:   fix: rm -rf x\ngbpEnv migrate: two\n' \
+        > $home/.cache/gbpenv/migrate-notices
+    assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
+    assert "run $sh '_gbpenv_init; _gbpenv_read_notices; printf %s \"\$_gbpenv_notices\"' | tr '\t' '|'" "one more of one|rm -rf x
+two|"
+    echo notice > $home/.cache/gbpenv/migrate-notices
 
     # Dependencies: the wanted ones missing, by whether gbpEnv installs
     # them, and those too old as of the versions 'gbpenv deps' recorded;
@@ -128,9 +135,8 @@ Dependencies to install: fakecore, nosuchbrewed"
 Dependencies to install: fakecore"
     rm -rf $home/tpm $home/.cache/gbpenv/deps
     deps='sh required any cmd:sh - -'
-    # (back to the two problems the tests below expect)
+    # (back to one problem, which has a fix that takes a while)
     echo $(( $(date +%s) - 20 * 86400 )) > $home/.cache/gbpenv/last-update
-    echo notice > $home/.cache/gbpenv/migrate-notices
 
     # As wide as the terminal, up to 72 columns
     assert "report $sh COLUMNS=50 | awk '{ print length }' | sort -u" "50"
@@ -138,13 +144,16 @@ Dependencies to install: fakecore"
 
     # Fix times are guesses until a fix has run, then the median of its
     # last runs here
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~5 s"
-    run $sh 'gbpenv_record_duration migrate 100; gbpenv_record_duration migrate 300; gbpenv_record_duration migrate 30'
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~2 min"
-    run $sh 'for t in 1 2 3 4 5 6; do gbpenv_record_duration migrate 40; done'
-    assert "cat $home/.cache/gbpenv/durations" "migrate 40 40 40 40 40"
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~40 s"
+    assert "report $sh | grep -o '~.*'" "~2 min"
+    run $sh 'gbpenv_record_duration update 100; gbpenv_record_duration update 300; gbpenv_record_duration update 30'
+    assert "report $sh | grep -o '~.*'" "~2 min"
+    run $sh 'for t in 1 2 3 4 5 6; do gbpenv_record_duration update 40; done'
+    assert "cat $home/.cache/gbpenv/durations" "update 40 40 40 40 40"
+    assert "report $sh | grep -o '~.*'" "~40 s"
     rm $home/.cache/gbpenv/durations
+    # Migration notices have no time: only a person can act on them
+    echo notice > $home/.cache/gbpenv/migrate-notices
+    assert "report $sh GBP_UPDATE_DAYS=30 | grep -c '~'" "0"
     healthy
 
     # Zsh plugins missing

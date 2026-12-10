@@ -374,7 +374,7 @@ cmd_migrate() {
 }
 
 cmd_fix() {
-    local yes= dry= only= skip= name i n=0 done_fixes= failed=0 default start
+    local yes= dry= only= skip= name i n=0 done_fixes= failed=0 default start text fix notices_fixed=
     local -a msgs levels fixes jobs ests slows names
     while [ $# -gt 0 ]; do
         case $1 in
@@ -394,6 +394,17 @@ cmd_fix() {
             case ",$only," in *",$name,"*) ;; *) continue ;; esac
         fi
         case ",$skip," in *",$name,"*) continue ;; esac
+        # Each Migration notice is a thing of its own, its fix (when it
+        # has one) asked about as a slow one is: it may remove files
+        if [ "$name" = migrate ]; then
+            _gbpenv_read_notices
+            while IFS=$'\t' read -r text fix; do
+                [ -n "$text" ] || continue
+                names[n]=migrate msgs[n]=$text levels[n]=info fixes[n]=$fix jobs[n]= ests[n]= slows[n]=1
+                n=$((n + 1))
+            done <<< "$_gbpenv_notices"
+            continue
+        fi
         gbpenv_check "$name"
         [ -n "$_gbpenv_msg" ] || continue
         names[n]=$name msgs[n]=$_gbpenv_msg levels[n]=$_gbpenv_level fixes[n]=$_gbpenv_fix
@@ -434,18 +445,28 @@ cmd_fix() {
         esac
         if [ -z "$yes" ]; then
             if [ -n "${slows[i]}" ]; then default=n; else default=y; fi
-            gbp_user_validate -d $default "Fix: ${msgs[i]} (${ests[i]})" || continue
+            if [ "${names[i]}" = migrate ]; then
+                gbp_user_validate -d $default "Run: ${fixes[i]}" || continue
+            else
+                gbp_user_validate -d $default "Fix: ${msgs[i]} (${ests[i]})" || continue
+            fi
         fi
         echo "${_gbp_c_accent}==>${_gbp_c_reset} ${fixes[i]}"
         start=$SECONDS
         if (cd "$GBP_HOME" && export GBPENV_TIMED=1 && eval "${fixes[i]}"); then
             [ -n "${jobs[i]}" ] && gbpenv_record_duration "${jobs[i]}" $((SECONDS - start))
+            [ "${names[i]}" = migrate ] && notices_fixed=1
         else
             echo "${_gbp_c_error}gbpenv fix: that failed${_gbp_c_reset}" >&2
             failed=1
         fi
         done_fixes="$done_fixes|${fixes[i]}|"
     done
+    # The Migrations again, so that the record drops the notices dealt with
+    if [ -n "$notices_fixed" ]; then
+        make_gbpenv migrate > /dev/null 2>&1 \
+            || echo "${_gbp_c_error}gbpenv fix: gbpenv migrate failed${_gbp_c_reset}" >&2
+    fi
 
     echo
     gbpenv_report

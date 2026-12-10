@@ -10,13 +10,25 @@
 # Every step must be safe to run again and again: it acts, or prints a
 # notice, only when it finds what it is looking for, and is silent
 # otherwise.  Never delete or overwrite a file here; tell the user what to
-# do instead.  Add new steps at the end, headed with the date and the change
-# (ADR or commit) they support.
+# do instead, with notice_fix where a command does it, which 'gbpenv fix'
+# then offers to run (asking first).  Add new steps at the end, headed with
+# the date and the change (ADR or commit) they support.
 
 set -u
 dir=${1:?usage: migrate.sh INSTALL_DIR}
 
 notice() { printf 'gbpEnv migrate: %s\n' "$*"; }
+
+# A notice ($1) and its fix ($2): shell code, run from the Install
+# directory, that deals with it.  It is shown on a line of its own, which
+# 'gbpenv fix' reads from the Login report's record of the notices.
+notice_fix() {
+    notice "$1"
+    notice "  fix: $2"
+}
+
+# $1 quoted for the shell
+quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 # 2026-12, ADR 0004: Machine settings live in .gbpenv-config.local.  Start
 # one, and point out the Options a cluster used to get from its hostname.
@@ -45,7 +57,7 @@ done
 # 2026-12, ADR 0003: juliaup must not edit the startup files.
 if command -v juliaup > /dev/null 2>&1 \
     && juliaup config modifypath 2> /dev/null | grep -q "'true'"; then
-    notice "juliaup still edits startup files; run 'juliaup config modifypath false'."
+    notice_fix "juliaup still edits startup files." "juliaup config modifypath false"
 fi
 
 # 2026-12, ADR 0005: Zsh plugins are submodules; antidote, its generated
@@ -55,7 +67,7 @@ for f in "$dir/.gbpEnv/packages/zsh/.zsh-config/antidote" \
          "$dir/.gbpEnv/packages/zsh/.zsh-config/plugins-list.zsh" \
          "$HOME/Library/Caches/antidote" "${XDG_CACHE_HOME:-$HOME/.cache}/antidote"; do
     if [ -e "$f" ]; then
-        notice "$f is left from antidote, which is no longer used; remove it."
+        notice_fix "$f is left from antidote, which is no longer used." "rm -rf $(quote "$f")"
     fi
 done
 
@@ -64,7 +76,7 @@ done
 # leaves its checkout behind.
 f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
 if [ -e "$f" ]; then
-    notice "$f is left from the zsh-async plugin, which is no longer used; remove it."
+    notice_fix "$f is left from the zsh-async plugin, which is no longer used." "rm -rf $(quote "$f")"
 fi
 
 # 2026-12: Pure is the prompt's plugin, and gbpPrompt (its look) is now
@@ -72,14 +84,14 @@ fi
 # submodule is gone.  git leaves its checkout behind.
 f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
 if [ -e "$f" ]; then
-    notice "$f is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
+    notice_fix "$f is left from the gbpPrompt plugin, which is now part of gbpEnv." "rm -rf $(quote "$f")"
 fi
 
 # 2026-12: Node.js goes on PATH from 3rd_Party/node, a link that 'gbpenv
 # deps install node' makes, rather than from its versioned directory.
 for f in "$dir"/3rd_Party/node-v*; do
     if [ -d "$f" ] && [ ! -e "$dir/3rd_Party/node" ]; then
-        notice "$f is no longer on PATH; run 'gbpenv deps install --force node' to link it as 3rd_Party/node."
+        notice_fix "$f is no longer on PATH; it needs linking as 3rd_Party/node." "gbpenv deps install --force node"
         break
     fi
 done

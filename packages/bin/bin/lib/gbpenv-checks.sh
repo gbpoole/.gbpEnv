@@ -351,18 +351,44 @@ _gbpenv_check_update_age() {
     _gbpenv_job="update 120"
 }
 
-# Notices from the last Migration run, which only a person can act on
-_gbpenv_check_migrate() {
-    local n=0 line
+# Set _gbpenv_notices to the last Migration run's notices, a line
+# '<notice><tab><fix>' each, where the fix is the shell code a step gave
+# with notice_fix (empty for one to deal with by hand), and
+# _gbpenv_notices_n to how many there are.  In the record, a notice's
+# further lines are indented, and its fix is one of them ('  fix: ...').
+_gbpenv_read_notices() {
+    local line text= fix= tab='	'
+    _gbpenv_notices= _gbpenv_notices_n=0
     [ -s "$_gbpenv_cache/migrate-notices" ] || return 0
-    while read -r line; do
-        n=$((n + 1))
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=${line#"gbpEnv migrate: "}
+        case $line in
+            '') continue ;;
+            "  fix: "*) fix=${line#"  fix: "}; continue ;;
+            " "*) text="$text ${line#"${line%%[! ]*}"}"; continue ;;
+        esac
+        if [ -n "$text" ]; then
+            _gbpenv_notices="$_gbpenv_notices$text$tab$fix
+"
+            _gbpenv_notices_n=$((_gbpenv_notices_n + 1))
+        fi
+        text=$line fix=
     done < "$_gbpenv_cache/migrate-notices"
-    _gbpenv_count $n "Migration notice"
+    if [ -n "$text" ]; then
+        _gbpenv_notices="$_gbpenv_notices$text$tab$fix
+"
+        _gbpenv_notices_n=$((_gbpenv_notices_n + 1))
+    fi
+}
+
+# Notices from the last Migration run, which a person must act on: 'gbpenv
+# fix' lists each, offering the fixes that come with them
+_gbpenv_check_migrate() {
+    _gbpenv_read_notices
+    [ "$_gbpenv_notices_n" -gt 0 ] || return 0
+    _gbpenv_count $_gbpenv_notices_n "Migration notice"
     _gbpenv_msg="$_gbpenv_w to act on"
     _gbpenv_level=info
-    _gbpenv_fix="gbpenv migrate"
-    _gbpenv_job="migrate 5"
 }
 
 # Time since Homebrew last fetched its updates (macOS)

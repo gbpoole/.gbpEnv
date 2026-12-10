@@ -37,6 +37,11 @@ Use this file as the canonical handoff between sessions.
     Options with value and source (local, inherited, default); `config edit`.
   - `update` and `deps install` summarise, with logs in `.cache/gbpenv/logs`; `-v`
     streams (and `fix -v` passes it on).
+- `gbpenv fix` never cleared Migration notices (its fix re-ran `migrate`, which by rule
+  deletes nothing, so printed them again).  Steps now attach a command with `notice_fix`
+  (a `  fix:` line under the notice); `fix` lists each notice, offers its command
+  (default no), then re-runs the Migrations.  The antidote, zsh-async, gbpPrompt,
+  juliaup and node notices have fixes.
 - Dependencies (asked for: required/optional inventory, 3rd_Party targets, status checks):
   - `bin/lib/deps.sh` lists every one in four tiers (Required, Core, Optional, Research)
     with a probe, minimum version and make target; `docs/dependencies.md` describes them;

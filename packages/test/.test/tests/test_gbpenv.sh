@@ -20,12 +20,15 @@ for cmd in make brew; do
 done
 
 # Problems: an update available, no 'make update' on record (both fixed by
-# make update), Migration notices, Homebrew out of date (a slow fix)
+# make update), Migration notices (one to deal with by hand, one with a
+# fix that removes a leftover directory), Homebrew out of date (a slow fix)
 problems() {
     rm -f $tmp/log $cache/last-update
     printf 'checked=%s\nhead=%s\nupstream=origin/main\nahead=0\nbehind=2\n' $(date +%s) $sha \
         > $cache/status
-    echo "a notice" > $cache/migrate-notices
+    printf '%s\n' "gbpEnv migrate: a notice" "gbpEnv migrate: leftover is left over." \
+        "gbpEnv migrate:   fix: rm -rf leftover" > $cache/migrate-notices
+    mkdir -p $home/leftover
     touch -t 202001010000 $tmp/brew/.git/FETCH_HEAD
 }
 # No problems
@@ -66,27 +69,32 @@ all_well="-- gbpEnv -- ok all is well ------------------------------------------
 
 # fix -n lists the problems and their fixes, and runs nothing
 problems
-assert "gbpenv fix -n" "-- gbpEnv -- 4 things to fix -------------------------------------------
+assert "gbpenv fix -n" "-- gbpEnv -- 5 things to fix -------------------------------------------
   1. ! gbpEnv update available: 2 new commits on origin/main      ~2 min
        gbpenv update  [update]
   2. - No gbpenv update on record for this machine                ~2 min
        gbpenv update  [update_age]
-  3. - 1 Migration notice to act on                                 ~5 s
-       gbpenv migrate  [migrate]
-  4. - Homebrew not updated for over 7 days                      ~10 min
+  3. - a notice
+       deal with this by hand  [migrate]
+  4. - leftover is left over.
+       rm -rf leftover  [migrate]
+  5. - Homebrew not updated for over 7 days                      ~10 min
        brew update && brew upgrade  [brew]"
 assert "calls" ""
+assert_raises "test -d $home/leftover"
 
-# fix -y runs every fix once, from the Install directory
+# fix -y runs every fix once, from the Install directory, then the
+# Migrations again once a notice's fix has run, to drop it from the record
 problems
 gbpenv fix -y > /dev/null
 assert "calls" "make -f .gbpEnv/Makefile update
-make -f .gbpEnv/Makefile migrate
 brew update
-brew upgrade"
+brew upgrade
+make -f .gbpEnv/Makefile migrate"
+assert_raises "test -e $home/leftover" 1
 
 # ... recording how long each took, for the Login report's estimates
-assert "cut -d' ' -f1 $cache/durations | sort | tr '\n' ' '" "brew migrate update "
+assert "cut -d' ' -f1 $cache/durations | sort | tr '\n' ' '" "brew update "
 rm $cache/durations
 # and so do the commands those fixes are
 healthy
@@ -99,23 +107,35 @@ rm $cache/durations
 # --only and --skip choose checks by name
 problems
 gbpenv fix -y --only migrate,brew > /dev/null
-assert "calls" "make -f .gbpEnv/Makefile migrate
-brew update
-brew upgrade"
+assert "calls" "brew update
+brew upgrade
+make -f .gbpEnv/Makefile migrate"
 problems
 gbpenv fix -y --skip update,update_age,brew > /dev/null
 assert "calls" "make -f .gbpEnv/Makefile migrate"
+problems
+gbpenv fix -y --skip migrate > /dev/null
+assert_raises "test -d $home/leftover"
 
-# Asked in turn: y for the update, n for the notices, Return for Homebrew
-# (whose slow fix defaults to no)
+# Asked in turn: y for the update, n for the notice's fix, Return for
+# Homebrew (whose slow fix defaults to no)
 problems
 on_tty_keys 'yn\r' "env -i $env_vars GBPENV_DEPS='$deps' $bin/gbpenv fix" > /dev/null
 assert "calls" "make -f .gbpEnv/Makefile update"
-# Return for each takes the defaults: yes, yes, no
+assert_raises "test -d $home/leftover"
+# Return for each takes the defaults: yes, then no for the notice's fix
+# (it removes files) and for Homebrew
 problems
 on_tty_keys '\r\r\r' "env -i $env_vars GBPENV_DEPS='$deps' $bin/gbpenv fix" > /dev/null
-assert "calls" "make -f .gbpEnv/Makefile update
-make -f .gbpEnv/Makefile migrate"
+assert "calls" "make -f .gbpEnv/Makefile update"
+assert_raises "test -d $home/leftover"
+# ... and the notice's fix is shown in its question (no to both updates,
+# yes to it, no to Homebrew)
+problems
+assert "on_tty_keys 'nnyn' 'env -i $env_vars GBPENV_DEPS=\"$deps\" $bin/gbpenv fix' | grep '^Run:'" \
+    "Run: rm -rf leftover [y/N]? Yes"
+assert_raises "test -e $home/leftover" 1
+assert "calls" "make -f .gbpEnv/Makefile migrate"
 
 # Without a terminal it won't ask
 problems
