@@ -38,6 +38,12 @@ rm -rf $tmp/.cache/antidote
 mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
 assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async is left from the zsh-async plugin, which is no longer used; remove it."
 assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
+rm -rf $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
+
+# ... and so is the gbpPrompt plugin's
+mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt
+assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
+assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
 
 rm -rf $tmp
 

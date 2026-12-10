@@ -4,9 +4,6 @@
 [submodule "packages/vim/.config/nvim"]
 	path = packages/vim/.config/nvim
 	url = git@github.com:gbpoole/kickstart.nvim.git
-[submodule "packages/zsh/.zsh-config/plugins/gbpPrompt"]
-	path = packages/zsh/.zsh-config/plugins/gbpPrompt
-	url = git@github.com:gbpoole/gbpPrompt.git
 [submodule "packages/zsh/.zsh-config/plugins/zsh-autosuggestions"]
 	path = packages/zsh/.zsh-config/plugins/zsh-autosuggestions
 	url = https://github.com/zsh-users/zsh-autosuggestions.git
@@ -22,3 +19,6 @@
 [submodule "packages/zsh/.zsh-config/plugins/fzf-tab"]
 	path = packages/zsh/.zsh-config/plugins/fzf-tab
 	url = https://github.com/Aloxaf/fzf-tab.git
+[submodule "packages/zsh/.zsh-config/plugins/pure"]
+	path = packages/zsh/.zsh-config/plugins/pure
+	url = https://github.com/sindresorhus/pure.git

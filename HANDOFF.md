@@ -7,15 +7,19 @@ Use this file as the canonical handoff between sessions.
 - [x] Phase 1 of `plugins-and-maintenance`: Zsh plugins as pinned submodules
   (ADR 0005), fzf-tab, generated make help, the Login report, `gbpenv`.
 - [ ] Open its PR (retarget to `master` once PR #1 merges).
-- [x] Phase 2: gbpPrompt rebuilt on current Pure; now gbpPrompt's `main` (merged so the
-  old fork's history stays), and pinned here.
+- [x] Phase 2: gbpPrompt rebuilt on current Pure.
+- [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
 
 ## Status
 - Branch: `plugins-and-maintenance`, from `terminal-5`; not pushed yet
-- Last verified: 2026-12-09 (after phase 2); suite green on macOS, Ubuntu 24.04, Rocky 9
+- Last verified: 2026-12-10 (after folding gbpPrompt in); suite green on macOS, Ubuntu 24.04, Rocky 9
 - Owner: gbpoole
 
 ## Recently Completed
+- gbpPrompt folded into gbpEnv (ADR 0005 Update): Pure 1.28.5 is the plugin submodule,
+  `.zsh-config/gbpPrompt.zsh` applies the look (from `scripts/prompt.zsh`), `plugins.zsh`
+  keeps `PS4` across plugins; Migration notice for the old `plugins/gbpPrompt` checkout.
+  `gbpoole/gbpPrompt` archived; the fork `gbpoole/pure` kept for fixes Pure hasn't taken.
 - The prompt's look (grilled), on the Palette: gbpPrompt in Kanagawa colours with a rule
   above each prompt; the right-hand `vcs_info` prompt gone (~50 ms per line); plain
   venvs shown; global pyenv dimmed; plain `⇣⇡`; `PS4` left alone; bash's prompt and
@@ -24,12 +28,12 @@ Use this file as the canonical handoff between sessions.
   (Kanagawa wave; `docs/palette.md`, GLOSSARY "Palette"), items marked by urgency, fix
   times learned from each fix's runs, messages naming `gbpenv` commands.
 - Phase 2, gbpPrompt (agreed in a grilling round):
-  - gbpPrompt is Pure 1.28.5 plus `gbpPrompt.zsh` (same look: segments, colours, icons,
-    presymbol); Pure's files are unchanged, so `git merge` takes Pure's updates. The zsh-async plugin is gone (Migration notice for its checkout).
+  - gbpPrompt was Pure plus `gbpPrompt.zsh` (same look: segments, colours, icons,
+    presymbol). The zsh-async plugin is gone (Migration notice for its checkout).
   - `async.zsh` fix: `zpty -t` in Zsh <= 5.9 reads a character ahead, losing a waiting
     result; since Pure 1.28 that also reported the worker broken at most prompts (git
     info flickered, dirty marker never came). Jobs are now sent with `zpty -w` alone.
-    Pure took the fix (sindresorhus/pure#731, Pure 1.28.5), and gbpPrompt merged it back.
+    Pure took the fix (sindresorhus/pure#731, Pure 1.28.5).
   - pyenv version read from the version files in zsh, not by running pyenv; per-prompt
     work ~24 ms -> under 1 ms; set up once; autosuggestions bind once (~9 ms).
   - `test_prompt.sh` drives a real interactive shell through zpty
@@ -38,7 +42,7 @@ Use this file as the canonical handoff between sessions.
   GLOSSARY: Cold start, Login report, Zsh plugin, Pin):
   - Zsh plugins are submodules in `.zsh-config/plugins`, loaded in `plugins-list`
     order; antidote, `k`, `zsh-fzy`, the `fzy` and `antibody` builds are gone; startup
-    downloads nothing; without gbpPrompt there's a plain prompt. `make update` moves
+    downloads nothing; without Pure there's a plain prompt. `make update` moves
     submodules to the pulled Pins.
   - fzf-tab, with `compinit` run at the list's `compinit` line (moved from `.zshrc`).
   - `make help` is generated from `#> usage | description` lines.

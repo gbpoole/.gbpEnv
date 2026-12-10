@@ -1,6 +1,6 @@
 # 0005: Install Zsh plugins as git submodules, not with antidote
 
-- Status: Accepted
+- Status: Accepted (amended 2026-12-10: gbpPrompt is no longer a plugin; see Update)
 - Date: 2026-12-09
 
 ## Context
@@ -33,6 +33,15 @@ installs to the pulled Pins. Make targets add and remove plugins.
   - Usual submodule hazards: detached HEAD in a submodule until a branch is checked out, and
     pushing a pointer before the submodule commit it names.
   - antidote features (deferred loading, Oh My Zsh path syntax) are gone; none were used.
+
+## Update (2026-12-10)
+gbpPrompt no longer changes any of Pure's files (Pure took its one fix, in 1.28.5), so it is
+no longer a plugin of its own. Pure is the plugin, pinned to upstream like the others, and
+moves with `zsh-plugins-update`; gbpPrompt's look is gbpEnv's own `.zsh-config/gbpPrompt.zsh`,
+applied by `scripts/prompt.zsh`, so changing it is one commit here rather than a commit in a
+submodule and a pointer bump. A fix Pure hasn't taken yet goes on a branch of the fork
+`gbpoole/pure`, with the Pin pointed at it until Pure has the fix. `gbpoole/gbpPrompt` is
+archived.
 
 ## Alternatives Considered
 - Only gbpPrompt as a submodule, antidote (pinned) for the rest: two mechanisms to maintain.

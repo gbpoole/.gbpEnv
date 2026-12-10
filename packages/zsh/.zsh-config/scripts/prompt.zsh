@@ -2,15 +2,16 @@
 # vim:syntax=zsh
 # vim:filetype=zsh
 
-# The prompt: gbpPrompt, which its plugin sets up (plugins.zsh), in the
-# Palette's colours (docs/palette.md), with a rule above each prompt.
-# Without it (its plugin missing), a plain prompt: the directory, then %
-# (or #), red after a failed command.
+# The prompt: Pure, which its plugin sets up (plugins.zsh), with gbpEnv's
+# look, gbpPrompt (../gbpPrompt.zsh), in the Palette's colours
+# (docs/palette.md), with a rule above each prompt.  Without Pure (its
+# plugin missing), a plain prompt: the directory, then % (or #), red after
+# a failed command.
 source ${GBP_HOME}/bin/lib/palette.sh
-if (( $+functions[prompt_gbpPrompt_setup] )); then
+if (( $+functions[prompt_pure_setup] )) && source ${ZSHCONFIG}/gbpPrompt.zsh; then
     () {
         local key role
-        # gbpPrompt's (Pure's) colour names, and the Palette role each takes
+        # Pure's (and gbpPrompt's) colour names, and the Palette role each takes
         for key role in \
             path prompt_path   git:branch prompt_branch   git:branch:cached dim \
             git:dirty prompt_git_status   git:arrow prompt_git_status \

@@ -27,9 +27,10 @@ _gbp_compinit() {
 # <name>.plugin.zsh (or other *.plugin.zsh) is sourced.  A plugin that isn't
 # there (its submodule not initialised) is skipped silently; nothing is
 # downloaded here.  Completion is initialised at the list's 'compinit' line,
-# or after the last plugin.
+# or after the last plugin.  The debug prompt (PS4) is kept as it was, for
+# GBPENV_DEBUG's traces: Pure sets its own.
 () {
-    local name dir compinit_done=0
+    local name dir compinit_done=0 ps4=$PS4
     local -a files
     for name in ${(f)"$(< ${ZSHCONFIG}/plugins-list)"}; do
         name=${${name%%\#*}//[[:space:]]/}
@@ -44,6 +45,7 @@ _gbp_compinit() {
         (( $#files )) || continue
         fpath+=($dir)
         source $files[1]
+        PS4=$ps4
     done
     (( compinit_done )) || _gbp_compinit
 }

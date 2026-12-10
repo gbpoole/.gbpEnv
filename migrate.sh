@@ -67,4 +67,12 @@ if [ -e "$f" ]; then
     notice "$f is left from the zsh-async plugin, which is no longer used; remove it."
 fi
 
+# 2026-12: Pure is the prompt's plugin, and gbpPrompt (its look) is now
+# gbpEnv's own .zsh-config/gbpPrompt.zsh, so the gbpPrompt plugin's
+# submodule is gone.  git leaves its checkout behind.
+f="$dir/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
+if [ -e "$f" ]; then
+    notice "$f is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
+fi
+
 exit 0

@@ -52,7 +52,7 @@ printf '%s\n' "${_gbp_c_warning}${_gbp_g_warning} Disk nearly full${_gbp_c_reset
 ## Where it's used
 
 - The Login report, `gbpenv status` and `gbpenv fix` (`bin/lib/gbpenv-checks.sh`, `bin/gbpenv`). `GBPENV_COLOUR=always` or `never` overrides the terminal check there.
-- The zsh prompt: `scripts/prompt.zsh` gives gbpPrompt its colours from the roles (`zstyle :prompt:pure:<name> color`), and the plain prompt used without it. gbpPrompt's own defaults are the same Kanagawa colours, so it looks the same outside gbpEnv.
+- The zsh prompt: `scripts/prompt.zsh` gives Pure, with gbpPrompt's look (`.zsh-config/gbpPrompt.zsh`), its colours from the roles (`zstyle :prompt:pure:<name> color`), and the plain prompt used without Pure. gbpPrompt's own defaults are the same Kanagawa colours.
 - The bash prompt and its history timestamps (`.bashrc`).
 - fzf (`FZF_DEFAULT_OPTS`, set in `.profile`), so the picker, `gbpenv`'s menu and fzf-tab completion match.
 
