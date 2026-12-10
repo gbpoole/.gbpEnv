@@ -1,81 +1,31 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
+# Activate a conda environment from the installation at GBP_CONDA_PATH:
+# 'default' with no argument, 'pythonX.Y' given a Python version X.Y, or the
+# named environment.  Interactive shells run 'conda.load default' when the
+# GBP_USE_CONDA Option is on (see .gbpenv-config).  A machine that needs an
+# environment module loaded first does so in its .profile.local.
 conda.load () {
-    # Check that an anaconda path has been defined
-    if [ -z ${GBP_CONDA_PATH+x} ];then
-        echo 'GBP_CONDA_PATH has not been defined.'
-        return 3
-    elif [ ! -d $GBP_CONDA_PATH ]; then
-        echo 'GBP_CONDA_PATH ('$GBP_CONDA_PATH') does not exist.'
+    if [ ! -f "${GBP_CONDA_PATH}/bin/activate" ]; then
+        echo "conda.load: no conda installation at GBP_CONDA_PATH (${GBP_CONDA_PATH})." >&2
         return 3
     fi
-    
-    # Accept an environment as a parameter or set to default
-    export MY_ENV_DEFAULT="default"
-    if [ $# -eq 0 ]; then
-        export MY_ENV=$MY_ENV_DEFAULT
-    elif [ $# -eq 1 ]; then
-        re='^[0-9]+([.][0-9]+)?$'
-        if ! [[ $1 =~ $re ]] ; then
-            export MY_ENV=$1
-        else
-            export MY_ENV="python"$1
-        fi
-    else
-        echo 'Syntax: '$0 ' <optional: conda_environment>'
+
+    local env=default
+    if [ $# -eq 1 ]; then
+        case $1 in
+            [0-9]*) env=python$1 ;;
+            *)      env=$1 ;;
+        esac
+    elif [ $# -gt 1 ]; then
+        echo "Syntax: conda.load [conda_environment | python_version]" >&2
         return 2
     fi
-    
-    # Decide what sort of system we're on
-    if [ -f /bin/uname ] || [ -f /usr/bin/uname ]; then
-      export GBP_OS=$(uname)
-      if [ $GBP_OS = 'Darwin' ]; then
-         export GBP_OS='Mac'
-      elif [ $GBP_OS = 'Linux' ]; then
-         export GBP_OS='linux'
-      fi
-    else
-      echo Unknown OS type: ${GBP_OS}.
-      export GBP_OS='unknown'
-    fi
-    
-    # Perform system-specific setup
-    export GBP_HOSTNAME=$(hostname)
-    if [ -n $GBP_HOSTNAME ]; then
-    
-      _OLD_CONDA_ENV="${CONDA_DEFAULT_ENV}"
 
-      # Set-up for nodes on the Swinburne 'OzStar' cluster
-      if [[ $GBP_HOSTNAME = farnarkle* ]] ; then
-        source $GBP_CONDA_PATH/bin/activate $MY_ENV >> /dev/null 2>&1
-      elif [[ $GBP_HOSTNAME = john* ]] || [[ $GBP_HOSTNAME = bryan* ]] ; then
-        source $GBP_CONDA_PATH/bin/activate $MY_ENV >> /dev/null 2>&1
-      # Set-up for nodes on the Swinburne 'g2' cluster
-      elif [ $GBP_HOSTNAME = 'g2.hpc.swin.edu.au' ] || [[ $GBP_HOSTNAME = sstar* ]] ; then
-        export TCL_LIBRARY="/usr/local/x86_64/anaconda-2.2.0/pkgs/tk-8.5.18-0/lib/tcl8.5/"
-        module load anaconda
-        source $GBP_CONDA_PATH/bin/activate $MY_ENV >> /dev/null 2>&1
-      # Set-up for OSX
-      elif [ $GBP_OS = 'Mac' ]; then
-        source $GBP_CONDA_PATH/bin/activate $MY_ENV >> /dev/null 2>&1
-      # Unknown host.  Let the user know.
-      else
-        echo "Unknown hostname (" $GBP_HOSTNAME") in conda.load"
+    source "${GBP_CONDA_PATH}/bin/activate" "$env" > /dev/null 2>&1
+    if [ "$CONDA_DEFAULT_ENV" != "$env" ]; then
+        echo "conda.load: could not activate the conda environment '$env'." >&2
         return 1
-      fi
-
-      # Add the new environment to the path and remove the old
-      if [[ $_OLD_CONDA_ENV ]]; then
-        del_path -f -q $GBP_CONDA_PATH/envs/$/bin
-      fi
-      add2path -f -q $GBP_CONDA_PATH/envs/$MY_ENV/bin
-
-      # Don't report a result on success because this is sourced
-      # from .bashrc and any output breaks tests
-      if [ ! "$CONDA_DEFAULT_ENV" = "$MY_ENV" ]; then
-        echo "Anaconda environment could not be set to '$MY_ENV'."
-        return 1
-      fi
     fi
 }

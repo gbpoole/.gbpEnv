@@ -2,7 +2,7 @@
 # Use this makefile to install gbpEnv.  See README.md for instructions. #
 #########################################################################
 
-# Set the default target to 'help', which displays a list of supported targets
+# Set the default target to 'init', which performs a full install ('make help' lists targets)
 .PHONY: default static_dirs devenv_libs
 default: init
 
@@ -31,7 +31,7 @@ ifeq (${STOW},)
 endif
 
 # Init (default) builds the following targets
-init: check_stow submodules-init static_dirs packages-install 3rd_Party_required
+init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate
 
 ######################################################
 ## These directories are installed directly because ##
@@ -54,11 +54,32 @@ submodules-init:
 submodules-update:
 	@cd ${REPO_DIR};git submodule update --recursive
 
+############################################################
+## Startup files a package tracks that may already exist  ##
+## as plain files (written by an installer, or predating  ##
+## the package).  Stow won't link over them, so they are  ##
+## moved to <file>.local, which the package sources.      ##
+############################################################
+LOCAL_FILES_bash = .profile
+LOCAL_FILES_zsh = .zshenv
+define move_local_files
+	@for f in $(LOCAL_FILES_$(1)); do \
+	    if [ -f ${INSTALL_DIR}/$$f ] && [ ! -L ${INSTALL_DIR}/$$f ]; then \
+	        if [ -e ${INSTALL_DIR}/$$f.local ]; then \
+	            $(ECHO) "${INSTALL_DIR}/$$f and $$f.local both exist; merge them into $$f.local and remove $$f"; exit 1; \
+	        fi; \
+	        mv ${INSTALL_DIR}/$$f ${INSTALL_DIR}/$$f.local; \
+	        $(ECHO) "Moved ${INSTALL_DIR}/$$f to $$f.local"; \
+	    fi; \
+	done
+endef
+
 #################################
 ### Install packages with Stow ##
 #################################
 .PHONY: $(addsuffix .install,$(PACKAGE_LIST)) packages-install
 $(addsuffix .install,$(PACKAGE_LIST)):
+	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Installing $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages $(basename $@)
 	@$(ECHO) Done.
@@ -79,20 +100,35 @@ packages-uninstall: check_stow $(addsuffix .uninstall,$(PACKAGE_LIST))
 ###################################
 .PHONY: $(addsuffix .reinstall,$(PACKAGE_LIST)) packages-reinstall
 $(addsuffix .reinstall,$(PACKAGE_LIST)):
+	$(call move_local_files,$(basename $@))
 	@$(ECHO) -n Reinstalling $(basename $@)...
 	@${STOW} -t ${INSTALL_DIR} -d ${REPO_DIR}/packages -R $(basename $@)
 	@$(ECHO) Done.
 packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 
+################
+## Migrations ##
+################
+# Bring an existing install up to date after a change to how the
+# configuration is laid out.  The steps are in migrate.sh (see the notes
+# there on writing one); 'init' and 'update' run them.
+.PHONY: migrate
+migrate:
+	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR}
+
 ##########
 # Update #
 ##########
-.PHONY: pull_from_master update
-# We may have wiped (or may not have initialized) git.  Temporarily install and then uninstall.
-pull_from_master: git.install _do_pull_from_master git.uninstall
-_do_pull_from_master: git.install
-	@cd ${REPO_DIR};git pull origin master
-update: packages-uninstall pull_from_master packages-install
+.PHONY: pull update
+# Pull the checked-out branch's upstream.  Git's own config is unlinked by
+# then, so link it for the pull.
+pull: git.install _do_pull git.uninstall
+_do_pull: git.install
+	@cd ${REPO_DIR};git pull --ff-only
+# The install and migrations run in a fresh make, so that packages and
+# Migrations added by the pull are seen.
+update: packages-uninstall pull
+	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} packages-install migrate
 
 #######################
 ## Generic libraries ##
@@ -109,7 +145,7 @@ stow-download:
 	@cd ${REPO_DIR};git clone https://git.savannah.gnu.org/git/stow.git
 stow-config:
 	@cd ${REPO_DIR}/stow;aclocal;automake --add-missing;autoconf;./configure --prefix=${INSTALL_DIR}/3rd_Party/ --with-pmdir=${INSTALL_DIR}/3rd_Party/perl
-stow-build: texi2html
+stow-build:
 	@cd ${REPO_DIR}/stow;make -j 4
 stow.install:
 	@cd ${REPO_DIR}/stow;make install
@@ -125,21 +161,6 @@ $(3rd_Party_required):
 	cd ${INSTALL_DIR}/3rd_Party/; make $@
 3rd_Party_required: $(3rd_Party_required)
 
-########################################################################################################
-# texi2html                                                                                            #
-# -----------------------------------------------------------------------------------------------------#
-# This creates a wrapper from texi2html -> texi2any, which is in texinfo.  This is needed to build the #
-# docs for `stow` which, breaks the install if it fails.   There's no option to build `stow` without   #
-# docs! :( This was obtained here:                                                                     #
-#     https://svn.savannah.gnu.org/viewvc/texinfo/trunk/util/texi2html?view=markup                     #
-#        ****** Should be depricated, now that Stow has addressed this problem in v2.3.0 ******        #
-########################################################################################################
-texi2html: 
-	@$(ECHO) "#! /bin/sh" > ${REPO_DIR}/stow/texi2html
-	@$(ECHO) "# The 'touch' command that follows lets the stow build below pass." >> ${REPO_DIR}/stow/texi2html
-	@$(ECHO) "touch doc/manual-single.html" >> ${REPO_DIR}/stow/texi2html
-	@chmod a+x ${REPO_DIR}/stow/texi2html
-
 ##############
 # Print help #
 ##############
@@ -152,4 +173,6 @@ help:
 	@$(ECHO) "    packages-install   - Install everython in 'packages' with Stow"
 	@$(ECHO) "    packages-uninstall - Uninstall everything in 'packages' with Stow"
 	@$(ECHO) "    packages-reinstall - Reinstall everything in 'packages' with Stow"
+	@$(ECHO) "    update             - Pull this branch, reinstall the packages and run 'migrate'"
+	@$(ECHO) "    migrate            - Bring an existing install up to date (run by init and update)"
 	@$(ECHO) 

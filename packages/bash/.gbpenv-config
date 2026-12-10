@@ -1,0 +1,32 @@
+# vim:syntax=sh
+# vim:filetype=sh
+
+# Options: every setting gbpEnv reads, each with its default (ADR 0004).
+#
+# Don't edit this file to configure one machine.  Set that machine's
+# values (its Machine settings) in ${GBP_HOME}/.gbpenv-config.local, which
+# is not tracked, e.g.
+#
+#     GBP_QUEUE_TYPE=SLURM
+#
+# .profile reads that file first and this one second, so a default here
+# applies only when an Option has no value from that file or inherited from
+# the environment.  Code to run on one machine (rather than Option values)
+# goes in ${GBP_HOME}/.profile.local instead, which runs last.
+#
+# Adding an Option: add it here with a comment and a default, then read it
+# where it is needed.  Never test hostnames in tracked files.
+
+# Batch queue that gbp_run.submit submits to: NONE, SLURM or PBS
+: ${GBP_QUEUE_TYPE:=NONE}
+
+# Use conda: true makes interactive shells load conda's shell support and
+# activate its 'default' environment (pyenv still provides the default
+# Python otherwise)
+: ${GBP_USE_CONDA:=false}
+
+# conda installation used by conda.load / conda.new.  Defaults to the one
+# an 'anaconda3' environment module provides (e.g. on OzSTAR), if loaded.
+: ${GBP_CONDA_PATH:=${EBROOTANACONDA3:-${GBP_HOME}/miniconda3}}
+
+export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH

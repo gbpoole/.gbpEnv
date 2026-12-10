@@ -8,42 +8,14 @@ if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zmodload zsh/zprof
 fi
 
-# If we're running tests, then exit with failure upon any error
-if [ -n "$GBPENV_TEST" ] ; then 
-    set -e
+# Load the Environment file if it wasn't inherited or loaded by .zshenv
+# (e.g. when this file is sourced from a script), as .bashrc does
+if [[ -z $GBP_ENV_LOADED ]]; then
+    source ${GBP_HOME}/.profile
 fi
 
-export TERM="xterm-256color"
-
-# It is possible to configure this environment somewhere
-# other than the home directory.  This is useful when you
-# want the configuration here to be applied in a shared-account
-# situation.  Set the path to the install here.
-if [ ! -f "${GBP_HOME}/.zshrc" ]; then
-    if [ -f ${PWD}/.zshrc ]; then
-       export GBP_HOME=${PWD}
-    else
-       export GBP_HOME=${HOME}
-    fi
-fi
-
-# Add 3rd_Party/bin to path because it may be needed by antibody packages
-export PATH=${GBP_HOME}/3rd_Party/bin:$PATH
-
-# Source the bash config
-#
-# If we are starting-up an iterm session, then the config
-# will be in the home directory.  If we are not, then we
-# may be starting from an out-of-home position.
-if [ -z "$ITERM_PROFILE" ]; then
-    if [[ -s $PWD/.bashrc ]]; then
-        source $PWD/.bashrc
-    else
-        source ${GBP_HOME}/.bashrc
-    fi
-else
-    source ${GBP_HOME}/.bashrc
-fi
+# Aliases and other setup shared with bash (GBP_HOME is set by .zshenv)
+source ${GBP_HOME}/.shrc
 
 # Run initialisation script
 export ZSHCONFIG=${GBP_HOME}/.zsh-config
@@ -56,34 +28,44 @@ fi
 
 # https://gist.github.com/ctechols/ca1035271ad134841284
 # https://carlosbecker.com/posts/speeding-up-zsh
+# Do a full (checked) compinit at most once a day.  The glob qualifier
+# (N.mh+24) matches the dump only if it is older than 24 hours; unlike
+# 'stat', it is portable between macOS and Linux.
+# compinit only rewrites the dump when it changes, so touch it after a
+# full run; otherwise every startup after the first day would be a full run.
 autoload -Uz compinit
-if [ $(date +'%j') != $(stat -f '%Sm' -t '%j' ${GBP_HOME}/.zcompdump) ]; then
-    compinit
+_gbp_zcompdump=${GBP_HOME}/.zcompdump
+_gbp_zcompdump_stale=( ${_gbp_zcompdump}(N.mh+24) )
+if [[ ! -s $_gbp_zcompdump || -n $_gbp_zcompdump_stale ]]; then
+    compinit -d $_gbp_zcompdump
+    touch $_gbp_zcompdump
 else
-   compinit -C
+   compinit -C -d $_gbp_zcompdump
 fi
+unset _gbp_zcompdump _gbp_zcompdump_stale
 
 # Report profiling (if activated)
 if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zprof
 fi
 
-[ -f ${GBP_HOME}/.fzf.zsh ] && source ${GBP_HOME}/.fzf.zsh
+# Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
+if [[ -f ${GBP_HOME}/.fzf.zsh ]]; then
+    source ${GBP_HOME}/.fzf.zsh
+fi
 
-export PATH="$HOME/.poetry/bin:$PATH"
+# Tab completion for juliaup and julia channel selection (juliaup's bin dir
+# is put on PATH by .profile; keep juliaup from editing this file with
+# 'juliaup config modifypath false')
+if [[ -f ${GBP_HOME}/.julia/juliaup/completions/zsh.zsh ]]; then
+    source ${GBP_HOME}/.julia/juliaup/completions/zsh.zsh
+fi
 
-# # >>> conda initialize >>>
-# # !! Contents within this block are managed by 'conda init' !!
-# __conda_setup="$('/Users/gpoole/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-# if [ $? -eq 0 ]; then
-#     eval "$__conda_setup"
-# else
-#     if [ -f "/Users/gpoole/miniconda3/etc/profile.d/conda.sh" ]; then
-#         . "/Users/gpoole/miniconda3/etc/profile.d/conda.sh"
-#     else
-#         export PATH="/Users/gpoole/miniconda3/bin:$PATH"
-#     fi
-# fi
-# unset __conda_setup
-# # <<< conda initialize <<<
+# Final zsh dedupe pass after all init scripts mutate the paths
+typeset -gU cdpath fpath path
 
+# End the GBPENV_DEBUG trace (see .zshenv; login shells end it in .zlogin)
+if [[ -n $_gbp_debug && ! -o login ]]; then
+    unsetopt xtrace
+    unset _gbp_debug
+fi

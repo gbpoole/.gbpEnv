@@ -1,0 +1,51 @@
+#!/bin/sh
+# Migrations: bring an existing install up to date after a change to how the
+# configuration is laid out (see GLOSSARY.md).  Run by 'make migrate', which
+# 'init' and 'update' run for you:
+#
+#     cd "$GBP_HOME"; make -f .gbpEnv/Makefile migrate
+#
+# Usage: migrate.sh INSTALL_DIR
+#
+# Every step must be safe to run again and again: it acts, or prints a
+# notice, only when it finds what it is looking for, and is silent
+# otherwise.  Never delete or overwrite a file here; tell the user what to
+# do instead.  Add new steps at the end, headed with the date and the change
+# (ADR or commit) they support.
+
+set -u
+dir=${1:?usage: migrate.sh INSTALL_DIR}
+
+notice() { printf 'gbpEnv migrate: %s\n' "$*"; }
+
+# 2026-12, ADR 0004: Machine settings live in .gbpenv-config.local.  Start
+# one, and point out the Options a cluster used to get from its hostname.
+if [ ! -e "$dir/.gbpenv-config.local" ]; then
+    cat > "$dir/.gbpenv-config.local" << 'EOF'
+# Machine settings for this machine (ADR 0004): values for the Options that
+# .gbpenv-config lists, with their defaults.  Not tracked by gbpEnv.  e.g.
+#
+#     GBP_QUEUE_TYPE=SLURM
+#
+# Code to run at startup on this machine goes in .profile.local instead.
+EOF
+    notice "created $dir/.gbpenv-config.local for this machine's Options."
+    notice "  Clusters usually need GBP_QUEUE_TYPE (e.g. SLURM), and GBP_USE_CONDA=true"
+    notice "  where conda is wanted; see $dir/.gbpenv-config for every Option."
+fi
+
+# 2026-12, ADR 0003: .profile sets up cargo and juliaup itself, so their
+# installers' lines in Local additions now run twice.
+for f in .profile.local .zshenv.local; do
+    if [ -f "$dir/$f" ] && grep -q -E '\.cargo/env|juliaup' "$dir/$f"; then
+        notice "$dir/$f has cargo or juliaup lines that .profile now covers; remove them."
+    fi
+done
+
+# 2026-12, ADR 0003: juliaup must not edit the startup files.
+if command -v juliaup > /dev/null 2>&1 \
+    && juliaup config modifypath 2> /dev/null | grep -q "'true'"; then
+    notice "juliaup still edits startup files; run 'juliaup config modifypath false'."
+fi
+
+exit 0

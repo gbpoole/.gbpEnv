@@ -10,3 +10,14 @@
         zcompile "$zcompdump"
     fi
 } &!
+
+# End the GBPENV_DEBUG trace (see .zshenv)
+if [[ -n $_gbp_debug ]]; then
+    unsetopt xtrace
+    unset _gbp_debug
+fi
+
+# Login action: run interactive logins to remote (non-Mac) hosts in tmux
+if [[ -o interactive && $OSTYPE != darwin* ]]; then
+    gbp_tmux_attach
+fi

@@ -29,7 +29,8 @@ VERSION-gd=2.2.5
 VERSION-openssl=1.1.1k
 VERSION-cfitsio=3450
 VERSION-fftw2=2.1.5
-VERSION-fftw3=3.3.8
+VERSION-fftw3=3.3.10
+VERSION-pyenv-default=3.14.3
 PLATFORM-node=${GBP_NODE_PLATFORM}
 
 # Set install directory
@@ -78,7 +79,7 @@ ccls-download:
 	@git clone --recursive https://github.com/MaskRay/ccls
 ccls-config:
 ccls-build:
-	@cd ccls; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=~/3rd_Party/ ..
+	@cd ccls; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
 ccls-install:
 	@cd ccls/build; make install
 ccls-clean:
@@ -175,8 +176,21 @@ pyenv-build:
 pyenv-install:
 	@git clone https://github.com/pyenv/pyenv.git ${GBP_HOME}/.pyenv
 	@git clone https://github.com/pyenv/pyenv-virtualenv.git ${GBP_HOME}/.pyenv/plugins/pyenv-virtualenv
-	@git clone https://github.com/pyenv/pyenv-update.git $(pyenv root)/plugins/pyenv-update
+	@git clone https://github.com/pyenv/pyenv-update.git ${GBP_HOME}/.pyenv/plugins/pyenv-update
 pyenv-clean:
+
+# The default Python environment that interactive shells activate (named by
+# GBP_PYENV_DEFAULT_ENV in .profile); also made the 'pyenv global' version.
+# Safe to re-run, e.g. after changing VERSION-pyenv-default.
+PYENV_DEFAULT_ENV = $(or ${GBP_PYENV_DEFAULT_ENV},default)
+.PHONY: pyenv-default
+pyenv-default:
+	pyenv install -s ${VERSION-pyenv-default}
+	@link="$$(pyenv root)/versions/${PYENV_DEFAULT_ENV}"; \
+	    if [ -L "$$link" ] && [ ! -e "$$link" ]; then rm "$$link"; fi
+	pyenv prefix ${PYENV_DEFAULT_ENV} > /dev/null 2>&1 || \
+	    pyenv virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
+	pyenv global ${PYENV_DEFAULT_ENV}
 
 ############
 ## Poetry ##
@@ -195,7 +209,7 @@ rust-download:
 rust-config:
 rust-build:
 rust-install:
-	@curl https://sh.rustup.rs -sSf | sh
+	@curl https://sh.rustup.rs -sSf | sh -s -- --no-modify-path
 rust-clean:
 
 ####################
@@ -220,7 +234,7 @@ fzf-download:
 fzf-config:
 fzf-build:
 fzf-install:
-	@cd ${GBP_HOME}/.fzf;./install
+	@cd ${GBP_HOME}/.fzf;./install --key-bindings --completion --no-update-rc
 fzf-clean:
 
 ###########################
@@ -296,7 +310,7 @@ libgit2-download:
 	@git clone https://github.com/libgit2/libgit2.git
 libgit2-config:
 libgit2-build:
-	@cd libgit2; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=~/3rd_Party/ ..
+	@cd libgit2; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
 libgit2-install:
 	@cd libgit2/build; make install
 libgit2-clean:
@@ -513,10 +527,10 @@ fftw3-config:
 	@mkdir build-fftw3-dp
 	@mkdir build-fftw3-sp-mpi
 	@mkdir build-fftw3-dp-mpi
-	@cd build-fftw3-sp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-float
-	@cd build-fftw3-dp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ 
-	@cd build-fftw3-sp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi --enable-float
-	@cd build-fftw3-dp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi
+	@cd build-fftw3-sp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-float --enable-threads
+	@cd build-fftw3-dp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-threads
+	@cd build-fftw3-sp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi --enable-float --enable-threads
+	@cd build-fftw3-dp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi --enable-threads
 fftw3-build:
 	@cd build-fftw3-sp;make -j 4
 	@cd build-fftw3-dp;make -j 4

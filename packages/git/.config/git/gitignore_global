@@ -8,3 +8,7 @@
 # ctags stuff
 .tags
 
+# gbpEnv stuff
+.tmux-sessionizer.sh
+
+**/.claude/settings.local.json

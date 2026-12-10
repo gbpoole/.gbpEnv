@@ -25,7 +25,7 @@ gbp_run.make_script(){
         echo "# Setup system environment" >> ${filename_script}
         # This is needed because the SLURM manager does not pass this to the script
         echo "export GBP_HOME=$GBP_HOME"  >> ${filename_script}
-        echo "source \${GBP_HOME}/.bashrc" >> ${filename_script}
+        echo "source \${GBP_HOME}/.profile" >> ${filename_script}
         echo >> ${filename_script}
         
         if [ ! -z "$gbp_prj" ]; then 

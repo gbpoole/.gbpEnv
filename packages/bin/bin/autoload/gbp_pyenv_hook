@@ -1,0 +1,42 @@
+# vim:syntax=sh
+# vim:filetype=sh
+
+# Prompt hook that activates the pyenv virtualenv chosen for the current
+# directory (and deactivates it on leaving), like pyenv-virtualenv's own
+# _pyenv_virtualenv_hook.  Asking pyenv takes about a quarter of a second,
+# so only do so when something that decides the choice has changed: the
+# version file that applies here (as found by pyenv-version-file) and its
+# contents, PYENV_VERSION, or the active environment.  The state is
+# exported, so child shells that inherit it don't ask either.  (Creating
+# a virtualenv that an existing version file already names takes effect
+# at the next change, e.g. a cd.)
+gbp_pyenv_hook() {
+    local ret=$? dir file= line versions
+    for dir in ${PYENV_DIR:+"$PYENV_DIR"} "$PWD"; do
+        while :; do
+            if [ -f "$dir/.python-version" ]; then
+                file=$dir/.python-version
+                break 2
+            fi
+            [ -n "$dir" ] || break
+            dir=${dir%/*}
+        done
+    done
+    file=${file:-${PYENV_ROOT}/version}
+    versions="$file:"
+    if [ -f "$file" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            versions="$versions$line;"
+        done < "$file"
+    fi
+
+    if [ "$_GBP_PYENV_HOOK_KEY" != "$PYENV_VERSION|$VIRTUAL_ENV|$PYENV_VIRTUAL_ENV|$versions" ]; then
+        if [ -n "${VIRTUAL_ENV-}" ]; then
+            eval "$(command pyenv sh-activate --quiet || command pyenv sh-deactivate --quiet || true)" || true
+        else
+            eval "$(command pyenv sh-activate --quiet || true)" || true
+        fi
+        export _GBP_PYENV_HOOK_KEY="$PYENV_VERSION|$VIRTUAL_ENV|$PYENV_VIRTUAL_ENV|$versions"
+    fi
+    return $ret
+}

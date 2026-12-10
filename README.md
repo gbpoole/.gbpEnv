@@ -1,6 +1,4 @@
-[![Build Status](https://travis-ci.org/gbpoole/.gbpEnv.svg?branch=master)](https://travis-ci.org/gbpoole/.gbpEnv) 
 [![Codacy Badge](https://api.codacy.com/project/badge/Grade/75e7e351b3f447d1925bfbc5f0d35b96)](https://www.codacy.com/app/gbpoole/.gbpEnv?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=gbpoole/.gbpEnv&amp;utm_campaign=Badge_Grade)
-[![codecov](https://codecov.io/gh/gbpoole/.gbpEnv/branch/master/graph/badge.svg)](https://codecov.io/gh/gbpoole/.gbpEnv)
 
 .gbpENV
 =======
@@ -17,34 +15,62 @@ export INSTALL_PATH=$HOME
 cd $INSTALL_PATH
 git clone https://github.com/gbpoole/.gbpEnv.git
 ```
-- Make sure that any old or default config files are moved out of the way:
+- Make sure that any old or default config files are moved out of the way (a pre-existing `.profile` or `.zshenv`, often written by installers, is kept automatically as `.profile.local` / `.zshenv.local`):
 ```bash
-mkdir .default_config; mv .bash* .zsh* .default_config
+mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .default_config
 ```
 - Perform the install:
 ```bash
 make -f .gbpEnv/Makefile
 ```
+- Configure this machine.  The install creates `$INSTALL_PATH/.gbpenv-config.local`, which is not part of the repo: set this machine's values there for any of the Options listed (with their defaults) in `.gbpEnv/packages/bash/.gbpenv-config`.  For example, on a cluster:
+```bash
+GBP_QUEUE_TYPE=SLURM
+GBP_USE_CONDA=true
+```
+Never put anything specific to one machine (hostnames, usernames, paths) in the repo's files; it is public.
+
+Updating an install:
+--------------------
+```bash
+cd $INSTALL_PATH
+make -f .gbpEnv/Makefile update
+```
+This pulls the current branch, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `make -f .gbpEnv/Makefile migrate` on its own after pulling by hand.
 
 Some advantages of this setup:
 ------------------------------
-- In instances where you are sharing an account (eg. SHARED_LOGIN) with someone else on a system (eg. IP_ADDRESS), you can have your own configuration somewhere other than $HOME and have your own defaults by logging in like this:
+- In instances where you are sharing an account (eg. SHARED_LOGIN) with someone else on a system (eg. IP_ADDRESS), you can have your own configuration somewhere other than $HOME and have your own defaults by logging in like this, with bash:
 ```bash
 ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH; bash --rcfile .bashrc"
+```
+or with zsh:
+```bash
+ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH && ZDOTDIR=\$PWD exec zsh -l"
 ```
 - You don't have your home directory managed by git, which can create unnecessary overhead with tools (like zsh) which monitor the current directory's repository status
 - Clear separation of files which are part of this repository (all indicated as links) and those which are not.
 - When managing dot files with Stow, you have more fine-grained control over your install.  You can install different applications to different systems.
-- System branching can be handled by the repository and it's install, reducing complexity.
+- Differences between systems are handled by the repository (by OS) and by each machine's own `.gbpenv-config.local` (everything else), so no machine's details are published.
 
 Additional notes
 ----------------
 - To configure Python, this system is set-up to work best when you do the following:
-	- Install `pyenv` as follows:
+	- Install `pyenv` and create the default Python environment as follows:
 ```bash
 cd INSTALL_PATH/3rd_Party ; make pyenv
 ```
-Then, exit and start a new shell.  A recent version of python will be installed and a default environment created.
+Then exit and start a new shell, and run:
+```bash
+cd INSTALL_PATH/3rd_Party ; make pyenv-default
+```
+This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
+- Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Option values go in `.gbpenv-config.local` (above); machine-specific code goes in `.profile.local`, `.shrc.local` or `.zshenv.local` in the install directory, which run last; see `docs/adr/0004-machine-settings-outside-the-repo.md`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
+
+Session and architecture docs
+-----------------------------
+- Use `HANDOFF.md` for session handoff state (current focus, completed work, next actions, blockers).
+- Use `docs/adr/` for Architecture Decision Records (long-lived decision history and tradeoffs).
 
 ___
 

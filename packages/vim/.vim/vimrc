@@ -197,7 +197,8 @@ endif
 " ### PLUGINS ### {{{
 " Load plugins {{{
 
-" Install vim-plug automatically if absent
+" Install vim-plug automatically if absent (into vim's own runtime directory,
+" hence ~ rather than $GBP_HOME)
 if has('win32') && empty(glob('~/vimfiles/autoload/plug.vim'))
     echohl Error
     echo "\nVim-plug has not been installed. Installing now ..."
@@ -210,7 +211,7 @@ elseif !has('win32') && empty(glob('~/.vim/autoload/plug.vim'))
 endif
 
 " Check for fzf
-if empty(glob('~/.fzf'))
+if empty(glob('$GBP_HOME/.fzf'))
     echohl Error
     echo "\nfzf has not been installed.  From a shell, please run the following:\n\n   cd $GBP_HOME/3rd_Party\n   make fzf\n\nand try again."
     echohl None
@@ -272,7 +273,7 @@ call plug#begin()
     Plug 'PhilRunninger/nerdtree-buffer-ops'
 
     " Fuzzy searching (fzf etc.)
-    Plug 'junegunn/fzf', { 'dir': '~/.fzf', 'do': './install --all' } | Plug 'junegunn/fzf.vim'
+    Plug 'junegunn/fzf', { 'dir': '$GBP_HOME/.fzf', 'do': './install --bin' } | Plug 'junegunn/fzf.vim'
     Plug 'mileszs/ack.vim'
 
     " Linting
@@ -750,13 +751,6 @@ nmap <leader>ca  <Plug>(coc-codeaction-selected)
 " These two are required for neocomplete
 " let g:jedi#completions_enabled = 0
 " let g:jedi#auto_vim_configuration = 0
-
-" Ensure conda paths are being used (see https://github.com/cjrh/vim-conda/issues/15)
-" let s:custom_sys_paths = system('~/miniconda3/bin/python -c "import sys; print(sys.path)"')
-" py3 << EOF
-" import vim, sys, ast
-" sys.path.extend(ast.literal_eval(vim.eval("s:custom_sys_paths")))
-" EOF
 
 let g:jedi#force_py_version = 3
 let g:jedi#popup_on_dot = 0

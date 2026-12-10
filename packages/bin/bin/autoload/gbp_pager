@@ -3,30 +3,12 @@
 
 gbp_pager() {
 
-    # If this is running through a pipe, then just pass it through to cat
-    if [ ! -t 1 ]; then
-        gbp_pager_cmd(){
-            cat "$@"
-        }
-    else 
-        # Set system dependant behavior
-        if [ ! command -v bat &> /dev/null ]; then
-           gbp_pager_cmd(){
-               cat "$@"
-           }
-        else
-           gbp_pager_cmd(){
-               bat "$@"
-           }
-        fi
-    fi
-
-    # Actually process the inputs
-    if [[ -p /dev/stdin ]]; then
-        gbp_pager_cmd < /dev/stdin
+    # If output is going to a pipe or file (or bat isn't installed), use plain cat.
+    # Otherwise use bat as a pager.  Both read stdin when given no files,
+    # whether it's a pipe, a redirect or a heredoc.
+    if [ ! -t 1 ] || ! command -v bat > /dev/null 2>&1; then
+        command cat "$@"
     else
-        gbp_pager_cmd "$@"
+        bat "$@"
     fi
-
-    return 0
 }
