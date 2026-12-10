@@ -5,7 +5,10 @@
 ########################################################################
 # Run it from here ('make <target>'), or let 'gbpenv deps install [<name>]'
 # run it, which skips what is already installed.  docs/dependencies.md lists
-# what gbpEnv depends on and which target installs each.  Each target meant
+# what gbpEnv depends on and which target installs each.  On macOS, 'gbpenv
+# deps install' uses Homebrew instead where it has the Dependency, and
+# Homebrew comes before this directory on every search path there (see the
+# end of .profile); on Linux, this is where they come from.  Each target meant
 # to be run by hand has a line '#> <usage> | <description>' above it, which
 # 'make help' lists.  Versions are pinned, as the Zsh plugins' are; move one
 # by editing it here.
@@ -78,6 +81,23 @@ VERSION-gd = 2.2.5
 VERSION-cfitsio = 3450
 VERSION-fftw2 = 2.1.5
 VERSION-fftw3 = 3.3.10
+
+# Where newer releases of those are tagged: the git repo, and the prefix of
+# its release tags.  On the machine that moves the Pins (GBP_UPDATES_PINS),
+# the daily update check compares them ('make upstreams' lists them), and
+# the Login report names the newer ones.
+UPSTREAM-neovim = https://github.com/neovim/neovim.git v
+UPSTREAM-fzf = https://github.com/junegunn/fzf.git v
+UPSTREAM-ripgrep = https://github.com/BurntSushi/ripgrep.git
+UPSTREAM-fd = https://github.com/sharkdp/fd.git v
+UPSTREAM-bat = https://github.com/sharkdp/bat.git v
+UPSTREAM-tmux = https://github.com/tmux/tmux.git
+UPSTREAM-tpm = https://github.com/tmux-plugins/tpm.git v
+UPSTREAM-pyenv = https://github.com/pyenv/pyenv.git v
+UPSTREAM-pyenv-virtualenv = https://github.com/pyenv/pyenv-virtualenv.git v
+UPSTREAM-uv = https://github.com/astral-sh/uv.git
+UPSTREAM-poetry = https://github.com/python-poetry/poetry.git
+UPSTREAM-node = https://github.com/nodejs/node.git v
 
 #############
 ## Helpers ##
@@ -486,6 +506,13 @@ fftw3-install:
 	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw3-$(v) && make install &&) true
 fftw3-clean:
 	rm -rf $(BUILD)/build-fftw3-* $(BUILD)/fftw3.tar.gz $(BUILD)/fftw-$(VERSION-fftw3)
+
+# '<name> <pinned version> <repo> [<tag prefix>]' for each UPSTREAM- above
+# (the pinned version without the tag prefix, e.g. tpm's v3.1.0 as 3.1.0)
+.PHONY: upstreams
+upstreams:
+	@$(foreach n,$(patsubst UPSTREAM-%,%,$(filter UPSTREAM-%,$(.VARIABLES))),\
+	    $(ECHO) "$(n) $(patsubst $(word 2,$(UPSTREAM-$(n)))%,%,$(VERSION-$(n))) $(UPSTREAM-$(n))";)
 
 ##############
 # Print help #

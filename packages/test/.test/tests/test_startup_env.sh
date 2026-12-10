@@ -51,6 +51,19 @@ for sh in bash zsh; do
     fi
 done
 
+# On macOS, Homebrew comes before 3rd_Party on every search path
+# (docs/dependencies.md): print each where it doesn't
+if [ -d /opt/homebrew ]; then
+    order=$(mktemp)
+    printf '%s\n' 'for v in PATH LIBRARY_PATH LD_LIBRARY_PATH CPATH PKG_CONFIG_PATH; do' \
+        '    eval "p=\$$v"; b=${p%%/opt/homebrew/*}; t=${p%%$HOME/3rd_Party/*}' \
+        '    [ ${#b} -lt ${#t} ] || echo $v' 'done' > $order
+    for sh in bash zsh; do
+        assert "clean_shell $sh -l '. $order' | tr -d '\r'" ""
+    done
+    rm -f $order
+fi
+
 # Non-interactive login shells get the environment but not the aliases
 assert "has_bin bash -l" "yes"
 assert "has_bin zsh -l" "yes"

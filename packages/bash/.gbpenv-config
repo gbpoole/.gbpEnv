@@ -56,10 +56,16 @@
 # the Core ones
 : ${GBP_DEPS_WANTED:=}
 
+# Core Dependencies this machine does without (space-separated, e.g.
+# 'pyenv-default' on a cluster whose Python comes from its modules, where
+# the files a Python takes up count against a quota): neither installed nor
+# checked
+: ${GBP_DEPS_UNWANTED:=}
+
 # 'make init' installs the missing Core Dependencies (and those
 # GBP_DEPS_WANTED names).  false where they come from elsewhere.
 : ${GBP_DEPS_INSTALL:=true}
 
 export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH GBP_LOGIN_REPORT \
     GBP_UPDATE_CHECK GBP_UPDATE_DAYS GBP_BREW_UPDATE_DAYS GBP_UPDATES_PINS \
-    GBP_DEPS_WANTED GBP_DEPS_INSTALL
+    GBP_DEPS_WANTED GBP_DEPS_UNWANTED GBP_DEPS_INSTALL

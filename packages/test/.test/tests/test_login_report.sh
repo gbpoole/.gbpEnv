@@ -31,6 +31,16 @@ git -C $repo commit -q -m install
 git -C $repo push -q -u origin main 2> /dev/null
 mkdir -p $home/.cache/gbpenv
 
+# A pinned Dependency (in a copy of 3rd_Party/Makefile, with only it to look
+# up) whose upstream has tagged newer releases, a release candidate and a
+# date
+git init -q $tmp/tagged
+git -C $tmp/tagged commit -q --allow-empty -m one
+for tag in v1.0 v1.2 v1.10 v2.0-rc1 v20200101.1 nightly; do git -C $tmp/tagged tag $tag; done
+mkdir -p $repo/packages/3rd_Party/3rd_Party
+sed '/^UPSTREAM-/d' .gbpEnv/packages/3rd_Party/3rd_Party/Makefile > $repo/packages/3rd_Party/3rd_Party/Makefile
+printf 'VERSION-fake = 1.2\nUPSTREAM-fake = %s v\n' $tmp/tagged >> $repo/packages/3rd_Party/3rd_Party/Makefile
+
 # A minimal PATH with git (and bash, for the background update check)
 testpath=$(dirname $(command -v git)):/usr/bin:/bin:/usr/sbin:/sbin
 
@@ -104,6 +114,17 @@ Dependencies to install: fakecore, oldtool 1.5 (needs 2.0)"
 Dependencies to install: fakecore, oldtool 1.5 (needs 2.0), fakeopt"
     echo "oldtool 2.1" > $home/.cache/gbpenv/deps
     assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore"
+    assert "problems $sh GBP_DEPS_UNWANTED=fakecore" "Dependencies to install with the package manager: nosuch"
+    # On macOS with Homebrew, one with a formula is one gbpEnv installs
+    mkdir -p $tmp/brewbin
+    printf '#!/bin/sh\n' > $tmp/brewbin/brew
+    chmod +x $tmp/brewbin/brew
+    deps="$deps
+nosuchbrewed required any cmd:nosuchtool - - nosuch-formula"
+    assert "problems $sh 'GBP_OS=Mac PATH=$tmp/brewbin:$testpath'" "Dependencies to install with the package manager: nosuch, maconly
+Dependencies to install: fakecore, nosuchbrewed"
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch, nosuchbrewed
 Dependencies to install: fakecore"
     rm -rf $home/tpm $home/.cache/gbpenv/deps
     deps='sh required any cmd:sh - -'
@@ -197,8 +218,11 @@ Dependencies to install: fakecore"
 
     # Plugins with newer upstream commits, where this machine moves the Pins
     # (p1's upstream is at 'two'; the Pin is 'one')
+    # ... and pinned Dependencies with newer releases (1.10, the highest
+    # release: not the candidate or the date)
     run $sh gbpenv_refresh GBP_UPDATES_PINS=true
-    assert "problems $sh GBP_UPDATES_PINS=true" "Zsh plugins with newer upstream commits: p1"
+    assert "problems $sh GBP_UPDATES_PINS=true" "Zsh plugins with newer upstream commits: p1
+Newer releases of pinned Dependencies: fake 1.10"
     assert "problems $sh GBP_UPDATES_PINS=false" ""
     healthy
 

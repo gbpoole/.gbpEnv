@@ -93,7 +93,7 @@ takes the default: yes, or no for a slow fix).
   -n               list the fixes that would run, and run none
   --only a,b       consider only these checks
   --skip a,b       leave these checks out
-Checks: deps_manual deps plugins pins update update_check update_age migrate brew plugins_upstream
+Checks: deps_manual deps plugins pins update update_check update_age migrate brew plugins_upstream deps_upstream
 EOF
 }
 
@@ -228,22 +228,25 @@ dep_check() {
 # with $1 'list', list them by tier.  Fails when a wanted one is missing,
 # too old or broken.
 deps_scan() {
-    local name tier os probe min target tiers=required heading line note mark versions= failed=0
+    local name tier os probe min target formula tiers=required heading line note mark versions= failed=0
     _gbpenv_style
     [ "${1:-}" = list ] && _gbpenv_title dependencies
     for tiers in required core optional research; do
         heading=
-        while read -r name tier os probe min target; do
+        while read -r name tier os probe min target formula; do
             [ "$tier" = "$tiers" ] || continue
             case $os in mac) [ "$GBP_OS" = Mac ] || continue ;; linux) [ "$GBP_OS" = linux ] || continue ;; esac
             dep_check "$name" "$probe" "$min"
             [ -n "$dep_version" ] && versions="$versions$name $dep_version
 "
-            if [ "$target" = - ]; then
-                note="install it with the package manager"
-            else
+            if gbp_deps_installable "$target" "$formula"; then
                 note="gbpenv deps install $name"
+            else
+                note="install it with the package manager"
             fi
+            case " ${GBP_DEPS_UNWANTED:-} " in
+                *" $name "*) [ "$dep_state" = ok ] || note="left out by GBP_DEPS_UNWANTED" ;;
+            esac
             if gbp_deps_wanted "$name" "$tier" "$os"; then
                 case $dep_state in
                     ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note=${min#-} note=${note:+($note or later)} ;;
@@ -274,7 +277,23 @@ deps_scan() {
         done <<< "$gbp_deps"
     done
     mkdir -p "$_gbpenv_cache" && printf '%s' "$versions" > "$_gbpenv_cache/deps"
+    [ "${1:-}" = list ] && deps_files
     return $failed
+}
+
+# The files (inodes) what 'gbpenv deps install' installs takes up, for
+# machines with a quota on them
+deps_files() {
+    local dir n counts= tilde='~'
+    # (~/.tmux/plugins: where tmux looks)
+    for dir in "$GBP_HOME/3rd_Party" "$PYENV_ROOT" "$GBP_HOME/.fzf" "$HOME/.tmux/plugins" \
+            "$GBP_HOME/.cargo" "$GBP_HOME/.rustup"; do
+        [ -d "$dir" ] || continue
+        n=$(find "$dir" 2> /dev/null | wc -l)
+        counts="$counts, ${dir/#$HOME/$tilde} $((n))"
+    done
+    [ -n "$counts" ] && echo "${_gbp_c_dim}Files (inodes): ${counts#, }${_gbp_c_reset}"
+    return 0
 }
 
 # Install Dependencies: those named, or else the wanted ones that are
@@ -282,7 +301,7 @@ deps_scan() {
 # --force.  With --init (as 'make init' runs it), only when the
 # GBP_DEPS_INSTALL Option is on.
 deps_install() {
-    local force= init= name tier os probe min target failed=0 todo= wanted
+    local force= init= name tier os probe min target formula failed=0 wanted
     while [ $# -gt 0 ]; do
         case $1 in
             --force) force=1 ;;
@@ -300,7 +319,7 @@ deps_install() {
     done
     _gbpenv_style
     # (in the list's order, so that e.g. tmux comes before tpm)
-    while read -r name tier os probe min target; do
+    while read -r name tier os probe min target formula; do
         [ -n "$name" ] || continue
         if [ -n "${wanted:-}" ]; then
             case " $wanted " in *" $name "*) ;; *) continue ;; esac
@@ -315,6 +334,18 @@ deps_install() {
         if [ "$dep_state" = broken ] && [ -z "$force" ]; then
             echo "$_gbp_c_accent==>$_gbp_c_reset bat cache --build"
             bat cache --build || failed=1
+            continue
+        fi
+        # On macOS, Homebrew's, when there is one (it comes first on PATH)
+        if [ "$GBP_OS" = Mac ] && [ "${formula:--}" != - ] && command -v brew > /dev/null 2>&1; then
+            if brew list --versions "$formula" > /dev/null 2>&1; then
+                echo "$_gbp_c_accent==>$_gbp_c_reset $name: brew upgrade $formula"
+                brew upgrade "$formula" || failed=1
+            else
+                echo "$_gbp_c_accent==>$_gbp_c_reset $name: brew install $formula"
+                brew install "$formula" || failed=1
+            fi
+            hash -r
             continue
         fi
         case $target in

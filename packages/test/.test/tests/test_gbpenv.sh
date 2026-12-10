@@ -195,8 +195,12 @@ Core: installed by gbpEnv
 Optional: GBP_DEPS_WANTED adds them to the checks
   - fakeopt        missing   gbpenv deps install fakeopt
 Research: GBP_DEPS_WANTED adds them to the checks
-  - fakeres        missing   gbpenv deps install fakeres"
+  - fakeres        missing   gbpenv deps install fakeres
+Files (inodes): ~/3rd_Party 2"
 assert_raises "gbpenv deps" 1
+# GBP_DEPS_UNWANTED leaves a Core one out
+assert "env_vars=\"\$env_vars GBP_DEPS_UNWANTED=fakecore\" gbpenv deps | grep fakecore" \
+    "  - fakecore       missing   left out by GBP_DEPS_UNWANTED"
 assert "cat $cache/deps" "oldtool 1.5"
 assert "env_vars=\"\$env_vars GBP_DEPS_WANTED=fakeopt\" gbpenv deps | grep fakeopt" \
     "  ! fakeopt        missing   gbpenv deps install fakeopt"
@@ -214,6 +218,17 @@ healthy
 assert "gbpenv deps install fakeres sh | grep -v '==>'" "sh: installed already (--force installs it again)"
 assert "calls" "make -C $home/3rd_Party fakeres GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
 assert_raises "gbpenv deps install nonesuch" 2
+# On macOS, one with a Homebrew formula comes from Homebrew (whose stub says
+# it has it already, so upgrades it)
+deps="$deps
+brewed core any cmd:brewedtool - 3rd_Party/brewed brewed-formula"
+healthy
+gbpenv deps install brewed > /dev/null
+assert "calls" "brew list --versions brewed-formula
+brew upgrade brewed-formula"
+healthy
+env_vars="$env_vars GBP_OS=linux" gbpenv deps install brewed > /dev/null
+assert "calls" "make -C $home/3rd_Party brewed GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
 # with --init (from 'make init'), nothing when the GBP_DEPS_INSTALL Option is off
 healthy
 env_vars="$env_vars GBP_DEPS_INSTALL=false" gbpenv deps install --init > /dev/null 2>&1

@@ -112,15 +112,16 @@ if [ "$GBP_OS" = 'Mac' ]; then
     export COPYFILE_DISABLE=1
 
     # Homebrew, here so that the tool checks below (e.g. luarocks) find
-    # what it installs.  Its bin dirs are put back in front of everything
-    # near the end of this file.
+    # what it installs.  It is put back in front of everything, 3rd_Party
+    # included, near the end of this file.
     add2path -q -f /usr/local/bin
     add2path -q -f /usr/local/sbin
     add2path -q -f /opt/homebrew/bin
     add2path -q -f /opt/homebrew/opt/llvm/bin
 
     # Library and header search paths.  Each dir is added to the front, so
-    # they are listed here in reverse order of preference.
+    # they are listed here in reverse order of preference; Homebrew's go
+    # back in front near the end of this file.
     for _gbp_dir in /opt/homebrew/opt /opt/homebrew/lib ${GBP_HOME}/3rd_Party/lib ${GBP_HOME}/my_code/lib; do
         add2path -q -f -v LIBRARY_PATH $_gbp_dir
         add2path -q -f -v LD_LIBRARY_PATH $_gbp_dir
@@ -227,12 +228,24 @@ if command -v luarocks &> /dev/null; then
     add2path -q -f ${HOME}/.luarocks/bin
 fi
 
-# Keep Homebrew ahead of everything else on macOS
+# On macOS, Homebrew comes before everything else, 3rd_Party included, on
+# every search path: it is how the Dependencies are installed and updated
+# there, and 3rd_Party only fills in what it doesn't have
+# (docs/dependencies.md).  So this stays after everything above that adds
+# to these paths.
 if [ "$GBP_OS" = 'Mac' ]; then
     add2path -q -f /usr/local/sbin
     add2path -q -f /usr/local/bin
     add2path -q -f /opt/homebrew/sbin
     add2path -q -f /opt/homebrew/bin
+    for _gbp_dir in /opt/homebrew/opt /opt/homebrew/lib; do
+        add2path -q -f -v LIBRARY_PATH $_gbp_dir
+        add2path -q -f -v LD_LIBRARY_PATH $_gbp_dir
+    done
+    add2path -q -f -v CPATH /opt/homebrew/include
+    add2path -q -f -v INCLUDE /opt/homebrew/include
+    add2path -q -f -v PKG_CONFIG_PATH /opt/homebrew/lib/pkgconfig
+    unset _gbp_dir
 fi
 
 

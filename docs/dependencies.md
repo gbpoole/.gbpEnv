@@ -7,9 +7,9 @@ The tools and libraries gbpEnv uses but doesn't ship. Each is in one of four tie
 - **Optional**: one feature needs it, and goes quietly without it.
 - **Research**: libraries for research code.
 
-Optional and research Dependencies are installed when asked for (`gbpenv deps install <name>`), or on any machine whose `GBP_DEPS_WANTED` Option names them, which then has them installed and checked like Core ones.
+Optional and research Dependencies are installed when asked for (`gbpenv deps install <name>`), or on any machine whose `GBP_DEPS_WANTED` Option names them, which then has them installed and checked like Core ones. A machine's `GBP_DEPS_UNWANTED` Option does the opposite for Core ones: those it names are neither installed nor checked there. A cluster whose Python comes from its modules might set `GBP_DEPS_UNWANTED=pyenv-default`, since a Python takes some 50,000 files out of an inode quota.
 
-The list itself, with how to tell whether each is there, its minimum version and the make target that installs it, is `packages/bin/bin/lib/deps.sh`. `test_dependencies.sh` checks that it and this page agree, and that every target exists.
+The list itself is `packages/bin/bin/lib/deps.sh`. For each Dependency it holds how to tell whether it's there, its minimum version, the make target that installs it and its Homebrew formula. `test_dependencies.sh` checks that it and this page agree, and that every target exists.
 
 ## Commands
 
@@ -19,7 +19,20 @@ gbpenv deps install                # install the wanted ones (Core, and GBP_DEPS
 gbpenv deps install tmux gsl       # install these (--force: even if they're there)
 ```
 
-`gbpenv deps install` runs the target in `3rd_Party/Makefile` (or, for Stow, `.gbpEnv/Makefile`) and skips anything already there at its minimum version, wherever it came from. On macOS, Homebrew's copies are left alone. Run from `3rd_Party`, `make help` lists the targets with their pinned versions. Release builds are used where the project publishes them (statically linked on Linux, so they run whatever the distribution). Everything else is built from source.
+`gbpenv deps install` skips anything already there at its minimum version, wherever it came from. Otherwise:
+
+- **On macOS with Homebrew**, it runs `brew install <formula>` (or `brew upgrade`), so Homebrew installs and updates it along with everything else (`brew upgrade`, which the Login report reminds you of). Only a Dependency with no formula (tpm, pyenv, FFTW 2, ...) comes from `3rd_Party`.
+- **Everywhere else**, including all Linux machines, it runs the target in `3rd_Party/Makefile` (or, for Stow, `.gbpEnv/Makefile`). Run from `3rd_Party`, `make help` lists the targets with their pinned versions. Release builds are used where the project publishes them (statically linked on Linux, so they run whatever the distribution). Everything else is built from source. Homebrew isn't used on Linux; ADR 0006 says why. In short: compute clusters give no root, Homebrew there needs its own glibc and gcc, and it takes some 15 times the files (inodes) gbpEnv's own builds do.
+
+`gbpenv deps` ends with how many files (inodes) its installs take up (`3rd_Party`, `.pyenv`, `.fzf`, tmux's plugins, Rust), for machines with a quota on them.
+
+### Search order
+
+**On macOS, Homebrew comes before `3rd_Party` on every search path:** `PATH`, `LIBRARY_PATH`, `LD_LIBRARY_PATH`, `CPATH`, `INCLUDE` and `PKG_CONFIG_PATH`. So Homebrew's copy of a tool or library is the one used, and `3rd_Party` only fills in what Homebrew doesn't have. `.profile` puts Homebrew back in front at its end, after everything else that adds to those paths, and `test_startup_env.sh` checks the order. On Linux, `3rd_Party` comes before the system's own directories.
+
+### Pinned versions
+
+The versions in `3rd_Party/Makefile` are moved by hand: edit the version there, then run `gbpenv tests-linux-deps`. On the machine that moves the Pins (the `GBP_UPDATES_PINS` Option), the daily update check also looks up each pinned Dependency's latest release tag (its `UPSTREAM-` line there), and the Login report lists those with newer releases.
 
 The Login report has two checks: Dependencies that `gbpenv deps install` can install (its fix), and those to install with the package manager. Versions come from what `gbpenv deps` (also run by `gbpenv status` and `gbpenv deps install`) last recorded, because checking one means starting it, and the report starts nothing.
 

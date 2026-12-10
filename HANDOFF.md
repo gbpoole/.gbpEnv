@@ -33,6 +33,12 @@ Use this file as the canonical handoff between sessions.
     now fall back to cat); `ls` colour via `gls` on Apple Silicon; git's `core.editor`
     dropped (uses `$EDITOR`, now nvim first); tmux copies with pbcopy on macOS; tmux no
     longer clones tpm itself; Node.js on PATH from `3rd_Party/node` (Migration notice).
+- Homebrew (grilled): not on Linux (no root, glibc, inode quotas on clusters; numbers in
+  ADR 0006). On macOS `gbpenv deps install` uses `brew` where a Dependency has a formula
+  (new column in deps.sh), and Homebrew comes before 3rd_Party on every search path (end
+  of `.profile`; `test_startup_env.sh` checks). Update check lists newer releases of the
+  pinned versions (`UPSTREAM-` lines, `make upstreams`; `deps_upstream` check).
+  `GBP_DEPS_UNWANTED` leaves Core ones out; `gbpenv deps` shows inode counts.
 - gbpPrompt folded into gbpEnv (ADR 0005 Update): Pure 1.28.5 is the plugin submodule,
   `.zsh-config/gbpPrompt.zsh` applies the look (from `scripts/prompt.zsh`), `plugins.zsh`
   keeps `PS4` across plugins; Migration notice for the old `plugins/gbpPrompt` checkout.

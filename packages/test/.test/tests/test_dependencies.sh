@@ -9,13 +9,14 @@
 doc=.gbpEnv/docs/dependencies.md
 
 malformed=
-while read -r name tier os probe min target rest <&3; do
+while read -r name tier os probe min target formula rest <&3; do
     [ -n "$name" ] || continue
     case $tier in required|core|optional|research) ;; *) malformed="$malformed $name" ;; esac
     case $os in any|mac|linux) ;; *) malformed="$malformed $name" ;; esac
     case $probe in cmd:?*|dir:?*|lib:?*) ;; *) malformed="$malformed $name" ;; esac
     case $min in -|[0-9]*) ;; *) malformed="$malformed $name" ;; esac
     case $target in -|3rd_Party/?*|gbpEnv/?*) ;; *) malformed="$malformed $name" ;; esac
+    case $formula in -|[a-z]*) ;; *) malformed="$malformed $name" ;; esac
     [ -z "$rest" ] || malformed="$malformed $name"
     # A row of the docs' tables names it
     grep -qE "^\| ([^|]*[ ,])?$name([ ,][^|]*)? \|" $doc || malformed="$malformed $name(docs)"
