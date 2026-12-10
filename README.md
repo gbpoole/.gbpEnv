@@ -38,9 +38,13 @@ Updating an install:
 ```bash
 gbpenv update        # or: cd $INSTALL_PATH; make -f .gbpEnv/Makefile update
 ```
-This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `gbpenv migrate` on its own after pulling by hand.
+This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  It shows the new commits, the Pins that moved and any Migration notices; make's own output goes to `.cache/gbpenv/logs/update.log` (`gbpenv update -v` shows it as it goes).  Run `gbpenv migrate` on its own after pulling by hand.
 
-Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  Each item is marked `!` (act now) or `•` (when convenient), with roughly how long its fix takes, learned from the fix's last few runs on that machine.  `gbpenv fix` offers to fix each item, and `gbpenv status` checks for updates there and then.  Run `gbpenv` on its own for a menu of everything it can do, or `gbpenv help` for the list.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags.
+Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  Each item is marked `!` (act now) or `•` (when convenient), with roughly how long its fix takes, learned from the fix's last few runs on that machine.  `gbpenv fix` offers to fix each item, and `gbpenv status` shows the install's branch and how it stands against its upstream, checks for updates there and then, and shows the report.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags; `gbpenv config` lists them with this machine's values, and `gbpenv config edit` changes those.
+
+The `gbpenv` command:
+---------------------
+`gbpenv help` lists its Commands, `gbpenv <command> -h` explains one, and `gbpenv` on its own shows them in a menu.  Tab completes them in bash and zsh, along with Package, test, Dependency and plugin names.  `gbpenv cd [<place>]` goes to the repo, or to a Package, `3rd_Party`, the cache or the Install directory (`cd -` comes back); in a script it prints the path instead.  Make targets are plumbing: `gbpenv help make` lists them and `gbpenv make <target>` runs one.
 
 Zsh plugins:
 ------------

@@ -32,7 +32,7 @@ gbpenv deps install tmux gsl       # install these (--force: even if they're the
 
 ### Pinned versions
 
-The versions in `3rd_Party/Makefile` are moved by hand: edit the version there, then run `gbpenv tests-linux-deps`. On the machine that moves the Pins (the `GBP_UPDATES_PINS` Option), the daily update check also looks up each pinned Dependency's latest release tag (its `UPSTREAM-` line there), and the Login report lists those with newer releases.
+The versions in `3rd_Party/Makefile` are moved by hand: edit the version there, then run `gbpenv make tests-linux-deps`. On the machine that moves the Pins (the `GBP_UPDATES_PINS` Option), the daily update check also looks up each pinned Dependency's latest release tag (its `UPSTREAM-` line there), and the Login report lists those with newer releases.
 
 The Login report has two checks: Dependencies that `gbpenv deps install` can install (its fix), and those to install with the package manager. Versions come from what `gbpenv deps` (also run by `gbpenv status` and `gbpenv deps install`) last recorded, because checking one means starting it, and the report starts nothing.
 
@@ -54,7 +54,7 @@ The Login report has two checks: Dependencies that `gbpenv deps install` can ins
 
 | Name | Used by | Without it | Installed as |
 |---|---|---|---|
-| fzf | fzf-tab completion, Ctrl-R history search, the `gbpenv` menu, `tmux-sessionizer` | zsh's own completion menu; no menu | `${GBP_HOME}/.fzf`, at a pinned tag |
+| fzf (0.35 or later) | fzf-tab completion, Ctrl-R history search, the `gbpenv` menu, `tmux-sessionizer` | zsh's own completion menu; a numbered `gbpenv` menu | `${GBP_HOME}/.fzf`, at a pinned tag |
 | nvim (0.11 or later) | the editor (`EDITOR`, the `vi`/`vim` aliases, git) | vim or vi | release build |
 | rg | Neovim's grep | no grep in Neovim | release build |
 | tmux (3.2 or later) | attaching at login (off macOS), the sessionizer, popups | no tmux | built from source, with its own libevent and ncurses; needs yacc (`bison` from the package manager) |

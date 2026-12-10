@@ -39,13 +39,13 @@ These are the colours Kanagawa wave itself gives the same meanings (its diagnost
 ```sh
 . "${GBP_HOME}/.gbpEnv/packages/bin/bin/lib/palette.sh"   # (gbpenv-checks.sh already does)
 gbp_palette_colours          # sets _gbp_c_<role>, _gbp_c_bold, _gbp_c_reset
-gbp_palette_glyphs           # sets _gbp_g_warning, _gbp_g_info, _gbp_g_ok, _gbp_g_rule
+gbp_palette_glyphs           # sets _gbp_g_warning, _gbp_g_info, _gbp_g_ok, _gbp_g_error, _gbp_g_rule
 printf '%s\n' "${_gbp_c_warning}${_gbp_g_warning} Disk nearly full${_gbp_c_reset}"
 ```
 
 - `gbp_palette_colours [auto|always|never]`: with `auto` (the default) colour is on only when standard output is a terminal, `TERM` isn't `dumb` and `NO_COLOR` isn't set; otherwise every `_gbp_c_*` is empty, so the same code prints plain text. It uses 24-bit colour when `COLORTERM` is `truecolor` or `24bit`, and each colour's nearest xterm 256-colour otherwise (precomputed in `palette.sh`).
 - `gbp_palette_hex <role>` sets `_gbp_hex` to the role's colour as `#RRGGBB`, for zsh prompts (`%F{#7E9CD8}`).
-- `gbp_palette_glyphs`: `!`, `•`, `✓` and `─` in a UTF-8 locale; `!`, `-`, `ok` and `-` otherwise. They are plain Unicode, not Nerd Font icons, so they show in any terminal, over SSH included.
+- `gbp_palette_glyphs`: `!`, `•`, `✓`, `✗` and `─` in a UTF-8 locale; `!`, `-`, `ok`, `x` and `-` otherwise. They are plain Unicode, not Nerd Font icons, so they show in any terminal, over SSH included.
 
 `gbp_palette_fzf` is fzf's `--color` option in these colours (its own mapping of Kanagawa names to fzf's parts, as Kanagawa's fzf theme does).
 

@@ -10,6 +10,7 @@ Use this file as the canonical handoff between sessions.
 - [x] Phase 2: gbpPrompt rebuilt on current Pure.
 - [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
 - [x] Dependencies (ADR 0006, `docs/dependencies.md`), on branch `dependencies`.
+- [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`, quiet `update`/`deps install`. Not yet committed.
 
 ## Status
 - Branch: `dependencies`, from `master` (PRs #1 and #2 merged 2026-12-10)
@@ -17,6 +18,25 @@ Use this file as the canonical handoff between sessions.
 - Owner: gbpoole
 
 ## Recently Completed
+- `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
+  - One table of Commands (`status update fix deps cd config package plugin test migrate
+    make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion
+    and errors.  Unknown words fail with a "did you mean" instead of reaching make;
+    plumbing is `gbpenv make <target>` (`gbpenv help make` lists them).  `gbpenv install
+    <pkg>` is now `gbpenv package install <pkg>`; the Login report's submodule fixes use
+    `gbpenv make submodules-init`.
+  - Menu: fzf (0.35 or later, now its minimum) in a bordered, grouped, aligned list with a
+    preview of each Command's help, then second pickers (multi-select for Packages, tests,
+    Dependencies); it echoes the command it runs.  Newer fzf options (gutter, ghost,
+    footer, adaptive height) only where `fzf --help` lists them.  Numbered list otherwise.
+  - Completion: `gbpenv __complete`, used by zsh's `_gbpenv` and `.bashrc`.
+  - `gbpenv cd [<place>]` prints a path; the Shared function `gbpenv` does the `cd` at an
+    interactive prompt only (bash scripts inherit it, so `$(gbpenv cd)` must still print).
+  - `status` starts with the install's branch, commit, upstream state and last
+    update/migrate (`make migrate` now records `last-migrate`).  `config` lists the
+    Options with value and source (local, inherited, default); `config edit`.
+  - `update` and `deps install` summarise, with logs in `.cache/gbpenv/logs`; `-v`
+    streams (and `fix -v` passes it on).
 - Dependencies (asked for: required/optional inventory, 3rd_Party targets, status checks):
   - `bin/lib/deps.sh` lists every one in four tiers (Required, Core, Optional, Research)
     with a probe, minimum version and make target; `docs/dependencies.md` describes them;

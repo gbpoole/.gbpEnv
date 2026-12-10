@@ -258,7 +258,7 @@ _gbpenv_check_plugins() {
     [ -n "$missing" ] || return 0
     _gbpenv_msg="Zsh plugins missing: ${missing#, }"
     _gbpenv_level=warning
-    _gbpenv_fix="gbpenv submodules-init PATHS='${paths# }'"
+    _gbpenv_fix="gbpenv make submodules-init PATHS='${paths# }'"
     _gbpenv_job="submodules 60"
 }
 
@@ -292,7 +292,7 @@ EOF
     [ -n "$off" ] || return 0
     _gbpenv_msg="Submodules not at their Pins: ${off#, }"
     _gbpenv_level=warning
-    _gbpenv_fix="gbpenv submodules-init PATHS='${offpaths# }'"
+    _gbpenv_fix="gbpenv make submodules-init PATHS='${offpaths# }'"
     _gbpenv_job="submodules 60"
 }
 
@@ -409,7 +409,7 @@ _gbpenv_check_plugins_upstream() {
 
 # Dependencies with newer releases than 3rd_Party/Makefile pins, on the
 # machine that moves the Pins (moved by hand: edit the version there, then
-# run 'gbpenv tests-linux-deps')
+# run 'gbpenv make tests-linux-deps')
 _gbpenv_check_deps_upstream() {
     [ "$GBP_UPDATES_PINS" = true ] || return 0
     [ -n "$_gbpenv_s_deps_behind" ] || return 0
@@ -455,9 +455,14 @@ _gbpenv_rule() {
     printf '%s\n' "$_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1} $_gbp_c_rule${fill// /$r}$_gbp_c_reset"
 }
 
-# Print the title rule: 'gbpEnv', then $1
+# Print the title rule: 'gbpEnv', then $1; just $1 when _gbpenv_continued
+# is set (under another title, as in 'gbpenv status')
 _gbpenv_title() {
     local r=$_gbp_g_rule
+    if [ -n "${_gbpenv_continued:-}" ]; then
+        _gbpenv_rule "$1" "${2:-$1}"
+        return
+    fi
     _gbpenv_rule "gbpEnv $r$r $1" \
         "$_gbp_c_accent$_gbp_c_bold""gbpEnv$_gbp_c_reset $_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1}"
 }

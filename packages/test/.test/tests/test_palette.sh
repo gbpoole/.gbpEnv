@@ -32,9 +32,9 @@ for sh in bash zsh; do
     assert "on_tty \"env -i PATH=/usr/bin:/bin TERM=xterm-256color NO_COLOR=1 $(command -v $sh) -c '. $palette; gbp_palette_colours; printf %s \\\$_gbp_c_ok'\"" ""
 
     # Glyphs
-    last='gbp_palette_glyphs; echo "$_gbp_g_warning $_gbp_g_info $_gbp_g_ok $_gbp_g_rule"'
-    assert "run LANG=en_AU.UTF-8" "! • ✓ ─"
-    assert "run LANG=C" "! - ok -"
+    last='gbp_palette_glyphs; echo "$_gbp_g_warning $_gbp_g_info $_gbp_g_ok $_gbp_g_error $_gbp_g_rule"'
+    assert "run LANG=en_AU.UTF-8" "! • ✓ ✗ ─"
+    assert "run LANG=C" "! - ok x -"
 done
 
 # end of test suite

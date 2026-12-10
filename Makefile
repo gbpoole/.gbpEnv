@@ -130,6 +130,7 @@ packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 migrate:
 	@mkdir -p ${REPORT_DIR}
 	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR} | tee ${REPORT_DIR}/migrate-notices
+	@date +%s > ${REPORT_DIR}/last-migrate
 
 ##########
 # Update #

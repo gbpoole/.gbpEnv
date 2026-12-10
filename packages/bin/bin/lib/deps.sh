@@ -35,7 +35,7 @@ cc              required any   cmd:cc                             -     -       
 bash            required any   cmd:bash                           -     -                       bash
 zsh             required any   cmd:zsh                            5.8   3rd_Party/zsh           zsh
 stow            required any   cmd:stow                           -     gbpEnv/stow             stow
-fzf             core     any   cmd:fzf                            -     3rd_Party/fzf           fzf
+fzf             core     any   cmd:fzf                            0.35  3rd_Party/fzf           fzf
 nvim            core     any   cmd:nvim                           0.11  3rd_Party/neovim        neovim
 rg              core     any   cmd:rg                             -     3rd_Party/ripgrep       ripgrep
 tmux            core     any   cmd:tmux                           3.2   3rd_Party/tmux          tmux

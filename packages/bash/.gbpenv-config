@@ -38,16 +38,16 @@
 # network.
 : ${GBP_UPDATE_CHECK:=true}
 
-# Days after a 'make update' before the Login report suggests another
+# Days after a 'gbpenv update' before the Login report suggests another
 : ${GBP_UPDATE_DAYS:=14}
 
 # Days after a 'brew update' before the Login report suggests another
 # (macOS)
 : ${GBP_BREW_UPDATE_DAYS:=7}
 
-# This machine moves the Pins of the Zsh plugins (with 'make
-# zsh-plugins-update'), so the Login report says when their upstreams have
-# new commits.  Other machines get new Pins from 'make update'.
+# This machine moves the Pins of the Zsh plugins (with 'gbpenv plugin
+# update'), so the Login report says when their upstreams have new
+# commits.  Other machines get new Pins from 'gbpenv update'.
 : ${GBP_UPDATES_PINS:=false}
 
 # Optional and research Dependencies this machine wants (names from

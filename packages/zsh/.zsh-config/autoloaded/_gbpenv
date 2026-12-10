@@ -1,0 +1,8 @@
+#compdef gbpenv
+# vim:syntax=zsh
+
+# Completion for gbpenv: the script lists the candidates for the word after
+# those already typed ('gbpenv __complete'), each '<word>:<description>'
+local -a candidates
+candidates=(${(f)"$(command gbpenv __complete ${words[2,CURRENT-1]} 2> /dev/null)"})
+_describe -t gbpenv gbpenv candidates

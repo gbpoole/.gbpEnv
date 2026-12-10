@@ -66,6 +66,19 @@ if [ -f ${GBP_HOME}/.fzf.bash ]; then
     source ${GBP_HOME}/.fzf.bash
 fi
 
+# Tab completion for gbpenv: the script lists the candidates for the word
+# after those already typed, each '<word>:<description>'
+_gbpenv_complete() {
+    # (the words before IFS changes: bash 3.2 joins a slice with it)
+    local -a before=("${COMP_WORDS[@]:1:COMP_CWORD-1}")
+    local IFS=$'\n' line words=
+    for line in $(command gbpenv __complete "${before[@]}" 2> /dev/null); do
+        words+=${line%%:*}$'\n'
+    done
+    COMPREPLY=($(compgen -W "$words" -- "${COMP_WORDS[COMP_CWORD]}"))
+}
+complete -F _gbpenv_complete gbpenv
+
 # Tab completion for juliaup and julia channel selection
 if [ -f "${GBP_HOME}/.julia/juliaup/completions/bash.sh" ]; then
     source "${GBP_HOME}/.julia/juliaup/completions/bash.sh"

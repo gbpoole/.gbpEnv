@@ -1,0 +1,34 @@
+# vim:syntax=sh
+# vim:filetype=sh
+
+# gbpenv, at an interactive shell's prompt: 'gbpenv cd [<place>]' (or
+# 'gbpenv .') goes to the directory the gbpenv script prints, as 'cd' would
+# ('cd -' comes back), and so does picking 'cd' from the menu.  Anything
+# else, and anything in a script (bash ones inherit this function) or in
+# $(...), is the script's alone, so there 'gbpenv cd' prints the path.
+gbpenv() {
+    local dir file rc
+    case $- in *i*) ;; *) command gbpenv "$@"; return ;; esac
+    if [ ! -t 1 ]; then
+        command gbpenv "$@"
+        return
+    fi
+    case ${1:-} in
+        cd|.)
+            case ${2:-} in
+                -h|--help) command gbpenv "$@"; return ;;
+            esac
+            dir=$(command gbpenv "$@") || return
+            cd "$dir" ;;
+        '')
+            file=$(mktemp "${TMPDIR:-/tmp}/gbpenv-cd.XXXXXX") || { command gbpenv; return; }
+            GBPENV_CD_FILE=$file command gbpenv
+            rc=$?
+            dir=
+            [ -s "$file" ] && read -r dir < "$file"
+            rm -f "$file"
+            [ -n "$dir" ] && cd "$dir"
+            return $rc ;;
+        *) command gbpenv "$@" ;;
+    esac
+}
