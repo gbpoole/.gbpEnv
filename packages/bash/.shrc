@@ -107,8 +107,8 @@ fi
 
 # ls
 if [ "$GBP_OS" = 'Mac' ]; then
-    if [ -e '/usr/local/bin/gls' ]; then
-        alias ls='/usr/local/bin/gls --color=auto'
+    if command -v gls > /dev/null 2>&1; then
+        alias ls='gls --color=auto'
     else
         alias ls='ls -C'
     fi

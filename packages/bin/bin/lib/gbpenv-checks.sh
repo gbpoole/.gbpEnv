@@ -18,8 +18,9 @@
 # 'git ls-tree'), so the report is quick and works offline.  What needs the
 # network, whether gbpEnv or a Pin is behind its upstream, comes from the
 # status file that gbpenv_refresh writes in the background, at most once a
-# day, when the GBP_UPDATE_CHECK Option is on.
-gbpenv_checks="plugins pins update update_check update_age migrate brew plugins_upstream"
+# day, when the GBP_UPDATE_CHECK Option is on, and, on the machine that
+# moves the Pins, whether newer releases of the pinned Dependencies exist.
+gbpenv_checks="deps_manual deps plugins pins update update_check update_age migrate brew plugins_upstream deps_upstream"
 
 # This file, for running gbpenv_refresh in the background
 if [ -n "$ZSH_VERSION" ]; then
@@ -28,6 +29,7 @@ else
     _gbpenv_lib=${BASH_SOURCE[0]}
 fi
 . "${_gbpenv_lib%/*}/palette.sh"
+. "${_gbpenv_lib%/*}/deps.sh"
 
 # Set the paths and the time, and read the status file
 _gbpenv_init() {
@@ -39,7 +41,7 @@ _gbpenv_init() {
     fi
     _gbpenv_now=${EPOCHSECONDS:-$(date +%s)}
     _gbpenv_s_checked= _gbpenv_s_head= _gbpenv_s_upstream= _gbpenv_s_ahead=0
-    _gbpenv_s_behind=0 _gbpenv_s_plugins_behind= _gbpenv_s_error= _gbpenv_s_last_ok=
+    _gbpenv_s_behind=0 _gbpenv_s_plugins_behind= _gbpenv_s_deps_behind= _gbpenv_s_error= _gbpenv_s_last_ok=
     local key value
     # How long each fix's job took, its last few runs: '<job> <seconds>...'
     if [ -f "$_gbpenv_cache/durations" ]; then
@@ -53,7 +55,7 @@ _gbpenv_init() {
     [ -f "$_gbpenv_cache/status" ] || return 0
     while IFS='=' read -r key value; do
         case $key in
-            checked|head|upstream|ahead|behind|plugins_behind|error|last_ok)
+            checked|head|upstream|ahead|behind|plugins_behind|deps_behind|error|last_ok)
                 eval "_gbpenv_s_$key=\$value" ;;
         esac
     done < "$_gbpenv_cache/status"
@@ -185,6 +187,61 @@ gbpenv_save_pins() {
         && mv "$_gbpenv_cache/pins.tmp" "$_gbpenv_cache/pins"
 }
 
+# Set _gbpenv_deps_missing to the wanted Dependencies (deps.sh) that are
+# missing or, as of the versions 'gbpenv deps' last recorded, too old, each
+# as '<name>' or '<name> <version> (needs <minimum>)', comma-separated: those
+# 'gbpenv deps install' can install when $1 is 'target', else the rest.
+# Set _gbpenv_deps_names to their names, space-separated.
+_gbpenv_deps_scan() {
+    [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
+    local name tier os probe min target formula key value version
+    _gbpenv_deps_missing= _gbpenv_deps_names=
+    while read -r name tier os probe min target formula; do
+        [ -n "$name" ] || continue
+        if gbp_deps_installable "$target" "$formula"; then
+            [ "$1" = target ] || continue
+        else
+            [ "$1" = target ] && continue
+        fi
+        gbp_deps_wanted "$name" "$tier" "$os" || continue
+        if ! gbp_deps_present "$probe"; then
+            _gbpenv_deps_missing="$_gbpenv_deps_missing, $name"
+        elif [ "$min" != - ] && [ -f "$_gbpenv_cache/deps" ]; then
+            version=
+            while read -r key value; do
+                [ "$key" = "$name" ] && version=$value
+            done < "$_gbpenv_cache/deps"
+            [ -n "$version" ] && gbp_deps_version_lt "$version" "$min" || continue
+            _gbpenv_deps_missing="$_gbpenv_deps_missing, $name $version (needs $min)"
+        else
+            continue
+        fi
+        _gbpenv_deps_names="$_gbpenv_deps_names $name"
+    done <<EOF
+$gbp_deps
+EOF
+    _gbpenv_deps_missing=${_gbpenv_deps_missing#, }
+    _gbpenv_deps_names=${_gbpenv_deps_names# }
+}
+
+# Dependencies missing or too old that gbpEnv can install
+_gbpenv_check_deps() {
+    _gbpenv_deps_scan target
+    [ -n "$_gbpenv_deps_missing" ] || return 0
+    _gbpenv_msg="Dependencies to install: $_gbpenv_deps_missing"
+    _gbpenv_level=warning
+    _gbpenv_fix="gbpenv deps install $_gbpenv_deps_names"
+    _gbpenv_job="deps 300"
+}
+
+# Dependencies missing or too old that come from the system's package manager
+_gbpenv_check_deps_manual() {
+    _gbpenv_deps_scan
+    [ -n "$_gbpenv_deps_missing" ] || return 0
+    _gbpenv_msg="Dependencies to install with the package manager: $_gbpenv_deps_missing"
+    _gbpenv_level=warning
+}
+
 # Zsh plugins whose submodules aren't initialised
 _gbpenv_check_plugins() {
     local name missing= paths=
@@ -201,7 +258,7 @@ _gbpenv_check_plugins() {
     [ -n "$missing" ] || return 0
     _gbpenv_msg="Zsh plugins missing: ${missing#, }"
     _gbpenv_level=warning
-    _gbpenv_fix="gbpenv submodules-init PATHS='${paths# }'"
+    _gbpenv_fix="gbpenv make submodules-init PATHS='${paths# }'"
     _gbpenv_job="submodules 60"
 }
 
@@ -235,7 +292,7 @@ EOF
     [ -n "$off" ] || return 0
     _gbpenv_msg="Submodules not at their Pins: ${off#, }"
     _gbpenv_level=warning
-    _gbpenv_fix="gbpenv submodules-init PATHS='${offpaths# }'"
+    _gbpenv_fix="gbpenv make submodules-init PATHS='${offpaths# }'"
     _gbpenv_job="submodules 60"
 }
 
@@ -294,18 +351,44 @@ _gbpenv_check_update_age() {
     _gbpenv_job="update 120"
 }
 
-# Notices from the last Migration run, which only a person can act on
-_gbpenv_check_migrate() {
-    local n=0 line
+# Set _gbpenv_notices to the last Migration run's notices, a line
+# '<notice><tab><fix>' each, where the fix is the shell code a step gave
+# with notice_fix (empty for one to deal with by hand), and
+# _gbpenv_notices_n to how many there are.  In the record, a notice's
+# further lines are indented, and its fix is one of them ('  fix: ...').
+_gbpenv_read_notices() {
+    local line text= fix= tab='	'
+    _gbpenv_notices= _gbpenv_notices_n=0
     [ -s "$_gbpenv_cache/migrate-notices" ] || return 0
-    while read -r line; do
-        n=$((n + 1))
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=${line#"gbpEnv migrate: "}
+        case $line in
+            '') continue ;;
+            "  fix: "*) fix=${line#"  fix: "}; continue ;;
+            " "*) text="$text ${line#"${line%%[! ]*}"}"; continue ;;
+        esac
+        if [ -n "$text" ]; then
+            _gbpenv_notices="$_gbpenv_notices$text$tab$fix
+"
+            _gbpenv_notices_n=$((_gbpenv_notices_n + 1))
+        fi
+        text=$line fix=
     done < "$_gbpenv_cache/migrate-notices"
-    _gbpenv_count $n "Migration notice"
+    if [ -n "$text" ]; then
+        _gbpenv_notices="$_gbpenv_notices$text$tab$fix
+"
+        _gbpenv_notices_n=$((_gbpenv_notices_n + 1))
+    fi
+}
+
+# Notices from the last Migration run, which a person must act on: 'gbpenv
+# fix' lists each, offering the fixes that come with them
+_gbpenv_check_migrate() {
+    _gbpenv_read_notices
+    [ "$_gbpenv_notices_n" -gt 0 ] || return 0
+    _gbpenv_count $_gbpenv_notices_n "Migration notice"
     _gbpenv_msg="$_gbpenv_w to act on"
     _gbpenv_level=info
-    _gbpenv_fix="gbpenv migrate"
-    _gbpenv_job="migrate 5"
 }
 
 # Time since Homebrew last fetched its updates (macOS)
@@ -350,6 +433,19 @@ _gbpenv_check_plugins_upstream() {
     _gbpenv_job="plugins_update 180"
 }
 
+# Dependencies with newer releases than 3rd_Party/Makefile pins, on the
+# machine that moves the Pins (moved by hand: edit the version there, then
+# run 'gbpenv make tests-linux-deps')
+_gbpenv_check_deps_upstream() {
+    [ "$GBP_UPDATES_PINS" = true ] || return 0
+    [ -n "$_gbpenv_s_deps_behind" ] || return 0
+    _gbpenv_head
+    [ "$_gbpenv_head_sha" = "$_gbpenv_s_head" ] || return 0
+    _gbpenv_w=${_gbpenv_s_deps_behind#,}
+    _gbpenv_msg="Newer releases of pinned Dependencies: ${_gbpenv_w//,/, }"
+    _gbpenv_level=info
+}
+
 # Run check $1, setting the _gbpenv_* results, and _gbpenv_est to roughly
 # how long its fix takes
 gbpenv_check() {
@@ -385,9 +481,14 @@ _gbpenv_rule() {
     printf '%s\n' "$_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1} $_gbp_c_rule${fill// /$r}$_gbp_c_reset"
 }
 
-# Print the title rule: 'gbpEnv', then $1
+# Print the title rule: 'gbpEnv', then $1; just $1 when _gbpenv_continued
+# is set (under another title, as in 'gbpenv status')
 _gbpenv_title() {
     local r=$_gbp_g_rule
+    if [ -n "${_gbpenv_continued:-}" ]; then
+        _gbpenv_rule "$1" "${2:-$1}"
+        return
+    fi
     _gbpenv_rule "gbpEnv $r$r $1" \
         "$_gbp_c_accent$_gbp_c_bold""gbpEnv$_gbp_c_reset $_gbp_c_rule$r$r$_gbp_c_reset ${2:-$1}"
 }
@@ -463,6 +564,28 @@ _gbpenv_start_refresh() {
         > /dev/null 2>&1 < /dev/null & )
 }
 
+# Set _gbpenv_latest to the highest release tagged in git repo $1 with tag
+# prefix $2 (without the prefix; releases only, e.g. 1.2.3 or 3.8a, not
+# release candidates or dates); fails when the repo doesn't answer
+_gbpenv_latest_tag() {
+    local listing sha tag v w
+    _gbpenv_latest=
+    listing=$(_gbpenv_git ls-remote --tags --refs "$1" 2> /dev/null) || return 1
+    while read -r sha tag; do
+        v=${tag#refs/tags/}
+        case $v in "$2"[0-9]*) v=${v#"$2"} ;; *) continue ;; esac
+        w=${v%[a-z]}
+        case $w in *[!0-9.]*|*..*|*.) continue ;; *.*) ;; *) continue ;; esac
+        # (a date, as in v20140110.1)
+        case ${w%%.*} in ?????*) continue ;; esac
+        if [ -z "$_gbpenv_latest" ] || gbp_deps_version_lt "$_gbpenv_latest" "$v"; then
+            _gbpenv_latest=$v
+        fi
+    done <<EOF
+$listing
+EOF
+}
+
 # git, failing rather than prompting or hanging when the network or the
 # credentials aren't there
 _gbpenv_git() {
@@ -476,7 +599,7 @@ _gbpenv_git() {
 gbpenv_refresh() {
     [ -n "$ZSH_VERSION" ] && setopt local_options sh_word_split
     local lock upstream counts ahead=0 behind=0 error= last_ok listing mode type sha sub latest
-    local plugins_behind=
+    local plugins_behind= deps_behind= upstreams name pinned url prefix
     _gbpenv_init
     lock=$_gbpenv_cache/refresh.lock
     mkdir -p "$_gbpenv_cache" || return 1
@@ -510,11 +633,23 @@ gbpenv_refresh() {
         done <<EOF
 $listing
 EOF
+        # ... and each pinned Dependency's latest release
+        upstreams=$(make -s -f "$_gbpenv_repo/packages/3rd_Party/3rd_Party/Makefile" upstreams 2> /dev/null)
+        while read -r name pinned url prefix; do
+            [ -n "$url" ] || continue
+            if ! _gbpenv_latest_tag "$url" "$prefix"; then
+                error="${error:+$error; }no answer from $name's upstream"
+            elif [ -n "$_gbpenv_latest" ] && gbp_deps_version_lt "$pinned" "$_gbpenv_latest"; then
+                deps_behind="$deps_behind,$name $_gbpenv_latest"
+            fi
+        done <<EOF
+$upstreams
+EOF
     fi
     gbpenv_save_pins
-    printf 'checked=%s\nhead=%s\nupstream=%s\nahead=%s\nbehind=%s\nplugins_behind=%s\nerror=%s\nlast_ok=%s\n' \
+    printf 'checked=%s\nhead=%s\nupstream=%s\nahead=%s\nbehind=%s\nplugins_behind=%s\ndeps_behind=%s\nerror=%s\nlast_ok=%s\n' \
         "$_gbpenv_now" "$_gbpenv_head_sha" "$upstream" "$ahead" "$behind" "$plugins_behind" \
-        "$error" "$last_ok" > "$_gbpenv_cache/status.tmp" \
+        "$deps_behind" "$error" "$last_ok" > "$_gbpenv_cache/status.tmp" \
         && mv "$_gbpenv_cache/status.tmp" "$_gbpenv_cache/status"
     rmdir "$lock" 2> /dev/null
     return 0

@@ -20,10 +20,12 @@ The zsh plugins (including the prompt) are git submodules, which the install clo
 ```bash
 mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .default_config
 ```
+- Make sure the Required Dependencies are there: git, make, perl, curl, unzip, a C compiler, bash, zsh and GNU Stow (`docs/dependencies.md`; Stow can also be built with `make -f .gbpEnv/Makefile stow`).  Building tmux needs `bison`, and building Python needs `patch` and its libraries' development headers (listed there).
 - Perform the install:
 ```bash
 make -f .gbpEnv/Makefile
 ```
+This also installs the Core Dependencies a machine is missing (fzf, Neovim, ripgrep, tmux and its plugins, pyenv and the default Python environment), at pinned versions, into `$INSTALL_PATH/3rd_Party` and the places those tools expect.  Set `GBP_DEPS_INSTALL=false` in `.gbpenv-config.local` (below) where they come from elsewhere.
 - Configure this machine.  The install creates `$INSTALL_PATH/.gbpenv-config.local`, which is not part of the repo: set this machine's values there for any of the Options listed (with their defaults) in `.gbpEnv/packages/bash/.gbpenv-config`.  For example, on a cluster:
 ```bash
 GBP_QUEUE_TYPE=SLURM
@@ -36,9 +38,13 @@ Updating an install:
 ```bash
 gbpenv update        # or: cd $INSTALL_PATH; make -f .gbpEnv/Makefile update
 ```
-This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  Run `gbpenv migrate` on its own after pulling by hand.
+This pulls the current branch, moves the submodules (zsh plugins, Neovim config) to the versions the repo pins, reinstalls every package and runs the Migrations in `.gbpEnv/migrate.sh`, which bring an existing install up to date (e.g. creating `.gbpenv-config.local`) and print what, if anything, needs doing by hand.  It shows the new commits, the Pins that moved and any Migration notices; make's own output goes to `.cache/gbpenv/logs/update.log` (`gbpenv update -v` shows it as it goes).  Run `gbpenv migrate` on its own after pulling by hand.
 
-Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  Each item is marked `!` (act now) or `•` (when convenient), with roughly how long its fix takes, learned from the fix's last few runs on that machine.  `gbpenv fix` offers to fix each item, and `gbpenv status` checks for updates there and then.  Run `gbpenv` on its own for a menu of everything it can do, or `gbpenv help` for the list.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags.
+Each login shell ends with a short report of anything about the install that needs attention (an update available, plugins missing, Migration notices, Homebrew out of date, ...), and says nothing when all is well.  Each item is marked `!` (act now) or `•` (when convenient), with roughly how long its fix takes, learned from the fix's last few runs on that machine.  `gbpenv fix` offers to fix each item, and `gbpenv status` shows the install's branch and how it stands against its upstream, checks for updates there and then, and shows the report.  The Options in `.gbpenv-config` turn the report and its update check off, or change how often it nags; `gbpenv config` lists them with this machine's values, and `gbpenv config edit` changes those.
+
+The `gbpenv` command:
+---------------------
+`gbpenv help` lists its Commands, `gbpenv <command> -h` explains one, and `gbpenv` on its own shows them in a menu.  Tab completes them in bash and zsh, along with Package, test, Dependency and plugin names.  `gbpenv cd [<place>]` goes to the repo, or to a Package, `3rd_Party`, the cache or the Install directory (`cd -` comes back); in a script it prints the path instead.  Make targets are plumbing: `gbpenv help make` lists them and `gbpenv make <target>` runs one.
 
 Zsh plugins:
 ------------
@@ -67,16 +73,8 @@ ssh -t -Y -l SHARED_LOGIN IP_ADDRESS "cd INSTALL_PATH && ZDOTDIR=\$PWD exec zsh 
 
 Additional notes
 ----------------
-- To configure Python, this system is set-up to work best when you do the following:
-	- Install `pyenv` and create the default Python environment as follows:
-```bash
-cd INSTALL_PATH/3rd_Party ; make pyenv
-```
-Then exit and start a new shell, and run:
-```bash
-cd INSTALL_PATH/3rd_Party ; make pyenv-default
-```
-This installs the Python version set in that Makefile, creates a virtualenv named `default` from it and makes it the global default; new interactive shells activate it.  Shell startup never installs anything itself.
+- Dependencies: `gbpenv deps` lists every tool gbpEnv uses, by tier (Required, Core, Optional, Research), whether each is there, and how many files (inodes) its installs take up; `gbpenv deps install [<name>...]` installs them; the Login report says what's missing.  Optional and Research ones a machine wants go in its `GBP_DEPS_WANTED` Option, and Core ones it does without in `GBP_DEPS_UNWANTED`.  On macOS they come from Homebrew where it has them, and Homebrew comes before `3rd_Party` on every search path; on Linux (Homebrew isn't used there) they are pinned builds in `3rd_Party`.  See `docs/dependencies.md`.
+- Python: the install builds pyenv's default environment (`gbpenv deps install pyenv pyenv-default` does it later): the Python version set in `3rd_Party/Makefile`, a virtualenv named `default` made from it, and the global default; new interactive shells activate it.  Shell startup never installs anything itself.
 - Shell startup is split into an Environment file (`.profile`, run once per login and inherited), Interactive files (`.shrc` shared by bash and zsh, then `.bashrc` / `.zshrc`) and Login actions; see `docs/adr/0003-split-startup-into-environment-and-interactive-files.md`.  Option values go in `.gbpenv-config.local` (above); machine-specific code goes in `.profile.local`, `.shrc.local` or `.zshenv.local` in the install directory, which run last; see `docs/adr/0004-machine-settings-outside-the-repo.md`.  Set `GBPENV_DEBUG=1` before starting a shell to diagnose startup problems.
 - Colours (the Login report, `gbpenv`) come from one Palette, the Kanagawa wave theme that Neovim uses here; see `docs/palette.md`.
 

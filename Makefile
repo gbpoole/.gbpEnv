@@ -33,8 +33,8 @@ ifeq (${STOW},)
 endif
 
 # Init (default) builds the following targets
-#> init | Install from scratch: submodules, Static directories, Packages, Migrations (the default)
-init: check_stow submodules-init static_dirs packages-install 3rd_Party_required migrate record-update
+#> init | Install from scratch: submodules, Static directories, Packages, Migrations, Dependencies (the default)
+init: check_stow submodules-init static_dirs packages-install migrate record-update deps-install
 
 ######################################################
 ## These directories are installed directly because ##
@@ -130,6 +130,7 @@ packages-reinstall: check_stow $(addsuffix .reinstall,$(PACKAGE_LIST))
 migrate:
 	@mkdir -p ${REPORT_DIR}
 	@sh ${REPO_DIR}/migrate.sh ${INSTALL_DIR} | tee ${REPORT_DIR}/migrate-notices
+	@date +%s > ${REPORT_DIR}/last-migrate
 
 ##########
 # Update #
@@ -217,15 +218,17 @@ stow.install:
 stow-clean:
 	@rm -rf ${REPO_DIR}/stow
 
-#############################
-## Required 3rd Party Code ##
-#############################
-3rd_Party_required =
-.PHONY: $(3rd_Party_required) 3rd_Party_required
-$(3rd_Party_required):
-	cd ${INSTALL_DIR}/3rd_Party/; make $@
-#> 3rd_Party_required | Build the 3rd Party code this install requires
-3rd_Party_required: $(3rd_Party_required)
+##################
+## Dependencies ##
+##################
+# The tools gbpEnv depends on (docs/dependencies.md): install the Core ones
+# and those the GBP_DEPS_WANTED Option names that are missing, unless the
+# GBP_DEPS_INSTALL Option is off.  A failure doesn't stop 'init': the
+# Login report lists what is still missing.
+.PHONY: deps-install
+#> deps-install | Install the missing Core Dependencies, and those GBP_DEPS_WANTED names
+deps-install:
+	-@GBP_HOME=${INSTALL_DIR} bash ${REPO_DIR}/packages/bin/bin/gbpenv deps install --init
 
 ##############
 # Print help #

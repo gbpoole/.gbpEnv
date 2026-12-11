@@ -4,11 +4,13 @@
 gbp_cat() {
 
     # If output is going to a pipe or file (or bat isn't installed), use plain cat.
-    # Otherwise use bat for syntax highlighting.  Both read stdin when given no
-    # files, whether it's a pipe, a redirect or a heredoc.
+    # Otherwise use bat for syntax highlighting, or plain cat when bat fails
+    # (as it does, before reading anything, when its theme cache is stale);
+    # cat then reports any error with the files.  Both read stdin when given
+    # no files, whether it's a pipe, a redirect or a heredoc.
     if [ ! -t 1 ] || ! command -v bat > /dev/null 2>&1; then
         command cat "$@"
     else
-        bat -p --pager=never "$@"
+        bat -p --pager=never "$@" 2> /dev/null || command cat "$@"
     fi
 }

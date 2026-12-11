@@ -38,6 +38,21 @@ tests-linux:
 	done; \
 	exit $${failed:-0}
 
+# Install the Core Dependencies from scratch in the same containers, as
+# 'make init' does on a new machine, then check that 'gbpenv deps' finds
+# them all.  Slow: tmux and Python are built from source.
+.PHONY: tests-linux-deps
+#> tests-linux-deps | Install the Core Dependencies in fresh Ubuntu and Rocky Linux containers (needs Docker; slow)
+tests-linux-deps:
+	@for base in $(LINUX_BASES); do \
+	    tag=gbpenv-test-deps:$$(echo $$base | sed 's|.*/||; s|:|-|'); \
+	    $(ECHO) "=== $$base"; \
+	    docker build -q -f .test/docker/Dockerfile --build-arg BASE=$$base --build-arg DEPS=true \
+	        -t $$tag .gbpEnv > /dev/null \
+	        && docker run --rm $$tag .gbpEnv/packages/bin/bin/gbpenv deps || failed=1; \
+	done; \
+	exit $${failed:-0}
+
 # Clean-up (leftovers from the retired kcov coverage targets)
 clean:
 	@rm -rf .test/kcov.tgz .test/kcov-master .test/coverage

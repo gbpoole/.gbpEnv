@@ -12,7 +12,6 @@
 [color]
 	ui = auto
 [core]
-	editor = nvim
 	excludesfile = ~/.config/git/gitignore_global
 [init]
 	defaultBranch = master

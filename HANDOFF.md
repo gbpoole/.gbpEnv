@@ -9,13 +9,64 @@ Use this file as the canonical handoff between sessions.
 - [x] Its PR (#2), merged into `master`.
 - [x] Phase 2: gbpPrompt rebuilt on current Pure.
 - [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
+- [x] Dependencies (ADR 0006, `docs/dependencies.md`).
+- [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`,
+  quiet `update`/`deps install`; `fix` offers Migration notices' own fixes.
+- [x] Both in PR #3 (branch `dependencies`), merged into `master`.
 
 ## Status
-- Branch: `master` (PRs #1 and #2 merged 2026-12-10)
-- Last verified: 2026-12-10 (after folding gbpPrompt in); suite green on macOS, Ubuntu 24.04, Rocky 9
+- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11)
+- Last verified: 2026-12-11 (gbpenv UX, Migration notice fixes); suite green on macOS, Ubuntu 24.04,
+  Rocky 9; tests-linux-deps green as of 2026-12-10
 - Owner: gbpoole
 
 ## Recently Completed
+- `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
+  - One table of Commands (`status update fix deps cd config package plugin test migrate
+    make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion
+    and errors.  Unknown words fail with a "did you mean" instead of reaching make;
+    plumbing is `gbpenv make <target>` (`gbpenv help make` lists them).  `gbpenv install
+    <pkg>` is now `gbpenv package install <pkg>`; the Login report's submodule fixes use
+    `gbpenv make submodules-init`.
+  - Menu: fzf (0.35 or later, now its minimum) in a bordered, grouped, aligned list with a
+    preview of each Command's help, then second pickers (multi-select for Packages, tests,
+    Dependencies); it echoes the command it runs.  Newer fzf options (gutter, ghost,
+    footer, adaptive height) only where `fzf --help` lists them.  Numbered list otherwise.
+  - Completion: `gbpenv __complete`, used by zsh's `_gbpenv` and `.bashrc`.
+  - `gbpenv cd [<place>]` prints a path; the Shared function `gbpenv` does the `cd` at an
+    interactive prompt only (bash scripts inherit it, so `$(gbpenv cd)` must still print).
+  - `status` starts with the install's branch, commit, upstream state and last
+    update/migrate (`make migrate` now records `last-migrate`).  `config` lists the
+    Options with value and source (local, inherited, default); `config edit`.
+  - `update` and `deps install` summarise, with logs in `.cache/gbpenv/logs`; `-v`
+    streams (and `fix -v` passes it on).
+- `gbpenv fix` never cleared Migration notices (its fix re-ran `migrate`, which by rule
+  deletes nothing, so printed them again).  Steps now attach a command with `notice_fix`
+  (a `  fix:` line under the notice); `fix` lists each notice, offers its command
+  (default no), then re-runs the Migrations.  The antidote, zsh-async, gbpPrompt,
+  juliaup and node notices have fixes.
+- Dependencies (asked for: required/optional inventory, 3rd_Party targets, status checks):
+  - `bin/lib/deps.sh` lists every one in four tiers (Required, Core, Optional, Research)
+    with a probe, minimum version and make target; `docs/dependencies.md` describes them;
+    `test_dependencies.sh` keeps the two and the targets in step.
+  - `gbpenv deps` lists them and records versions; `gbpenv deps install [--force] [names]`
+    installs the wanted ones missing or too old (skips any already there, e.g. Homebrew's).
+    `make init` runs it (`deps-install`) unless `GBP_DEPS_INSTALL=false`;
+    `GBP_DEPS_WANTED` adds Optional/Research ones per machine.
+  - Login report: `deps` (installable, fix `gbpenv deps install ...`) and `deps_manual`.
+  - 3rd_Party Makefile rewritten: pinned release builds (nvim, rg, fd, bat, uv; musl on
+    Linux), fzf/tpm/pyenv at tags, tmux from source with its own libevent and ncurses;
+    LSP, ag, libgit2, libsixel, openssl targets gone; poetry fixed, uv added; generated help.
+  - Fixes: `cat` fell back to nothing when bat's theme cache was stale (gbp_cat/gbp_pager
+    now fall back to cat); `ls` colour via `gls` on Apple Silicon; git's `core.editor`
+    dropped (uses `$EDITOR`, now nvim first); tmux copies with pbcopy on macOS; tmux no
+    longer clones tpm itself; Node.js on PATH from `3rd_Party/node` (Migration notice).
+- Homebrew (grilled): not on Linux (no root, glibc, inode quotas on clusters; numbers in
+  ADR 0006). On macOS `gbpenv deps install` uses `brew` where a Dependency has a formula
+  (new column in deps.sh), and Homebrew comes before 3rd_Party on every search path (end
+  of `.profile`; `test_startup_env.sh` checks). Update check lists newer releases of the
+  pinned versions (`UPSTREAM-` lines, `make upstreams`; `deps_upstream` check).
+  `GBP_DEPS_UNWANTED` leaves Core ones out; `gbpenv deps` shows inode counts.
 - gbpPrompt folded into gbpEnv (ADR 0005 Update): Pure 1.28.5 is the plugin submodule,
   `.zsh-config/gbpPrompt.zsh` applies the look (from `scripts/prompt.zsh`), `plugins.zsh`
   keeps `PS4` across plugins; Migration notice for the old `plugins/gbpPrompt` checkout.
@@ -103,8 +154,11 @@ Use this file as the canonical handoff between sessions.
   Migrations; act on what they print (Machine settings, cargo/juliaup lines, juliaup's
   `modifypath`). Clusters lose their hostname-based queue type until they set it.
 - `.shrc` must hold only what works in both bash and zsh.
+- `gbpenv install <pkg>` is now `gbpenv package install <pkg>`, and make targets need
+  `gbpenv make`. zsh may not complete `gbpenv` on an install until its next full
+  `compinit` (daily), or at once after removing `$GBP_HOME/.zcompdump`.
 - An install that pulls this branch by hand, not with `make update`, has no Zsh
-  plugins until `gbpenv fix` (or `make submodules-init`) clones them; meanwhile the
+  plugins until `gbpenv fix` (or `gbpenv make submodules-init`) clones them; meanwhile the
   plain prompt stands in and the Login report says so. Until an install's first
   `make update` on this branch, the report also says there's no record of one.
 

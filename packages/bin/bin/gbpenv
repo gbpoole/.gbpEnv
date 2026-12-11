@@ -2,20 +2,14 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
-# gbpenv: look after this gbpEnv install, from any directory.
+# gbpenv: look after this gbpEnv install, from any directory.  'gbpenv help'
+# lists its Commands (from the table below), 'gbpenv <command> -h' explains
+# one, and 'gbpenv' alone shows them in a menu.  Make targets are the
+# plumbing behind them, run from the Install directory, as they must be;
+# 'gbpenv make <target>' runs one by hand.
 #
-#     gbpenv                     pick a task from a menu
-#     gbpenv status              check for updates now, then show the Login report
-#     gbpenv update              update this install (pull, reinstall, migrate)
-#     gbpenv fix [options]       fix what the Login report lists ('gbpenv fix -h')
-#     gbpenv test [<name>]       run the test suite, or one test (e.g. login_report)
-#     gbpenv install <pkg>...    make <pkg>.install (also uninstall, reinstall)
-#     gbpenv plugin add <url> [<name>] | remove <name> | update
-#     gbpenv <target> [VAR=...]  run any other make target ('gbpenv help' lists them)
-#     gbpenv help
-#
-# Make targets run from the Install directory, as they must.  The menu and
-# the help list the targets from the '#>' lines in the Makefiles.
+# 'gbpenv cd' prints a path: the gbpenv Shared function (autoload/gbpenv)
+# is what changes an interactive shell's directory to it.
 
 # This script's real location, in the repo (bin/ links to it)
 self=${BASH_SOURCE[0]}
@@ -36,6 +30,108 @@ export GBP_HOME
 . "$here/lib/gbpenv-checks.sh"
 . "$here/autoload/gbp_user_validate"
 
+# The Commands: '<group>;<name>;<usage>;<summary>' a line, in the order help
+# and the menu show them.  Help, the menu, completion and the error messages
+# all read this.
+read -r -d '' commands << 'EOF'
+Everyday;status;status;Show the install, check for updates, then the Login report
+Everyday;update;update [-v];Pull, move submodules to their Pins, reinstall, migrate
+Everyday;fix;fix [-y | -n] [-v] [--only <checks>] [--skip <checks>];Fix what the Login report lists, asking about each
+Everyday;deps;deps [install [-v] [--force] [<name>...]];List the Dependencies, or install them
+Everyday;cd;cd [<place>];Go to the repo, or a Package, 3rd_Party, cache or home
+Configure;config;config [edit];List the Options and where their values come from
+Configure;package;package install | uninstall | reinstall <pkg>...;Install, uninstall or reinstall Packages with Stow
+Configure;plugin;plugin add <url> [<name>] | remove <name> | update;Add, remove or update Zsh plugins
+Develop;test;test [<name>...];Run the test suite, or the tests named
+Develop;migrate;migrate;Run the Migrations and list their notices
+Develop;make;make <target> [VAR=...];Run a make target (the plumbing behind the Commands)
+Develop;help;help [<command> | make];List the Commands, explain one, or list the make targets
+EOF
+
+# More about each Command, for 'gbpenv <command> -h' (after its usage and
+# summary)
+details() {
+    case $1 in
+        status) echo "Checks for gbpEnv updates there and then (rather than waiting for a login
+to), records the Dependencies' versions, then shows the Login report." ;;
+        update) echo "Shows the new commits, the Pins that moved and any Migration notices,
+then the Login report.  Everything else goes to a log in ~/.cache/gbpenv/logs.
+  -v               show git's and make's output as it goes" ;;
+        fix) echo "Return takes each question's default: yes, or no for a slow fix.
+  -y               fix everything, without asking
+  -n               list the fixes that would run, and run none
+  -v               show the fixes' output as they go
+  --only a,b       consider only these checks
+  --skip a,b       leave these checks out
+Checks: $gbpenv_checks" ;;
+        deps) echo "  gbpenv deps                     each Dependency, by tier: there, missing or too old
+  gbpenv deps install             install the wanted ones that are missing or too old
+  gbpenv deps install <name>...   install these
+  --force          install even those already there
+  -v               show each install's output (otherwise it goes to a log)
+See docs/dependencies.md." ;;
+        cd) echo "At a prompt it changes directory; elsewhere, as in \$(gbpenv cd), it prints
+the path.  Places:"
+            places | while IFS=$'\t' read -r name what path; do
+                printf '  %-16s %s\n' "$name" "$what"
+            done ;;
+        config) echo "  gbpenv config        every Option: its value, and whether it comes from
+                       this machine's .gbpenv-config.local, from the environment
+                       or is the default
+  gbpenv config edit   edit this machine's values in \$EDITOR" ;;
+        package) echo "Installing links a Package's files into the Install directory; reinstall
+after adding, removing or renaming files in one.  Packages: $(packages | tr '\n' ' ')" ;;
+        plugin) echo "  add <url> [<name>]   add one, last in the load order (move its line in
+                       plugins-list if needed)
+  remove <name>        remove one
+  update               move every one to its latest commit and run the tests;
+                       review and commit the result" ;;
+        test) echo "Names are the scripts in .test/tests, with or without 'test_' and '.sh'
+(e.g. 'gbpenv test login_report').  'gbpenv make tests-linux' runs the suite
+in Linux containers." ;;
+        migrate) echo "Brings an existing install up to date with the repo (migrate.sh).  The
+Login report counts its notices until the next run." ;;
+        make) echo "'gbpenv help make' lists the targets." ;;
+        help) echo "'gbpenv' alone shows the Commands in a menu." ;;
+    esac
+}
+
+# Field $2 of Command $1's line in the table ('' when there's no such one)
+command_field() {
+    local group name usage summary
+    while IFS=';' read -r group name usage summary; do
+        [ "$name" = "$1" ] || continue
+        case $2 in
+            group) echo "$group" ;;
+            usage) echo "$usage" ;;
+            summary) echo "$summary" ;;
+        esac
+        return 0
+    done <<< "$commands"
+    return 1
+}
+
+# The places 'gbpenv cd' goes: '<name>\t<description>\t<path>' a line
+places() {
+    local pkg
+    printf '%s\t%s\t%s\n' repo "the gbpEnv repo (the default)" "$repo" \
+        home "the Install directory" "$GBP_HOME" \
+        3rd_Party "where Dependencies are built" "$GBP_HOME/3rd_Party" \
+        cache "the Login report's records and logs" "$GBP_HOME/.cache/gbpenv" \
+        packages "the Packages, in the repo" "$repo/packages"
+    # (the 3rd_Party Package is in 'packages', its name taken above)
+    for pkg in $(packages); do
+        [ "$pkg" = 3rd_Party ] && continue
+        printf '%s\t%s\t%s\n' "$pkg" "the $pkg Package" "$repo/packages/$pkg"
+    done
+}
+
+packages() { ls "$repo/packages"; }
+tests() { ls "$repo/packages/test/.test/tests" | sed 's/^test_//; s/\.sh$//'; }
+plugins() {
+    sed 's/#.*//; s/[[:space:]]//g; /^$/d; /^compinit$/d' "$repo/packages/zsh/.zsh-config/plugins-list"
+}
+
 # The fixes 'gbpenv fix' runs are gbpenv commands; this one, whatever PATH is
 gbpenv() { "$here/gbpenv" "$@"; }
 
@@ -53,57 +149,241 @@ timed() {
 make_gbpenv() { (cd "$GBP_HOME" && make -f .gbpEnv/Makefile "$@"); }
 make_test() { (cd "$GBP_HOME" && make -f .test/Makefile "$@"); }
 
-# The documented targets: '<usage>|<description>' a line, for the main
+# The documented make targets: '<usage>|<description>' a line, for the main
 # Makefile, then the test one
 documented() {
     sed -n 's/^#> //p' "$repo/Makefile" | sed 's/ | /|/'
     sed -n 's/^#> //p' "$repo/packages/test/.test/Makefile" | sed 's/ | /|/'
 }
+test_targets() { sed -n 's/^#> \([^ |]*\).*/\1/p' "$repo/packages/test/.test/Makefile"; }
 
-usage() {
-    sed -n '/^# gbpenv:/,/^# Make targets/p' "$self" | sed '$d; s/^# \{0,1\}//'
+# $1 with the home directory as ~
+tilde() { local t='~'; echo "${1/#$HOME/$t}"; }
+
+# Print a heading line in the Palette's accent
+heading() { echo "$_gbp_c_bold$1$_gbp_c_reset"; }
+
+# Fail with Command $1's usage
+usage_error() {
+    echo "Usage: gbpenv $(command_field "$1" usage)" >&2
+    echo "${_gbp_c_dim}gbpenv $1 -h for more$_gbp_c_reset" >&2
+    exit 2
 }
 
+# Command $1's help: its usage, summary and details
+command_help() {
+    local usage
+    usage=$(command_field "$1" usage) || unknown "$1"
+    echo "Usage: gbpenv $usage"
+    echo
+    echo "$(command_field "$1" summary)."
+    [ -n "$(details "$1")" ] && { echo; details "$1"; }
+    return 0
+}
+
+# 'gbpenv help': the Commands, by group; or one Command's help; or the make
+# targets
 cmd_help() {
-    usage
-    echo "Make targets:"
-    documented | awk -F'|' '{ printf "    %-34s %s\n", $1, $2 }'
+    local group name usage summary last=
+    _gbpenv_style
+    case ${1:-} in
+        '') ;;
+        -h|--help) command_help help; return ;;
+        make)
+            _gbpenv_title "make targets"
+            documented | while IFS='|' read -r usage summary; do
+                printf '  %s%-32s%s %s\n' "$_gbp_c_accent" "$usage" "$_gbp_c_reset" "$summary"
+            done
+            echo "${_gbp_c_dim}Run one with gbpenv make <target>$_gbp_c_reset"
+            return 0 ;;
+        *) command_help "$1"; return ;;
+    esac
+    _gbpenv_title "gbpenv <command>"
+    while IFS=';' read -r group name usage summary; do
+        if [ "$group" != "$last" ]; then
+            heading "$group"
+            last=$group
+        fi
+        printf '  %s%-9s%s %s\n' "$_gbp_c_accent" "$name" "$_gbp_c_reset" "$summary"
+    done <<< "$commands"
+    _gbpenv_rule "gbpenv <command> -h for more; gbpenv alone for a menu" \
+        "${_gbp_c_dim}gbpenv <command> -h for more; gbpenv alone for a menu$_gbp_c_reset"
 }
 
-# Check for updates now (rather than waiting for a login to), then report
-cmd_status() {
-    _gbpenv_style
-    echo "${_gbp_c_dim}Checking for gbpEnv updates...${_gbp_c_reset}"
-    timed status gbpenv_refresh
+# Fail over word $1, which is no Command, suggesting what was probably meant
+unknown() {
+    local word=$1 group name usage summary guess=
+    case $word in
+        install|uninstall|reinstall) guess="gbpenv package $word" ;;
+        tests) guess="gbpenv test" ;;
+        .) guess="gbpenv cd" ;;
+    esac
+    if [ -z "$guess" ] && documented | cut -d'|' -f1 | cut -d' ' -f1 | grep -qxF -- "$word"; then
+        guess="gbpenv make $word"
+    fi
+    if [ -z "$guess" ]; then
+        while IFS=';' read -r group name usage summary; do
+            case $name in "$word"*) guess="gbpenv $name"; break ;; esac
+            case $word in "$name"*) guess="gbpenv $name"; break ;; esac
+            [ ${#word} -ge 3 ] && case $name in *"${word:0:3}"*) guess="gbpenv $name"; break ;; esac
+        done <<< "$commands"
+    fi
+    echo "gbpenv: no Command called '$word'${guess:+; did you mean '$guess'?}" >&2
+    echo "${_gbp_c_dim}gbpenv help lists them$_gbp_c_reset" >&2
+    exit 2
+}
+
+# Set _gbpenv_ago to how long ago epoch time $1 was, in days
+ago() {
+    _gbpenv_days_since "$1"
+    case $_gbpenv_days in
+        0) _gbpenv_ago=today ;;
+        1) _gbpenv_ago=yesterday ;;
+        *) _gbpenv_ago="$_gbpenv_days days ago" ;;
+    esac
+}
+
+# The top of 'gbpenv status' and 'gbpenv update': where the install is, its
+# branch and commit, how it stands against its upstream (as of the last
+# update check), and when it was last updated and migrated
+install_state() {
+    local ref branch=detached where line last
+    _gbpenv_init
+    _gbpenv_head
+    [ -f "$_gbpenv_repo/.git/HEAD" ] && read -r ref < "$_gbpenv_repo/.git/HEAD"
+    case ${ref:-} in "ref: refs/heads/"*) branch=${ref#ref: refs/heads/} ;; esac
+    _gbpenv_title "$branch @ ${_gbpenv_head_sha:0:7}"
+    if [ "$GBP_HOME" = "$HOME" ]; then
+        where=$(tilde "$_gbpenv_repo")
+    else
+        where="installed in $GBP_HOME"
+    fi
+    if [ "$_gbpenv_s_head" != "$_gbpenv_head_sha" ] || [ -z "$_gbpenv_s_checked" ]; then
+        line="not checked against its upstream yet"
+    elif [ -z "$_gbpenv_s_upstream" ]; then
+        line="no upstream branch"
+    elif [ "${_gbpenv_s_ahead:-0}" -gt 0 ] && [ "${_gbpenv_s_behind:-0}" -gt 0 ]; then
+        line="$_gbp_c_warning$_gbpenv_s_ahead ahead of and $_gbpenv_s_behind behind $_gbpenv_s_upstream$_gbp_c_reset"
+    elif [ "${_gbpenv_s_behind:-0}" -gt 0 ]; then
+        line="$_gbp_c_warning$_gbpenv_s_behind behind $_gbpenv_s_upstream$_gbp_c_reset"
+    elif [ "${_gbpenv_s_ahead:-0}" -gt 0 ]; then
+        line="$_gbpenv_s_ahead ahead of $_gbpenv_s_upstream (not pushed)"
+    else
+        line="up to date with $_gbpenv_s_upstream"
+    fi
+    [ -n "$_gbpenv_s_error" ] && line="$line $_gbp_c_dim($_gbpenv_s_error)$_gbp_c_reset"
+    echo "  $where   $line"
+    line=
+    last=
+    [ -f "$_gbpenv_cache/last-update" ] && read -r last < "$_gbpenv_cache/last-update"
+    if [ -n "$last" ]; then ago "$last"; line="updated $_gbpenv_ago"; else line="no update on record"; fi
+    last=
+    [ -f "$_gbpenv_cache/last-migrate" ] && read -r last < "$_gbpenv_cache/last-migrate"
+    if [ -n "$last" ]; then ago "$last"; line="$line · migrated $_gbpenv_ago"; fi
+    echo "  $_gbp_c_dim$line$_gbp_c_reset"
+}
+
+# The Login report under the install state: its title rule without
+# 'gbpEnv', and a line when all is well
+report_below() {
+    _gbpenv_continued=1
     gbpenv_report
     [ "$_gbpenv_n" -gt 0 ] || gbpenv_report_ok
 }
 
-fix_usage() {
-    cat << 'EOF'
-Usage: gbpenv fix [-y | -n] [--only <checks>] [--skip <checks>]
+# Say what's happening on a terminal's line ($1), or clear it (no $1)
+progress() {
+    [ -t 1 ] || return 0
+    if [ -n "${1:-}" ]; then
+        printf '%s%s%s' "$_gbp_c_dim" "$1" "$_gbp_c_reset"
+    else
+        printf '\r\033[K'
+    fi
+}
 
-Fix what the Login report lists, asking about each fix in turn (Return
-takes the default: yes, or no for a slow fix).
-  -y               fix everything, without asking
-  -n               list the fixes that would run, and run none
-  --only a,b       consider only these checks
-  --skip a,b       leave these checks out
-Checks: plugins pins update update_check update_age migrate brew plugins_upstream
-EOF
+# Check for updates now (rather than waiting for a login to), then report
+cmd_status() {
+    [ $# -eq 0 ] || usage_error status
+    _gbpenv_style
+    progress "Checking for gbpEnv updates..."
+    timed status gbpenv_refresh
+    (deps_setup && deps_scan > /dev/null)
+    progress
+    install_state
+    report_below
+}
+
+# Update: pull, move the submodules, reinstall and migrate (make update),
+# then say what changed.  make's output goes to a log unless -v.
+cmd_update() {
+    local verbose=${GBPENV_VERBOSE:-} old new log status subs sub moved= n
+    while [ $# -gt 0 ]; do
+        case $1 in
+            -v|--verbose) verbose=1 ;;
+            *) usage_error update ;;
+        esac
+        shift
+    done
+    _gbpenv_style
+    _gbpenv_init
+    old=$(git -C "$_gbpenv_repo" rev-parse -q --verify HEAD 2> /dev/null)
+    if [ -n "$verbose" ]; then
+        timed update make_gbpenv update || return
+    else
+        log=$_gbpenv_cache/logs/update.log
+        mkdir -p "${log%/*}"
+        progress "Updating gbpEnv (log: $(tilde "$log"))..."
+        timed update make_gbpenv update > "$log" 2>&1
+        status=$?
+        progress
+        if [ $status -ne 0 ]; then
+            echo "${_gbp_c_error}$_gbp_g_error gbpenv update failed; the end of its log ($(tilde "$log")):$_gbp_c_reset" >&2
+            tail -n 15 "$log" | sed 's/^/    /' >&2
+            return $status
+        fi
+    fi
+    new=$(git -C "$_gbpenv_repo" rev-parse -q --verify HEAD 2> /dev/null)
+    install_state
+    if [ -n "$old" ] && [ -n "$new" ] && [ "$old" != "$new" ]; then
+        n=$(git -C "$_gbpenv_repo" rev-list --count "$old..$new" 2> /dev/null)
+        _gbpenv_count "${n:-0}" "new commit"
+        echo "  $_gbpenv_w:"
+        git -C "$_gbpenv_repo" log --format='%h %s' -n 10 "$old..$new" 2> /dev/null | while read -r sha subject; do
+            echo "    $_gbp_c_dim$sha$_gbp_c_reset $subject"
+        done
+        [ "${n:-0}" -gt 10 ] && echo "    $_gbp_c_dim... and $((n - 10)) more$_gbp_c_reset"
+        subs=$(git -C "$_gbpenv_repo" config -f .gitmodules --get-regexp '\.path$' 2> /dev/null | cut -d' ' -f2)
+        for sub in $(git -C "$_gbpenv_repo" diff --name-only "$old" "$new" -- $subs 2> /dev/null); do
+            moved="$moved, ${sub##*/}"
+        done
+        [ -n "$moved" ] && echo "  Pins moved: ${moved#, }"
+    elif [ -z "$verbose" ]; then
+        echo "  no new commits"
+    fi
+    if [ -s "$_gbpenv_cache/migrate-notices" ]; then
+        echo "  Migration notices:"
+        sed "s/^/    /" "$_gbpenv_cache/migrate-notices"
+    fi
+    # Inside 'gbpenv fix', that reports at the end
+    [ -n "${GBPENV_TIMED:-}" ] || report_below
+}
+
+cmd_migrate() {
+    [ $# -eq 0 ] || usage_error migrate
+    timed migrate make_gbpenv migrate
 }
 
 cmd_fix() {
-    local yes= dry= only= skip= name i n=0 done_fixes= failed=0 default start
+    local yes= dry= only= skip= name i n=0 done_fixes= failed=0 default start text fix notices_fixed=
     local -a msgs levels fixes jobs ests slows names
     while [ $# -gt 0 ]; do
         case $1 in
             -y|--yes) yes=1 ;;
             -n|--dry-run) dry=1 ;;
+            -v|--verbose) export GBPENV_VERBOSE=1 ;;
             --only) only=${2:-}; shift ;;
             --skip) skip=${2:-}; shift ;;
-            -h|--help) fix_usage; return 0 ;;
-            *) fix_usage >&2; return 2 ;;
+            *) usage_error fix ;;
         esac
         shift
     done
@@ -114,6 +394,17 @@ cmd_fix() {
             case ",$only," in *",$name,"*) ;; *) continue ;; esac
         fi
         case ",$skip," in *",$name,"*) continue ;; esac
+        # Each Migration notice is a thing of its own, its fix (when it
+        # has one) asked about as a slow one is: it may remove files
+        if [ "$name" = migrate ]; then
+            _gbpenv_read_notices
+            while IFS=$'\t' read -r text fix; do
+                [ -n "$text" ] || continue
+                names[n]=migrate msgs[n]=$text levels[n]=info fixes[n]=$fix jobs[n]= ests[n]= slows[n]=1
+                n=$((n + 1))
+            done <<< "$_gbpenv_notices"
+            continue
+        fi
         gbpenv_check "$name"
         [ -n "$_gbpenv_msg" ] || continue
         names[n]=$name msgs[n]=$_gbpenv_msg levels[n]=$_gbpenv_level fixes[n]=$_gbpenv_fix
@@ -154,18 +445,28 @@ cmd_fix() {
         esac
         if [ -z "$yes" ]; then
             if [ -n "${slows[i]}" ]; then default=n; else default=y; fi
-            gbp_user_validate -d $default "Fix: ${msgs[i]} (${ests[i]})" || continue
+            if [ "${names[i]}" = migrate ]; then
+                gbp_user_validate -d $default "Run: ${fixes[i]}" || continue
+            else
+                gbp_user_validate -d $default "Fix: ${msgs[i]} (${ests[i]})" || continue
+            fi
         fi
         echo "${_gbp_c_accent}==>${_gbp_c_reset} ${fixes[i]}"
         start=$SECONDS
         if (cd "$GBP_HOME" && export GBPENV_TIMED=1 && eval "${fixes[i]}"); then
             [ -n "${jobs[i]}" ] && gbpenv_record_duration "${jobs[i]}" $((SECONDS - start))
+            [ "${names[i]}" = migrate ] && notices_fixed=1
         else
             echo "${_gbp_c_error}gbpenv fix: that failed${_gbp_c_reset}" >&2
             failed=1
         fi
         done_fixes="$done_fixes|${fixes[i]}|"
     done
+    # The Migrations again, so that the record drops the notices dealt with
+    if [ -n "$notices_fixed" ]; then
+        make_gbpenv migrate > /dev/null 2>&1 \
+            || echo "${_gbp_c_error}gbpenv fix: gbpenv migrate failed${_gbp_c_reset}" >&2
+    fi
 
     echo
     gbpenv_report
@@ -173,105 +474,659 @@ cmd_fix() {
     return $failed
 }
 
+# The Dependencies (bin/lib/deps.sh, docs/dependencies.md).  Run from a
+# Makefile, startup may not have run, so take the Options and the search
+# paths from where .profile would.
+deps_setup() {
+    [ -n "${GBP_OS:-}" ] || case $(uname) in Darwin) GBP_OS=Mac ;; Linux) GBP_OS=linux ;; esac
+    export GBP_OS PYENV_ROOT=${PYENV_ROOT:-$GBP_HOME/.pyenv}
+    if [ -z "${GBP_ENV_LOADED:-}" ]; then
+        [ -f "$GBP_HOME/.gbpenv-config.local" ] && . "$GBP_HOME/.gbpenv-config.local"
+        [ -f "$GBP_HOME/.gbpenv-config" ] && . "$GBP_HOME/.gbpenv-config"
+    fi
+    local dir
+    for dir in "$GBP_HOME/.fzf/bin" "$GBP_HOME/.cargo/bin" "$GBP_HOME/3rd_Party/node/bin" \
+            "$PYENV_ROOT/bin" "$GBP_HOME/3rd_Party/bin"; do
+        case ":$PATH:" in *":$dir:"*) ;; *) PATH=$dir:$PATH ;; esac
+    done
+    _gbpenv_init
+}
+
+# Set dep_version to the version of command $1 (its --version, or tmux's -V)
+dep_version() {
+    local out
+    case $1 in
+        tmux) out=$("$1" -V 2> /dev/null) ;;
+        *) out=$("$1" --version 2> /dev/null < /dev/null) ;;
+    esac
+    dep_version=
+    [[ $out =~ [0-9]+(\.[0-9]+)+[a-z]? ]] && dep_version=${BASH_REMATCH[0]}
+}
+
+# Set dep_state to the state of dependency $1 (probe $2, minimum $3): ok,
+# missing, old (dep_version below $3) or broken (there, but doesn't work)
+dep_check() {
+    dep_version= dep_state=ok
+    if ! gbp_deps_present "$2"; then
+        dep_state=missing
+        return
+    fi
+    if [ "$3" != - ]; then
+        dep_version "${2#cmd:}"
+        [ -n "$dep_version" ] && gbp_deps_version_lt "$dep_version" "$3" && dep_state=old
+    fi
+    # bat's theme cache must be rebuilt for each new version of bat
+    if [ "$1" = bat ] && ! bat --list-themes > /dev/null 2>&1; then
+        dep_state=broken
+    fi
+}
+
+# Check every Dependency, keeping their versions for the Login report;
+# with $1 'list', list them by tier, and with $1 'pick', print a line
+# '<mark> <name> <version or state>\t<name>' for each, for the menu.  Fails
+# when a wanted one is missing, too old or broken.
+deps_scan() {
+    local name tier os probe min target formula tiers=required heading line note mark versions= failed=0
+    _gbpenv_style
+    [ "${1:-}" = list ] && _gbpenv_title dependencies
+    for tiers in required core optional research; do
+        heading=
+        while read -r name tier os probe min target formula; do
+            [ "$tier" = "$tiers" ] || continue
+            case $os in mac) [ "$GBP_OS" = Mac ] || continue ;; linux) [ "$GBP_OS" = linux ] || continue ;; esac
+            dep_check "$name" "$probe" "$min"
+            [ -n "$dep_version" ] && versions="$versions$name $dep_version
+"
+            if gbp_deps_installable "$target" "$formula"; then
+                note="gbpenv deps install $name"
+            else
+                note="install it with the package manager"
+            fi
+            case " ${GBP_DEPS_UNWANTED:-} " in
+                *" $name "*) [ "$dep_state" = ok ] || note="left out by GBP_DEPS_UNWANTED" ;;
+            esac
+            if gbp_deps_wanted "$name" "$tier" "$os"; then
+                case $dep_state in
+                    ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note=${min#-} note=${note:+($note or later)} ;;
+                    missing) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset; failed=1 ;;
+                    old) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="needs $min: $note"; failed=1 ;;
+                    broken) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="its theme cache is stale: $note"; failed=1 ;;
+                esac
+            else
+                case $dep_state in
+                    ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note= ;;
+                    missing) mark=$_gbp_c_dim-$_gbp_c_reset note="$_gbp_c_dim$note$_gbp_c_reset" ;;
+                    old) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="needs $min: $note" ;;
+                    broken) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="its theme cache is stale: $note" ;;
+                esac
+            fi
+            if [ "${1:-}" = pick ]; then
+                printf '%s %-14s %-9s %s%s%s\t%s\n' "$mark" "$name" "${dep_version:-${dep_state/ok/}}" \
+                    "$_gbp_c_dim" "$tiers" "$_gbp_c_reset" "$name"
+            fi
+            [ "${1:-}" = list ] || continue
+            if [ -z "$heading" ]; then
+                case $tiers in
+                    required) heading="Required: gbpEnv doesn't work without these" ;;
+                    core) heading="Core: installed by gbpEnv" ;;
+                    optional) heading="Optional: GBP_DEPS_WANTED adds them to the checks" ;;
+                    research) heading="Research: GBP_DEPS_WANTED adds them to the checks" ;;
+                esac
+                echo "$_gbp_c_accent$heading$_gbp_c_reset"
+            fi
+            printf -v line '  %s %-14s %-9s %s' "$mark" "$name" "${dep_version:-${dep_state/ok/}}" "$note"
+            echo "${line%"${line##*[! ]}"}"
+        done <<< "$gbp_deps"
+    done
+    mkdir -p "$_gbpenv_cache" && printf '%s' "$versions" > "$_gbpenv_cache/deps"
+    [ "${1:-}" = list ] && deps_files
+    return $failed
+}
+
+# The files (inodes) what 'gbpenv deps install' installs takes up, for
+# machines with a quota on them
+deps_files() {
+    local dir n counts= tilde='~'
+    # (~/.tmux/plugins: where tmux looks)
+    for dir in "$GBP_HOME/3rd_Party" "$PYENV_ROOT" "$GBP_HOME/.fzf" "$HOME/.tmux/plugins" \
+            "$GBP_HOME/.cargo" "$GBP_HOME/.rustup"; do
+        [ -d "$dir" ] || continue
+        n=$(find "$dir" 2> /dev/null | wc -l)
+        counts="$counts, ${dir/#$HOME/$tilde} $((n))"
+    done
+    [ -n "$counts" ] && echo "${_gbp_c_dim}Files (inodes): ${counts#, }${_gbp_c_reset}"
+    return 0
+}
+
+# Install Dependency $1 by running "${@:2}": with -v, showing what runs and
+# its output; otherwise a line saying how it went, the output going to a
+# log (whose end is shown when it fails)
+dep_run() {
+    local name=$1 log=$_gbpenv_cache/logs/deps-$1.log start=$SECONDS status
+    shift
+    if [ -n "${GBPENV_VERBOSE:-}" ]; then
+        echo "$_gbp_c_accent==>$_gbp_c_reset $name: $*"
+        "$@"
+        return
+    fi
+    mkdir -p "${log%/*}"
+    progress "  $name: $*..."
+    "$@" > "$log" 2>&1
+    status=$?
+    progress
+    if [ $status -eq 0 ]; then
+        echo "  $_gbp_c_ok$_gbp_g_ok$_gbp_c_reset $name $_gbp_c_dim($((SECONDS - start)) s)$_gbp_c_reset"
+    else
+        echo "  $_gbp_c_error$_gbp_g_error$_gbp_c_reset $name: $* failed; the end of $(tilde "$log"):"
+        tail -n 5 "$log" | sed "s/^/      $_gbp_c_dim/; s/\$/$_gbp_c_reset/"
+    fi
+    return $status
+}
+
+# Install Dependencies: those named, or else the wanted ones that are
+# missing, too old or broken.  Ones already working are skipped unless
+# --force.  With --init (as 'make init' runs it), only when the
+# GBP_DEPS_INSTALL Option is on.
+deps_install() {
+    local force= init= name tier os probe min target formula failed=0 wanted
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --force) force=1 ;;
+            --init) init=1 ;;
+            -v|--verbose) export GBPENV_VERBOSE=1 ;;
+            -*) usage_error deps ;;
+            *) wanted="${wanted:-} $1" ;;
+        esac
+        shift
+    done
+    if [ -n "$init" ] && [ "${GBP_DEPS_INSTALL:-true}" != true ]; then
+        return 0
+    fi
+    for name in ${wanted:-}; do
+        grep -q "^$name " <<< "$gbp_deps" || { echo "gbpenv deps: no Dependency called $name" >&2; return 2; }
+    done
+    _gbpenv_style
+    # (in the list's order, so that e.g. tmux comes before tpm)
+    while read -r name tier os probe min target formula; do
+        [ -n "$name" ] || continue
+        if [ -n "${wanted:-}" ]; then
+            case " $wanted " in *" $name "*) ;; *) continue ;; esac
+        else
+            gbp_deps_wanted "$name" "$tier" "$os" || continue
+        fi
+        dep_check "$name" "$probe" "$min"
+        if [ "$dep_state" = ok ] && [ -z "$force" ]; then
+            [ -n "${wanted:-}" ] && echo "  $_gbp_c_ok$_gbp_g_ok$_gbp_c_reset $name: installed already $_gbp_c_dim(--force installs it again)$_gbp_c_reset"
+            continue
+        fi
+        if [ "$dep_state" = broken ] && [ -z "$force" ]; then
+            dep_run "$name" bat cache --build < /dev/null || failed=1
+            continue
+        fi
+        # On macOS, Homebrew's, when there is one (it comes first on PATH)
+        if [ "$GBP_OS" = Mac ] && [ "${formula:--}" != - ] && command -v brew > /dev/null 2>&1; then
+            if brew list --versions "$formula" > /dev/null 2>&1; then
+                dep_run "$name" brew upgrade "$formula" < /dev/null || failed=1
+            else
+                dep_run "$name" brew install "$formula" < /dev/null || failed=1
+            fi
+            hash -r
+            continue
+        fi
+        case $target in
+            -)
+                echo "  $_gbp_c_error$_gbp_g_error$_gbp_c_reset $name: install it with the package manager (see docs/dependencies.md)" >&2
+                failed=1
+                continue ;;
+            3rd_Party/*)
+                if [ ! -f "$GBP_HOME/3rd_Party/Makefile" ]; then
+                    echo "gbpenv deps: no $GBP_HOME/3rd_Party/Makefile; run 'gbpenv package install 3rd_Party' first" >&2
+                    return 1
+                fi
+                dep_run "$name" make -C "$GBP_HOME/3rd_Party" "${target#*/}" GBP_HOME="$GBP_HOME" \
+                    PYENV_ROOT="$PYENV_ROOT" < /dev/null || failed=1 ;;
+            gbpEnv/*)
+                dep_run "$name" make_gbpenv "${target#*/}" < /dev/null || failed=1 ;;
+        esac
+        hash -r
+    done <<< "$gbp_deps"
+    deps_scan > /dev/null
+    [ $failed -eq 0 ] || echo "${_gbp_c_error}gbpenv deps: some installs failed${_gbp_c_reset}" >&2
+    return $failed
+}
+
+cmd_deps() {
+    deps_setup
+    case ${1:-} in
+        ''|list) [ $# -le 1 ] || usage_error deps; deps_scan list ;;
+        install) shift; timed deps deps_install "$@" ;;
+        *) usage_error deps ;;
+    esac
+}
+
+# Print the path of place $1 (see places), or write it to GBPENV_CD_FILE
+# for the gbpenv function to go to, when that ran the menu
+cmd_cd() {
+    local name what path
+    [ $# -le 1 ] || usage_error cd
+    while IFS=$'\t' read -r name what path; do
+        [ "$name" = "${1:-repo}" ] || continue
+        if [ -n "${GBPENV_CD_FILE:-}" ]; then
+            echo "$path" > "$GBPENV_CD_FILE"
+        else
+            echo "$path"
+        fi
+        return 0
+    done < <(places)
+    echo "gbpenv cd: no place called '$1'; 'gbpenv cd -h' lists them" >&2
+    return 2
+}
+
+# The Options: '<name>|<default>|<first sentence of its comment>' a line,
+# from the catalogue (packages/bash/.gbpenv-config)
+options() {
+    awk '
+        /^# / { c = c (c == "" ? "" : " ") substr($0, 3); next }
+        /^: \$\{[A-Z_]*:=/ {
+            name = $0; sub(/^: \$\{/, "", name); sub(/:=.*/, "", name)
+            def = $0; sub(/^: \$\{[A-Z_]*:=/, "", def); sub(/\}$/, "", def)
+            # (its first sentence, not ending at 'e.g.' or 'i.e.')
+            s = c; out = ""; done = 0
+            while (match(s, /\.( |$)/)) {
+                out = out substr(s, 1, RSTART); s = substr(s, RSTART + 1)
+                if (out !~ /(e\.g|i\.e)\.$/) { done = 1; break }
+            }
+            if (!done) out = out s
+            print name "|" def "|" out; c = ""; next
+        }
+        { c = "" }
+    ' "$repo/packages/bash/.gbpenv-config"
+}
+
+# 'gbpenv config': each Option's value and where it comes from: this
+# machine's file (local), the environment (inherited) or the default
+cmd_config() {
+    local local_file=$GBP_HOME/.gbpenv-config.local name def what value default from names= set_local
+    case ${1:-} in
+        '') ;;
+        edit)
+            [ $# -eq 1 ] || usage_error config
+            if [ ! -e "$local_file" ]; then
+                # (as migrate.sh starts it)
+                printf '%s\n' "# Machine settings for this machine (ADR 0004): values for the Options that" \
+                    "# .gbpenv-config lists, with their defaults.  Not tracked by gbpEnv.  e.g." "#" \
+                    "#     GBP_QUEUE_TYPE=SLURM" "#" \
+                    "# Code to run at startup on this machine goes in .profile.local instead." > "$local_file"
+            fi
+            ${VISUAL:-${EDITOR:-vi}} "$local_file"
+            return ;;
+        *) usage_error config ;;
+    esac
+    _gbpenv_style
+    while IFS='|' read -r name def what; do names="$names $name"; done < <(options)
+    # The Options the local file sets, as 'NAME=value' lines
+    set_local=$(
+        unset $names
+        [ -f "$local_file" ] && . "$local_file" > /dev/null 2>&1
+        for name in $names; do
+            [ -n "${!name+x}" ] && printf '%s=%s\n' "$name" "${!name}"
+        done
+    )
+    _gbpenv_title Options
+    while IFS='|' read -r name def what; do
+        default=$(unset "$name"; eval "echo \"$def\"")
+        value=$(grep "^$name=" <<< "$set_local" | head -n 1)
+        if [ -n "$value" ]; then
+            value=${value#*=} from=local
+        elif [ -n "${!name+x}" ] && [ "${!name}" != "$default" ]; then
+            value=${!name} from=inherited
+        else
+            value=$default from=default
+        fi
+        # (padded before it is coloured)
+        if [ "$value" != "$default" ]; then
+            printf -v value '%s%-12s%s' "$_gbp_c_accent" "$value" "$_gbp_c_reset"
+        elif [ -z "$value" ]; then
+            printf -v value '%s%-12s%s' "$_gbp_c_dim" "(empty)" "$_gbp_c_reset"
+        else
+            printf -v value '%-12s' "$value"
+        fi
+        printf '  %-22s %s %s\n' "$name" "$value" "$_gbp_c_dim$from$_gbp_c_reset"
+        fold -s -w $((_gbpenv_width - 6)) <<< "$what" | sed "s/ *\$//; s/^/      $_gbp_c_dim/; s/\$/$_gbp_c_reset/"
+    done < <(options)
+    _gbpenv_rule "$(tilde "$local_file"): gbpenv config edit" \
+        "$_gbp_c_dim$(tilde "$local_file"): gbpenv config edit$_gbp_c_reset"
+}
+
+cmd_package() {
+    local action=${1:-} pkg
+    case $action in install|uninstall|reinstall) ;; *) usage_error package ;; esac
+    shift
+    [ $# -gt 0 ] || usage_error package
+    for pkg in "$@"; do
+        [ -d "$repo/packages/$pkg" ] || { echo "gbpenv package: no Package called '$pkg'; packages: $(packages | tr '\n' ' ')" >&2; return 2; }
+    done
+    for pkg in "$@"; do
+        make_gbpenv "$pkg.$action" || return
+    done
+}
+
 cmd_test() {
+    local name
     if [ $# -eq 0 ]; then
         make_test tests
-    else
-        local name
-        for name in "$@"; do
-            name=${name#test_}
-            name=${name%.sh}
-            make_test "test_$name.sh"
-        done
+        return
     fi
+    for name in "$@"; do
+        name=${name#test_}
+        name=${name%.sh}
+        [ -f "$repo/packages/test/.test/tests/test_$name.sh" ] \
+            || { echo "gbpenv test: no test called '$name'; 'gbpenv help test' says how to name one" >&2; return 2; }
+    done
+    for name in "$@"; do
+        name=${name#test_}
+        name=${name%.sh}
+        make_test "test_$name.sh" || return
+    done
 }
 
 cmd_plugin() {
     case ${1:-} in
-        add) [ $# -ge 2 ] || { echo "Usage: gbpenv plugin add <url> [<name>]" >&2; return 2; }
+        add) [ $# -ge 2 ] && [ $# -le 3 ] || usage_error plugin
              make_gbpenv zsh-plugin-add URL="$2" ${3:+NAME="$3"} ;;
-        remove) [ $# -ge 2 ] || { echo "Usage: gbpenv plugin remove <name>" >&2; return 2; }
+        remove) [ $# -eq 2 ] || usage_error plugin
                 make_gbpenv zsh-plugin-remove NAME="$2" ;;
-        update) timed plugins_update make_gbpenv zsh-plugins-update ;;
-        *) echo "Usage: gbpenv plugin add <url> [<name>] | remove <name> | update" >&2; return 2 ;;
+        update) [ $# -eq 1 ] || usage_error plugin
+                timed plugins_update make_gbpenv zsh-plugins-update ;;
+        *) usage_error plugin ;;
     esac
 }
 
-# Pick one of lines $2... with fzf, or from a numbered list; prompt $1
-pick() {
-    local prompt=$1 choice
-    shift
-    if command -v fzf > /dev/null 2>&1; then
-        printf '%s\n' "$@" | fzf --prompt="$prompt> " --height=40% --reverse --no-multi
-    else
-        PS3="$prompt (number): "
-        select choice in "$@"; do
-            if [ -n "$choice" ]; then
-                echo "$choice"
-                break
-            fi
-        done < /dev/tty
-    fi
-}
-
-# The menu: the gbpenv tasks, then the make targets; ask for any argument
-# a target's usage names
-cmd_menu() {
-    local -a entries
-    local line choice target arg value words
-    entries=("status|Check for updates now, then show the Login report"
-             "fix|Fix what the Login report lists")
-    while IFS= read -r line; do
-        entries+=("$line")
-    done < <(documented)
-    choice=$(pick gbpenv "${entries[@]}") || return 1
-    [ -n "$choice" ] || return 1
-    words=${choice%%|*}
-    target=${words%% *}
-    case $target in
-        status) cmd_status; return ;;
-        fix) cmd_fix; return ;;
-        "<pkg>."*)
-            value=$(pick package $(ls "$repo/packages")) || return 1
-            target=$value.${target#<pkg>.} ;;
-        "<test>.sh")
-            value=$(pick test $(ls "$repo/packages/test/.test/tests")) || return 1
-            make_test "$value"
-            return ;;
+# 'gbpenv make <target>': the test Makefile's targets run from it, the rest
+# from the main one, timed when the Login report estimates them
+cmd_make() {
+    local job=
+    [ $# -gt 0 ] || { cmd_help make; return; }
+    case $1 in
+        update) job=update ;;
+        migrate) job=migrate ;;
+        zsh-plugins-update) job=plugins_update ;;
+        submodules-init) job=submodules ;;
     esac
-    set -- "$target"
-    for arg in ${words#"$target"}; do
-        case $arg in
-            *=*)
-                read -r -p "${arg%%=*} (${arg#*=}): " value < /dev/tty
-                set -- "$@" "${arg%%=*}=$value" ;;
-        esac
-    done
-    if sed -n 's/^#> \([^ |]*\).*/\1/p' "$repo/packages/test/.test/Makefile" | grep -qx "$target"; then
+    case $1 in test_*.sh) make_test "$@"; return ;; esac
+    if test_targets | grep -qxF -- "$1"; then
         make_test "$@"
+    elif [ -n "$job" ]; then
+        timed $job make_gbpenv "$@"
     else
         make_gbpenv "$@"
     fi
 }
 
-case ${1:-} in
-    '') cmd_menu ;;
-    help|-h|--help) cmd_help ;;
-    status) cmd_status ;;
-    fix) shift; cmd_fix "$@" ;;
-    test) shift; cmd_test "$@" ;;
-    plugin) shift; cmd_plugin "$@" ;;
-    install|uninstall|reinstall)
-        action=$1
-        shift
-        [ $# -gt 0 ] || { echo "Usage: gbpenv $action <pkg>..." >&2; exit 2; }
-        for pkg in "$@"; do
-            make_gbpenv "$pkg.$action" || exit
-        done ;;
-    tests|env-baseline|tests-linux|test_*.sh) make_test "$@" ;;
-    update) timed update make_gbpenv "$@" ;;
-    migrate) timed migrate make_gbpenv "$@" ;;
-    zsh-plugins-update) timed plugins_update make_gbpenv "$@" ;;
-    submodules-init) timed submodules make_gbpenv "$@" ;;
-    *) make_gbpenv "$@" ;;
-esac
+# Completion candidates for the word after "$@" (the words before it, from
+# the Command on), each '<word>:<description>', for zsh's _describe and
+# bash's compgen
+cmd_complete() {
+    local group name usage summary what path last=${!#}
+    if [ $# -eq 0 ]; then
+        while IFS=';' read -r group name usage summary; do
+            echo "$name:$summary"
+        done <<< "$commands"
+        return
+    fi
+    case $1 in
+        update) echo "-v:show git's and make's output" ;;
+        fix)
+            case $last in
+                --only|--skip) for name in $gbpenv_checks; do echo "$name:check"; done ;;
+                *) printf '%s\n' "-y:fix everything, without asking" "-n:list the fixes, and run none" \
+                       "-v:show the fixes' output" "--only:consider only these checks" \
+                       "--skip:leave these checks out" ;;
+            esac ;;
+        deps)
+            if [ $# -eq 1 ]; then
+                echo "install:install the wanted ones missing or too old, or those named"
+            elif [ "$2" = install ]; then
+                printf '%s\n' "--force:install even those already there" "-v:show each install's output"
+                while read -r name group usage; do
+                    [ -n "$name" ] && echo "$name:$group"
+                done <<< "$gbp_deps"
+            fi ;;
+        cd|.)
+            [ $# -eq 1 ] && places | while IFS=$'\t' read -r name what path; do echo "$name:$what"; done ;;
+        config) [ $# -eq 1 ] && echo "edit:edit this machine's values" ;;
+        package)
+            if [ $# -eq 1 ]; then
+                printf '%s\n' "install:link a Package's files" "uninstall:unlink them" \
+                    "reinstall:after adding, removing or renaming files"
+            else
+                packages | sed 's/$/:Package/'
+            fi ;;
+        plugin)
+            if [ $# -eq 1 ]; then
+                printf '%s\n' "add:add a Zsh plugin" "remove:remove a Zsh plugin" \
+                    "update:move every plugin to its latest commit"
+            elif [ "$2" = remove ] && [ $# -eq 2 ]; then
+                plugins | sed 's/$/:Zsh plugin/'
+            fi ;;
+        test) tests | sed 's/$/:test/' ;;
+        make)
+            [ $# -eq 1 ] && documented | while IFS='|' read -r usage summary; do
+                case $usage in '<'*) continue ;; esac
+                echo "${usage%% *}:$summary"
+            done ;;
+        help)
+            if [ $# -eq 1 ]; then
+                while IFS=';' read -r group name usage summary; do echo "$name:$summary"; done <<< "$commands"
+                echo "make:list the make targets"
+            fi ;;
+    esac
+}
+
+# Whether the menu can use fzf: there, and new enough for its look
+menu_fzf() {
+    local v
+    [ -z "${GBPENV_NO_FZF:-}" ] && command -v fzf > /dev/null 2>&1 || return 1
+    v=$(fzf --version 2> /dev/null)
+    v=${v%% *}
+    [ -n "$v" ] && ! gbp_deps_version_lt "$v" 0.35
+}
+
+# Pick from lines '<shown>\t<value>' (on standard input): print the values
+# picked.  $1 is the prompt, $2 'multi' to allow more than one, $3 a
+# preview command (fzf's, with {2} the value).  With fzf, a bordered list in
+# the Palette's colours; without, a numbered one.
+pick() {
+    local prompt=$1 multi=${2:-} preview=${3:-} accent dim lines line i n answer keys help
+    lines=$(cat)
+    [ -n "$lines" ] || return 1
+    if menu_fzf; then
+        local -a opts
+        gbp_palette_hex accent; accent=$_gbp_hex
+        gbp_palette_hex dim; dim=$_gbp_hex
+        opts=(--ansi --delimiter=$'\t' --with-nth=1 --layout=reverse --height=70% --min-height=12
+              --border=rounded --border-label=" gbpEnv " --border-label-pos=3 --info=hidden
+              "$gbp_palette_fzf"
+              "--color=label:$accent:bold,prompt:$accent,pointer:$accent,header:$dim,footer:$dim,ghost:$dim")
+        case $_gbp_g_ok in
+            ✓) opts+=(--prompt="$prompt ❯ " --pointer=▸ --marker=✓) ;;
+            *) opts+=(--prompt="$prompt > " --pointer='>' --marker='*') ;;
+        esac
+        if [ -n "$multi" ]; then
+            opts+=(--multi)
+            keys="Tab picks several · Enter runs · Esc leaves"
+        else
+            opts+=(--no-multi)
+            keys="Enter runs · Esc leaves"
+        fi
+        # Newer fzf's: no gutter, a hint in the empty query, the keys below
+        help=$(fzf --help 2> /dev/null)
+        case $help in *--gutter=*) opts+=(--gutter=' ') ;; esac
+        case $help in *--no-separator*) opts+=(--no-separator) ;; esac
+        case $help in *--ghost=*) opts+=(--ghost="type to narrow the list") ;; esac
+        # (shrinking to fit a short list, without a preview to make room for)
+        case $help in *'height=[~]'*) [ -n "$preview" ] || opts+=(--height=~70%) ;; esac
+        case $help in
+            *--footer=*) opts+=(--footer="$keys") ;;
+            *) opts+=(--header="$keys") ;;
+        esac
+        [ -n "$preview" ] && opts+=(--preview="$preview" --preview-window=down,45%,border-top,wrap)
+        fzf "${opts[@]}" <<< "$lines" | cut -d$'\t' -f2
+        return "${PIPESTATUS[0]}"
+    fi
+    # A numbered list
+    _gbpenv_title "$prompt" > /dev/tty
+    n=0
+    while IFS= read -r line; do
+        n=$((n + 1))
+        printf '  %s%3d%s  %s\n' "$_gbp_c_dim" $n "$_gbp_c_reset" "${line%%$'\t'*}" > /dev/tty
+    done <<< "$lines"
+    if [ -n "$multi" ]; then
+        printf '%s (numbers, Return to leave): ' "$prompt" > /dev/tty
+    else
+        printf '%s (number, Return to leave): ' "$prompt" > /dev/tty
+    fi
+    read -r answer < /dev/tty || return 1
+    [ -n "$answer" ] || return 1
+    for i in ${answer//,/ }; do
+        case $i in *[!0-9]*|'') continue ;; esac
+        [ "$i" -ge 1 ] && [ "$i" -le $n ] || continue
+        line=$(sed -n "${i}p" <<< "$lines")
+        echo "${line#*$'\t'}"
+        [ -n "$multi" ] || break
+    done
+}
+
+# Its input lines, each with a tab after it (for pick_lines)
+with_tab() { local l; while IFS= read -r l; do printf '%s\t\n' "$l"; done; }
+
+# Lines for pick: '<label>\t<value>' from '<value>\t<description>' lines,
+# the value in accent and the description dim
+pick_lines() {
+    local value what width=${1:-12}
+    while IFS=$'\t' read -r value what; do
+        printf '%s%-*s%s %s%s%s\t%s\n' "$_gbp_c_accent" "$width" "$value" "$_gbp_c_reset" \
+            "$_gbp_c_dim" "$what" "$_gbp_c_reset" "$value"
+    done
+}
+
+# Run gbpenv "$@" for the menu, showing it as typed first
+menu_run() {
+    echo "$_gbp_c_accent==>$_gbp_c_reset gbpenv $*"
+    main "$@"
+}
+
+# The menu: the Commands by group, then whatever a Command needs
+cmd_menu() {
+    local group name usage summary last= lines= choice target arg value words picked
+    _gbpenv_style
+    # (the lists are made in subshells, which aren't on the terminal)
+    [ -n "$_gbp_c_reset" ] && export GBPENV_COLOUR=${GBPENV_COLOUR:-always}
+    while IFS=';' read -r group name usage summary; do
+        [ "$name" = help ] && continue
+        if [ "$group" != "$last" ]; then
+            last=$group
+        else
+            group=
+        fi
+        lines="$lines$(printf '%s%-10s%s%s%-8s%s %s' "$_gbp_c_dim" "$group" "$_gbp_c_reset" \
+            "$_gbp_c_accent" "$name" "$_gbp_c_reset" "$summary")"$'\t'"$name"$'\n'
+    done <<< "$commands"
+    choice=$(printf '%s' "$lines" | pick gbpenv '' "GBPENV_COLOUR=always '$here/gbpenv' help {2}") || return 1
+    case $choice in
+        status|update|fix|migrate) menu_run "$choice" ;;
+        deps)
+            value=$(printf '%s\t%s\n' list "each Dependency: there, missing or too old" \
+                install "pick ones to install" | pick_lines | pick 'gbpenv deps') || return 1
+            if [ "$value" = list ]; then
+                menu_run deps
+            else
+                picked=$(deps_setup; deps_scan pick | pick 'gbpenv deps install' multi) || return 1
+                menu_run deps install $picked
+            fi ;;
+        cd)
+            value=$(places | cut -f1,2 | pick_lines 16 | pick 'gbpenv cd') || return 1
+            menu_run cd "$value" ;;
+        config)
+            value=$(printf '%s\t%s\n' list "every Option and its value" \
+                edit "edit this machine's values" | pick_lines | pick 'gbpenv config') || return 1
+            if [ "$value" = list ]; then menu_run config; else menu_run config edit; fi ;;
+        package)
+            value=$(printf '%s\t%s\n' install "link a Package's files into the Install directory" \
+                reinstall "after adding, removing or renaming files in one" \
+                uninstall "unlink them" | pick_lines | pick 'gbpenv package') || return 1
+            picked=$(packages | with_tab | pick_lines | pick "gbpenv package $value" multi) || return 1
+            menu_run package "$value" $picked ;;
+        plugin)
+            value=$(printf '%s\t%s\n' add "add a Zsh plugin from its git URL" \
+                remove "remove a Zsh plugin" update "move every plugin to its latest commit" \
+                | pick_lines | pick 'gbpenv plugin') || return 1
+            case $value in
+                add)
+                    read -r -p "Git URL: " arg < /dev/tty
+                    [ -n "$arg" ] || return 1
+                    read -r -p "Name (Return for the repo's): " value < /dev/tty
+                    menu_run plugin add "$arg" ${value:+"$value"} ;;
+                remove)
+                    value=$(plugins | with_tab | pick_lines 24 | pick 'gbpenv plugin remove') || return 1
+                    menu_run plugin remove "$value" ;;
+                update) menu_run plugin update ;;
+            esac ;;
+        test)
+            picked=$({ printf '%s\t%s\n' all "the whole suite"; tests | with_tab; } \
+                | pick_lines 24 | pick 'gbpenv test' multi) || return 1
+            case " $(echo $picked) " in
+                *" all "*) menu_run test ;;
+                *) menu_run test $picked ;;
+            esac ;;
+        make)
+            target=$(documented | tr '|' '\t' | pick_lines 32 | pick 'gbpenv make') || return 1
+            words=$target
+            target=${words%% *}
+            case $target in
+                "<pkg>."*)
+                    value=$(packages | with_tab | pick_lines | pick 'gbpenv make <pkg>') || return 1
+                    target=$value.${target#<pkg>.} ;;
+                "<test>.sh")
+                    value=$(tests | with_tab | pick_lines 24 | pick 'gbpenv make <test>') || return 1
+                    target=test_$value.sh ;;
+            esac
+            set -- "$target"
+            for arg in ${words#"$target"}; do
+                case $arg in
+                    *=*)
+                        read -r -p "${arg%%=*} (${arg#*=}): " value < /dev/tty
+                        set -- "$@" "${arg%%=*}=$value" ;;
+                esac
+            done
+            menu_run make "$@" ;;
+    esac
+}
+
+main() {
+    local cmd=${1:-}
+    _gbpenv_style
+    [ $# -gt 0 ] && shift
+    case ${1:-} in
+        -h|--help) case $cmd in __complete|''|help|-h|--help) ;; *) command_help "$cmd"; return ;; esac ;;
+    esac
+    case $cmd in
+        '') cmd_menu ;;
+        help|-h|--help) cmd_help "$@" ;;
+        status) cmd_status "$@" ;;
+        update) cmd_update "$@" ;;
+        fix) cmd_fix "$@" ;;
+        deps) cmd_deps "$@" ;;
+        cd|.) cmd_cd "$@" ;;
+        config) cmd_config "$@" ;;
+        package) cmd_package "$@" ;;
+        plugin) cmd_plugin "$@" ;;
+        test) cmd_test "$@" ;;
+        migrate) cmd_migrate "$@" ;;
+        make) cmd_make "$@" ;;
+        __complete) cmd_complete "$@" ;;
+        *) _gbpenv_style; unknown "$cmd" ;;
+    esac
+}
+
+main "$@"

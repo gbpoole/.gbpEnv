@@ -31,6 +31,16 @@ git -C $repo commit -q -m install
 git -C $repo push -q -u origin main 2> /dev/null
 mkdir -p $home/.cache/gbpenv
 
+# A pinned Dependency (in a copy of 3rd_Party/Makefile, with only it to look
+# up) whose upstream has tagged newer releases, a release candidate and a
+# date
+git init -q $tmp/tagged
+git -C $tmp/tagged commit -q --allow-empty -m one
+for tag in v1.0 v1.2 v1.10 v2.0-rc1 v20200101.1 nightly; do git -C $tmp/tagged tag $tag; done
+mkdir -p $repo/packages/3rd_Party/3rd_Party
+sed '/^UPSTREAM-/d' .gbpEnv/packages/3rd_Party/3rd_Party/Makefile > $repo/packages/3rd_Party/3rd_Party/Makefile
+printf 'VERSION-fake = 1.2\nUPSTREAM-fake = %s v\n' $tmp/tagged >> $repo/packages/3rd_Party/3rd_Party/Makefile
+
 # A minimal PATH with git (and bash, for the background update check)
 testpath=$(dirname $(command -v git)):/usr/bin:/bin:/usr/sbin:/sbin
 
@@ -40,11 +50,15 @@ healthy() {
     rm -f $home/.cache/gbpenv/migrate-notices $home/.cache/gbpenv/status
 }
 
+# The Dependencies (deps.sh) the checks see: by default only one that is
+# always there
+deps='sh required any cmd:sh - -'
+
 # Run commands $2 in shell $1 with the library loaded and only the
 # Options in $3 set beyond these
 run() {
-    env -i HOME=$home PATH=$testpath GBP_HOME=$home GBP_OS=linux GBP_UPDATE_CHECK=false $3 \
-        $(command -v $1) -c ". $lib; $2"
+    env -i HOME=$home PATH=$testpath GBP_HOME=$home GBP_OS=linux GBP_UPDATE_CHECK=false \
+        GBPENV_DEPS="$deps" $3 $(command -v $1) -c ". $lib; $2"
 }
 report() { run $1 gbpenv_report "$2"; }
 # Just the problems: the item lines, without their markers and times
@@ -74,6 +88,55 @@ for sh in bash zsh; do
     assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
     echo notice > $home/.cache/gbpenv/migrate-notices
     assert "problems $sh GBP_UPDATE_DAYS=30" "1 Migration notice to act on"
+    # ... a notice's further lines, and its fix, being part of it
+    printf 'gbpEnv migrate: one\ngbpEnv migrate:   more of one\ngbpEnv migrate:   fix: rm -rf x\ngbpEnv migrate: two\n' \
+        > $home/.cache/gbpenv/migrate-notices
+    assert "problems $sh GBP_UPDATE_DAYS=30" "2 Migration notices to act on"
+    assert "run $sh '_gbpenv_init; _gbpenv_read_notices; printf %s \"\$_gbpenv_notices\"' | tr '\t' '|'" "one more of one|rm -rf x
+two|"
+    echo notice > $home/.cache/gbpenv/migrate-notices
+
+    # Dependencies: the wanted ones missing, by whether gbpEnv installs
+    # them, and those too old as of the versions 'gbpenv deps' recorded;
+    # optional ones only when GBP_DEPS_WANTED names them, and each only on
+    # its os
+    healthy
+    rm -f $home/.cache/gbpenv/deps
+    deps='sh required any cmd:sh - -
+nosuch required any cmd:nosuchtool - -
+fakecore core any cmd:fakecoretool - 3rd_Party/fakecore
+oldtool core any cmd:sh 2.0 3rd_Party/oldtool
+tpmlike core any dir:$HOME/tpm - 3rd_Party/tpm
+fakeopt optional any cmd:fakeopttool - 3rd_Party/fakeopt
+maconly core mac cmd:nosuchtool - -'
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore, tpmlike"
+    assert "markers $sh" "!!"
+    assert "run $sh 'gbpenv_check deps; echo \$_gbpenv_fix'" "gbpenv deps install fakecore tpmlike"
+    echo "oldtool 1.5" > $home/.cache/gbpenv/deps
+    mkdir $home/tpm
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore, oldtool 1.5 (needs 2.0)"
+    assert "problems $sh 'GBP_DEPS_WANTED=fakeopt GBP_OS=Mac'" "Dependencies to install with the package manager: nosuch, maconly
+Dependencies to install: fakecore, oldtool 1.5 (needs 2.0), fakeopt"
+    echo "oldtool 2.1" > $home/.cache/gbpenv/deps
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch
+Dependencies to install: fakecore"
+    assert "problems $sh GBP_DEPS_UNWANTED=fakecore" "Dependencies to install with the package manager: nosuch"
+    # On macOS with Homebrew, one with a formula is one gbpEnv installs
+    mkdir -p $tmp/brewbin
+    printf '#!/bin/sh\n' > $tmp/brewbin/brew
+    chmod +x $tmp/brewbin/brew
+    deps="$deps
+nosuchbrewed required any cmd:nosuchtool - - nosuch-formula"
+    assert "problems $sh 'GBP_OS=Mac PATH=$tmp/brewbin:$testpath'" "Dependencies to install with the package manager: nosuch, maconly
+Dependencies to install: fakecore, nosuchbrewed"
+    assert "problems $sh" "Dependencies to install with the package manager: nosuch, nosuchbrewed
+Dependencies to install: fakecore"
+    rm -rf $home/tpm $home/.cache/gbpenv/deps
+    deps='sh required any cmd:sh - -'
+    # (back to one problem, which has a fix that takes a while)
+    echo $(( $(date +%s) - 20 * 86400 )) > $home/.cache/gbpenv/last-update
 
     # As wide as the terminal, up to 72 columns
     assert "report $sh COLUMNS=50 | awk '{ print length }' | sort -u" "50"
@@ -81,13 +144,16 @@ for sh in bash zsh; do
 
     # Fix times are guesses until a fix has run, then the median of its
     # last runs here
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~5 s"
-    run $sh 'gbpenv_record_duration migrate 100; gbpenv_record_duration migrate 300; gbpenv_record_duration migrate 30'
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~2 min"
-    run $sh 'for t in 1 2 3 4 5 6; do gbpenv_record_duration migrate 40; done'
-    assert "cat $home/.cache/gbpenv/durations" "migrate 40 40 40 40 40"
-    assert "report $sh GBP_UPDATE_DAYS=30 | grep -o '~.*'" "~40 s"
+    assert "report $sh | grep -o '~.*'" "~2 min"
+    run $sh 'gbpenv_record_duration update 100; gbpenv_record_duration update 300; gbpenv_record_duration update 30'
+    assert "report $sh | grep -o '~.*'" "~2 min"
+    run $sh 'for t in 1 2 3 4 5 6; do gbpenv_record_duration update 40; done'
+    assert "cat $home/.cache/gbpenv/durations" "update 40 40 40 40 40"
+    assert "report $sh | grep -o '~.*'" "~40 s"
     rm $home/.cache/gbpenv/durations
+    # Migration notices have no time: only a person can act on them
+    echo notice > $home/.cache/gbpenv/migrate-notices
+    assert "report $sh GBP_UPDATE_DAYS=30 | grep -c '~'" "0"
     healthy
 
     # Zsh plugins missing
@@ -161,8 +227,11 @@ for sh in bash zsh; do
 
     # Plugins with newer upstream commits, where this machine moves the Pins
     # (p1's upstream is at 'two'; the Pin is 'one')
+    # ... and pinned Dependencies with newer releases (1.10, the highest
+    # release: not the candidate or the date)
     run $sh gbpenv_refresh GBP_UPDATES_PINS=true
-    assert "problems $sh GBP_UPDATES_PINS=true" "Zsh plugins with newer upstream commits: p1"
+    assert "problems $sh GBP_UPDATES_PINS=true" "Zsh plugins with newer upstream commits: p1
+Newer releases of pinned Dependencies: fake 1.10"
     assert "problems $sh GBP_UPDATES_PINS=false" ""
     healthy
 
@@ -195,7 +264,7 @@ cp -R .gbpEnv/packages/bash .gbpEnv/packages/zsh .gbpEnv/packages/bin $shared/.g
 stow -d $shared/.gbpEnv/packages -t $shared bash zsh bin
 login() {
     cd $shared && on_tty "env -i HOME=$shared USER='$USER' TERM=xterm-256color TMUX=gbpenv-test \
-PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false ZDOTDIR=$shared $2 \
+PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false GBPENV_DEPS='$deps' ZDOTDIR=$shared $2 \
 $(command -v $1) $3 -c true" | grep -v "^$"
 }
 # ... its text, without colour and with the UTF-8 glyphs as ASCII

@@ -117,13 +117,13 @@ gbp_palette_colours() {
 }
 
 # Set the glyphs: _gbp_g_warning (!), _gbp_g_info (a bullet), _gbp_g_ok (a
-# tick) and _gbp_g_rule (a horizontal line), in ASCII where the locale
-# isn't UTF-8
+# tick), _gbp_g_error (a cross) and _gbp_g_rule (a horizontal line), in
+# ASCII where the locale isn't UTF-8
 gbp_palette_glyphs() {
     case ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} in
         *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*)
-            _gbp_g_warning='!' _gbp_g_info='•' _gbp_g_ok='✓' _gbp_g_rule='─' ;;
+            _gbp_g_warning='!' _gbp_g_info='•' _gbp_g_ok='✓' _gbp_g_error='✗' _gbp_g_rule='─' ;;
         *)
-            _gbp_g_warning='!' _gbp_g_info='-' _gbp_g_ok='ok' _gbp_g_rule='-' ;;
+            _gbp_g_warning='!' _gbp_g_info='-' _gbp_g_ok='ok' _gbp_g_error='x' _gbp_g_rule='-' ;;
     esac
 }

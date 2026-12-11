@@ -28,22 +28,34 @@ assert "cat $tmp/.zshenv.local" '. "$HOME/.cargo/env"'
 
 rm $tmp/.zshenv.local
 
-# antidote's leftovers are pointed out, not removed
+# antidote's leftovers are pointed out, not removed, with the fix that
+# 'gbpenv fix' offers
 mkdir -p $tmp/.cache/antidote
-assert "migrate" "gbpEnv migrate: $tmp/.cache/antidote is left from antidote, which is no longer used; remove it."
+assert "migrate" "gbpEnv migrate: $tmp/.cache/antidote is left from antidote, which is no longer used.
+gbpEnv migrate:   fix: rm -rf '$tmp/.cache/antidote'"
 assert_raises "test -d $tmp/.cache/antidote"
 rm -rf $tmp/.cache/antidote
 
 # ... and so is the zsh-async plugin's
 mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
-assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async is left from the zsh-async plugin, which is no longer used; remove it."
+assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async is left from the zsh-async plugin, which is no longer used.
+gbpEnv migrate:   fix: rm -rf '$tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async'"
 assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async"
 rm -rf $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/zsh-async
 
 # ... and so is the gbpPrompt plugin's
 mkdir -p $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt
-assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt is left from the gbpPrompt plugin, which is now part of gbpEnv; remove it."
+assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt is left from the gbpPrompt plugin, which is now part of gbpEnv.
+gbpEnv migrate:   fix: rm -rf '$tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt'"
 assert_raises "test -d $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt"
+rm -rf $tmp/.gbpEnv/packages/zsh/.zsh-config/plugins/gbpPrompt
+
+# A Node.js in its versioned directory, not yet linked as 3rd_Party/node
+mkdir -p $tmp/3rd_Party/node-v1.2.3-linux-x64
+assert "migrate" "gbpEnv migrate: $tmp/3rd_Party/node-v1.2.3-linux-x64 is no longer on PATH; it needs linking as 3rd_Party/node.
+gbpEnv migrate:   fix: gbpenv deps install --force node"
+ln -s node-v1.2.3-linux-x64 $tmp/3rd_Party/node
+assert "migrate" ""
 
 rm -rf $tmp
 

@@ -5,7 +5,7 @@
 # Targets are documented by '#> <usage> | <description>' lines, which
 # 'make help' and the gbpenv command list.  Every documented target must
 # exist, with a description, and 'make help' must list them all.
-makefiles=".gbpEnv/Makefile .test/Makefile"
+makefiles=".gbpEnv/Makefile .test/Makefile 3rd_Party/Makefile"
 
 # The target named by each '#>' line of Makefile $1 ('<pkg>' as 'bash',
 # '<test>' as this script)
@@ -29,6 +29,10 @@ done
 # make help lists every documented target of .gbpEnv/Makefile
 assert "make -s -f .gbpEnv/Makefile help | tail -n +2 | wc -l | tr -d ' '" \
     "$(grep -c '^#> ' .gbpEnv/Makefile)"
+
+# ... and so does 3rd_Party's
+assert "make -s -C 3rd_Party help | tail -n +2 | wc -l | tr -d ' '" \
+    "$(grep -c '^#> ' 3rd_Party/Makefile)"
 
 # end of test suite
 assert_end make_help_tests

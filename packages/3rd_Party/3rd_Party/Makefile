@@ -1,188 +1,230 @@
-#########################################
-# Use this makefile to install software #
-# that may be missing on your system.   #
-#########################################
+########################################################################
+# Builds and installs the tools and libraries gbpEnv depends on that a #
+# machine may be missing, into this directory (${GBP_HOME}/3rd_Party), #
+# whose bin/, lib/ and include/ .profile puts on the search paths.     #
+########################################################################
+# Run it from here ('make <target>'), or let 'gbpenv deps install [<name>]'
+# run it, which skips what is already installed.  docs/dependencies.md lists
+# what gbpEnv depends on and which target installs each.  On macOS, 'gbpenv
+# deps install' uses Homebrew instead where it has the Dependency, and
+# Homebrew comes before this directory on every search path there (see the
+# end of .profile); on Linux, this is where they come from.  Each target meant
+# to be run by hand has a line '#> <usage> | <description>' above it, which
+# 'make help' lists.  Versions are pinned, as the Zsh plugins' are; move one
+# by editing it here.
 
-# Set the default target to 'help', which displays a list of supported targets
 .PHONY: default
 default: help
 
-# This ensures that we use standard (what is used in interactive shells) version of echo.
+# The standard echo (as interactive shells use)
 ECHO = /bin/echo
-export ECHO
 
 # Number of cores to compile with
-N_CORES=4
+N_CORES = 4
 
-##################
-## set versions ##
-##################
-VERSION-lua=5.4.4
-VERSION-luarocks=3.9.2
-VERSION-bitop=1.0.2
-VERSION-node=${GBP_NODE_VERSION}
-VERSION-gcc=7.3.0
-VERSION-cmake=3.24.0
-VERSION-mpich=3.2
-VERSION-gsl=2.4
-VERSION-gd=2.2.5
-VERSION-openssl=1.1.1k
-VERSION-cfitsio=3450
-VERSION-fftw2=2.1.5
-VERSION-fftw3=3.3.10
-VERSION-pyenv-default=3.14.3
-PLATFORM-node=${GBP_NODE_PLATFORM}
-
-# Set install directory
+# This directory (where the Makefile is linked, not the repo), and the
+# Install directory above it
 MAKEFILE_PATH = $(abspath $(lastword $(MAKEFILE_LIST)))
-INSTALL_DIR = $(dir $(MAKEFILE_PATH))
+INSTALL_DIR = $(patsubst %/,%,$(dir $(MAKEFILE_PATH)))
+GBP_HOME ?= $(abspath $(INSTALL_DIR)/..)
+PYENV_ROOT ?= $(GBP_HOME)/.pyenv
+export PATH := $(INSTALL_DIR)/bin:$(PYENV_ROOT)/bin:$(PATH)
 
-####################
-# Language Servers #
-####################
-lsp_list = luarocks dockerls bashls digestif ccls
-.PHONY: lsps
-lsps: ${lsp_list}
+# Downloads and builds happen here, and are removed once installed
+BUILD = $(INSTALL_DIR)/build
+FETCH = curl -fsSL --retry 3
 
-###############################################
-## List of supported generic library targets ##
-###############################################
-generic_libs = lua bitop pyenv poetry rust openssl libsixel imgcat node libgit2 zsh ag ripgrep fzf neovim tree-sitter gcc cmake mpich gsl cfitsio gd fftw2 fftw3 $(lsp_list)
+##################
+## The platform ##
+##################
+OS := $(shell uname -s)
+ARM := $(filter arm64 aarch64,$(shell uname -m))
+ifeq ($(OS),Darwin)
+    # Rust-style target triple, as release builds name them
+    TRIPLE = $(if $(ARM),aarch64,x86_64)-apple-darwin
+    NVIM_PLATFORM = macos-$(if $(ARM),arm64,x86_64)
+    NODE_PLATFORM = darwin-$(if $(ARM),arm64,x64)
+else
+    # (statically linked, so they run whatever the distribution)
+    TRIPLE = $(if $(ARM),aarch64,x86_64)-unknown-linux-musl
+    NVIM_PLATFORM = linux-$(if $(ARM),arm64,x86_64)
+    NODE_PLATFORM = linux-$(if $(ARM),arm64,x64)
+endif
 
-############################
-## Generic library target ##
-############################
-.PHONY: $(generic_libs)
-$(generic_libs): % : %-download %-config %-build %-install %-clean
+##############
+## Versions ##
+##############
+VERSION-neovim = 0.12.7
+VERSION-fzf = 0.75.0
+VERSION-ripgrep = 16.0.0
+VERSION-fd = 10.5.2
+VERSION-bat = 0.27.0
+VERSION-tmux = 3.8a
+VERSION-libevent = 2.1.13-stable
+VERSION-ncurses = 6.5
+VERSION-tpm = v3.1.0
+VERSION-pyenv = v2.9.0
+VERSION-pyenv-virtualenv = v1.4.1
+VERSION-pyenv-default = 3.14.3
+VERSION-uv = 0.13.13
+VERSION-poetry = 2.5.3
+VERSION-node = 25.4.0
+VERSION-zsh = 5.9
+VERSION-lua = 5.4.4
+VERSION-luarocks = 3.9.2
+VERSION-bitop = 1.0.2
+VERSION-gcc = 7.3.0
+VERSION-cmake = 3.24.0
+VERSION-mpich = 3.2
+VERSION-gsl = 2.4
+VERSION-gd = 2.2.5
+VERSION-cfitsio = 3450
+VERSION-fftw2 = 2.1.5
+VERSION-fftw3 = 3.3.10
 
-#########################################
-# Use this target to make all libraries #
-#########################################
-all: $(generic_libs)
+# Where newer releases of those are tagged: the git repo, and the prefix of
+# its release tags.  On the machine that moves the Pins (GBP_UPDATES_PINS),
+# the daily update check compares them ('make upstreams' lists them), and
+# the Login report names the newer ones.
+UPSTREAM-neovim = https://github.com/neovim/neovim.git v
+UPSTREAM-fzf = https://github.com/junegunn/fzf.git v
+UPSTREAM-ripgrep = https://github.com/BurntSushi/ripgrep.git
+UPSTREAM-fd = https://github.com/sharkdp/fd.git v
+UPSTREAM-bat = https://github.com/sharkdp/bat.git v
+UPSTREAM-tmux = https://github.com/tmux/tmux.git
+UPSTREAM-tpm = https://github.com/tmux-plugins/tpm.git v
+UPSTREAM-pyenv = https://github.com/pyenv/pyenv.git v
+UPSTREAM-pyenv-virtualenv = https://github.com/pyenv/pyenv-virtualenv.git v
+UPSTREAM-uv = https://github.com/astral-sh/uv.git
+UPSTREAM-poetry = https://github.com/python-poetry/poetry.git
+UPSTREAM-node = https://github.com/nodejs/node.git v
 
-##################################################################
-## dockerls from HEAD                                           ##
-## https://github.com/rcjsuen/dockerfile-language-server-nodejs ##
-##################################################################
-dockerls-download:
-dockerls-config:
-dockerls-build:
-dockerls-install:
-	@npm install -g dockerfile-language-server-nodejs
-dockerls-clean:
-
-######################################
-## ccls from HEAD                   ##
-##  https://github.com/MaskRay/ccls ##
-######################################
-ccls-download:
-	@git clone --recursive https://github.com/MaskRay/ccls
-ccls-config:
-ccls-build:
-	@cd ccls; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
-ccls-install:
-	@cd ccls/build; make install
-ccls-clean:
-	@rm -rf ccls
- 
 #############
-## openssl ##
+## Helpers ##
 #############
-openssl-download:
-	@wget https://ftp.openssl.org/source/openssl-${VERSION-openssl}.tar.gz
-openssl-config:
-	@cd  openssl-${VERSION-openssl}; ./config --prefix=${INSTALL_DIR}/
-openssl-build:
-	@cd  openssl-${VERSION-openssl}; make
-openssl-install:
-	@cd  openssl-${VERSION-openssl}; make install
-openssl-clean:
-	@cd  openssl-${VERSION-openssl}; make clean
+# Install release build $(2) of tool $(1), whose tarball holds a directory
+# of the same name: copy its binary $(3) into bin/ and its man pages into
+# share/man/man1/
+define release
+	@mkdir -p $(BUILD) $(INSTALL_DIR)/bin $(INSTALL_DIR)/share/man/man1
+	cd $(BUILD) && $(FETCH) -o $(2).tar.gz $(1)/$(2).tar.gz && tar xzf $(2).tar.gz
+	cp $(BUILD)/$(2)/$(3) $(INSTALL_DIR)/bin/
+	find $(BUILD)/$(2) -name '*.1' -exec cp {} $(INSTALL_DIR)/share/man/man1/ \;
+	rm -rf $(BUILD)/$(2) $(BUILD)/$(2).tar.gz
+endef
 
-###########
-## BitOP ##
-###########
-bitop-download:
-	@wget http://bitop.luajit.org/download/LuaBitOp-${VERSION-bitop}.tar.gz
-bitop-config:
-bitop-build:
-	@cd bitop-${VERSION-bitop}; make macosx
-bitop-install:
-	@cd bitop-${VERSION-bitop}; make install
-bitop-clean:
-	@cd bitop-${VERSION-bitop}; make clean
+# Check out tag $(2) of git repo $(1) in directory $(3), making that a
+# clone of it if it isn't one yet
+define git_tag
+	if [ ! -d $(3)/.git ]; then git init -q $(3) && git -C $(3) remote add origin $(1); fi
+	git -C $(3) fetch -q --depth 1 origin tag $(2) \
+	    && git -C $(3) -c advice.detachedHead=false checkout -q $(2)
+endef
 
-###########################################################
-## bashls from HEAD                                      ##
-## https://github.com/mads-hartmann/bash-language-server ##
-###########################################################
-bashls-download:
-bashls-config:
-bashls-build:
-bashls-install:
-	@npm install -g bash-language-server
-bashls-clean:
+######################
+## Core Dependencies #
+######################
+#> neovim | Neovim (nvim), a release build
+.PHONY: neovim
+neovim:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o nvim.tar.gz \
+	    https://github.com/neovim/neovim/releases/download/v$(VERSION-neovim)/nvim-$(NVIM_PLATFORM).tar.gz \
+	    && tar xzf nvim.tar.gz
+	@# (the old runtime goes first, so none of its files outlive it)
+	rm -rf $(INSTALL_DIR)/share/nvim/runtime $(INSTALL_DIR)/lib/nvim
+	cp -R $(BUILD)/nvim-$(NVIM_PLATFORM)/. $(INSTALL_DIR)/
+	rm -rf $(BUILD)/nvim.tar.gz $(BUILD)/nvim-$(NVIM_PLATFORM)
 
-###################
-## Lua           ##
-###################
-lua-download:
-	@curl -R -O http://www.lua.org/ftp/lua-${VERSION-lua}.tar.gz
-lua-config:
-	@tar zxf lua-${VERSION-lua}.tar.gz
-lua-build:
-	@cd lua-${VERSION-lua}; make all test
-lua-install:
-	@cd lua-${VERSION-lua}; make install INSTALL_TOP=${INSTALL_DIR}
-lua-clean:
-	@rm -rf lua
+# fzf's install script fetches the release build for this platform, and
+# writes the shell setup that .bashrc and .zshrc source
+#> fzf | fzf, in ${GBP_HOME}/.fzf
+.PHONY: fzf
+fzf:
+	$(call git_tag,https://github.com/junegunn/fzf.git,v$(VERSION-fzf),$(GBP_HOME)/.fzf)
+	cd $(GBP_HOME)/.fzf && ./install --key-bindings --completion --no-update-rc --no-fish
 
-##################################
-## luarocks from HEAD           ##
-## (likely needed for digestif) ##
-## https://luarocks.org/        ##
-##################################
-luarocks-download:
-	@wget https://luarocks.github.io/luarocks/releases/luarocks-${VERSION-luarocks}.tar.gz
-	@$(ECHO) Uncompressing ...;tar xzf luarocks-${VERSION-luarocks}.tar.gz ;$(ECHO) Done.
-luarocks-config:
-	@cd luarocks-${VERSION-luarocks};./configure --prefix=${INSTALL_DIR}/ 
-luarocks-build:
-	@cd luarocks-${VERSION-luarocks};make -j ${N_CORES}
-luarocks-install:
-	@cd luarocks-${VERSION-luarocks};make install
-luarocks-clean:
-	@rm -rf luarocks-${VERSION-luarocks}
+#> ripgrep | ripgrep (rg), a release build
+.PHONY: ripgrep
+ripgrep:
+	$(call release,https://github.com/BurntSushi/ripgrep/releases/download/$(VERSION-ripgrep),ripgrep-$(VERSION-ripgrep)-$(TRIPLE),rg)
 
-########################################
-## digestif from HEAD                 ##
-## https://github.com/astoff/digestif ##
-########################################
-digestif-download:
-digestif-config:
-digestif-build:
-digestif-install:
-	@luarocks install digestif
-digestif-clean:
+# tmux has no release builds: build it, with its own libevent and ncurses
+# linked in (built in $(BUILD), not installed), so that it needs nothing
+# from the system but a C compiler and yacc (bison or byacc), for its
+# parser.  ncurses installs no terminfo database
+# of its own: tmux reads the system's.
+TMUX_DEPS = $(BUILD)/tmux-deps
+#> tmux | tmux, built from source
+.PHONY: tmux
+tmux:
+	@command -v yacc > /dev/null 2>&1 || command -v bison > /dev/null 2>&1 || command -v byacc > /dev/null 2>&1 \
+	    || { $(ECHO) "tmux: building it needs yacc; install bison (or byacc) with the package manager" >&2; exit 1; }
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o libevent.tar.gz \
+	    https://github.com/libevent/libevent/releases/download/release-$(VERSION-libevent)/libevent-$(VERSION-libevent).tar.gz \
+	    && tar xzf libevent.tar.gz
+	cd $(BUILD)/libevent-$(VERSION-libevent) && ./configure -q --prefix=$(TMUX_DEPS) \
+	    --disable-shared --disable-openssl --disable-samples --disable-libevent-regress \
+	    && make -s -j $(N_CORES) && make -s install
+	cd $(BUILD) && $(FETCH) -o ncurses.tar.gz https://ftp.gnu.org/gnu/ncurses/ncurses-$(VERSION-ncurses).tar.gz \
+	    && tar xzf ncurses.tar.gz
+	cd $(BUILD)/ncurses-$(VERSION-ncurses) && ./configure -q --prefix=$(TMUX_DEPS) \
+	    --without-shared --without-cxx --without-cxx-binding --without-ada --without-manpages \
+	    --without-progs --without-tests --without-debug --enable-widec --disable-db-install \
+	    --with-default-terminfo-dir=/usr/share/terminfo \
+	    --with-terminfo-dirs=/etc/terminfo:/lib/terminfo:/usr/share/terminfo:/usr/lib/terminfo \
+	    && make -s -j $(N_CORES) && make -s install
+	cd $(BUILD) && $(FETCH) -o tmux.tar.gz \
+	    https://github.com/tmux/tmux/releases/download/$(VERSION-tmux)/tmux-$(VERSION-tmux).tar.gz \
+	    && tar xzf tmux.tar.gz
+	cd $(BUILD)/tmux-$(VERSION-tmux) && PKG_CONFIG=false ./configure -q --prefix=$(INSTALL_DIR) --disable-jemalloc \
+	    CPPFLAGS="-I$(TMUX_DEPS)/include -I$(TMUX_DEPS)/include/ncursesw" LDFLAGS="-L$(TMUX_DEPS)/lib" \
+	    LIBEVENT_CORE_CFLAGS="-I$(TMUX_DEPS)/include" LIBEVENT_CORE_LIBS="-L$(TMUX_DEPS)/lib -levent_core" \
+	    LIBTINFO_CFLAGS="-I$(TMUX_DEPS)/include/ncursesw" LIBTINFO_LIBS="-L$(TMUX_DEPS)/lib -lncursesw" \
+	    && make -s -j $(N_CORES) && make -s install
+	rm -rf $(BUILD)/libevent* $(BUILD)/ncurses* $(BUILD)/tmux* $(TMUX_DEPS)
 
-### END OF LSP SERVERS ##
+# tmux's plugin manager, and the plugins .tmux.conf names.  (~, not
+# ${GBP_HOME}: tmux itself looks for its plugins in ~/.tmux/plugins.)
+TPM_DIR = $(HOME)/.tmux/plugins/tpm
+#> tpm | tmux's plugin manager and the plugins .tmux.conf names
+.PHONY: tpm
+tpm:
+	@mkdir -p $(dir $(TPM_DIR))
+	$(call git_tag,https://github.com/tmux-plugins/tpm.git,$(VERSION-tpm),$(TPM_DIR))
+	@# (through a tmux server of its own, which loads .tmux.conf, so as not
+	@# to disturb one already running)
+	@if command -v tmux > /dev/null 2>&1; then \
+	    TMUX_TMPDIR=$$(mktemp -d) && export TMUX_TMPDIR && unset TMUX; \
+	    $(TPM_DIR)/bin/install_plugins; status=$$?; \
+	    tmux kill-server 2> /dev/null; rm -rf "$$TMUX_TMPDIR"; exit $$status; \
+	else \
+	    $(ECHO) "tpm: no tmux yet, so no plugins installed; run $(TPM_DIR)/bin/install_plugins once it is there"; \
+	fi
 
-###########
-## Pyenv ##
-###########
-pyenv-download:
-pyenv-config:
-pyenv-build:
-pyenv-install:
-	@git clone https://github.com/pyenv/pyenv.git ${GBP_HOME}/.pyenv
-	@git clone https://github.com/pyenv/pyenv-virtualenv.git ${GBP_HOME}/.pyenv/plugins/pyenv-virtualenv
-	@git clone https://github.com/pyenv/pyenv-update.git ${GBP_HOME}/.pyenv/plugins/pyenv-update
-pyenv-clean:
+# pyenv and its virtualenv plugin, cloned at their tags if not there yet; an
+# existing pyenv is left as it is (its pyenv-update plugin moves it)
+#> pyenv | pyenv, with pyenv-virtualenv and pyenv-update, in ${GBP_HOME}/.pyenv
+.PHONY: pyenv
+pyenv:
+	@if [ -d $(PYENV_ROOT)/.git ]; then \
+	    $(ECHO) "pyenv: $(PYENV_ROOT) is there already; 'pyenv update' moves it"; \
+	else \
+	    git clone -q --depth 1 --branch $(VERSION-pyenv) -c advice.detachedHead=false \
+	        https://github.com/pyenv/pyenv.git $(PYENV_ROOT) \
+	    && git clone -q --depth 1 --branch $(VERSION-pyenv-virtualenv) -c advice.detachedHead=false \
+	        https://github.com/pyenv/pyenv-virtualenv.git $(PYENV_ROOT)/plugins/pyenv-virtualenv \
+	    && git clone -q https://github.com/pyenv/pyenv-update.git $(PYENV_ROOT)/plugins/pyenv-update; \
+	fi
 
 # The default Python environment that interactive shells activate (named by
 # GBP_PYENV_DEFAULT_ENV in .profile); also made the 'pyenv global' version.
-# Safe to re-run, e.g. after changing VERSION-pyenv-default.
+# Safe to re-run, e.g. after changing VERSION-pyenv-default.  Building
+# Python needs the development headers of its libraries (see
+# docs/dependencies.md).
 PYENV_DEFAULT_ENV = $(or ${GBP_PYENV_DEFAULT_ENV},default)
+#> pyenv-default | Build Python $(VERSION-pyenv-default) and make it the default environment
 .PHONY: pyenv-default
 pyenv-default:
 	pyenv install -s ${VERSION-pyenv-default}
@@ -192,343 +234,292 @@ pyenv-default:
 	    pyenv virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
 	pyenv global ${PYENV_DEFAULT_ENV}
 
-############
-## Poetry ##
-############
-poetry-download:
-poetry-config:
-poetry-build:
-poetry-install:
-	@POETRY_HOME=${GBP_HOME} curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/install-poetry.py | python3 -
-poetry-clean:
+##########################
+## Optional Dependencies #
+##########################
+# bat's themes, Kanagawa's included, are read from a cache that each new
+# version of bat must rebuild
+#> bat | bat, a release build, and its theme cache
+.PHONY: bat
+bat:
+	$(call release,https://github.com/sharkdp/bat/releases/download/v$(VERSION-bat),bat-v$(VERSION-bat)-$(TRIPLE),bat)
+	$(INSTALL_DIR)/bin/bat cache --build
 
-####################
-## Rust from HEAD ##
-####################
-rust-download:
-rust-config:
-rust-build:
-rust-install:
-	@curl https://sh.rustup.rs -sSf | sh -s -- --no-modify-path
-rust-clean:
+#> fd | fd, a release build
+.PHONY: fd
+fd:
+	$(call release,https://github.com/sharkdp/fd/releases/download/v$(VERSION-fd),fd-v$(VERSION-fd)-$(TRIPLE),fd)
 
-####################
-## node from HEAD ##
-####################
-node-download:
-	@rm -rf node.js
-	@wget http://nodejs.org/download/release/v${VERSION-node}/node-v${VERSION-node}-${PLATFORM-node}.tar.gz
-node-config:
-node-build:
-node-install:
-	@$(ECHO) Uncompressing ...;tar xzf node-v${VERSION-node}-${PLATFORM-node}.tar.gz ;$(ECHO) Done.
-	@cd ${INSTALL_DIR};ln -s node-v${VERSION-node}-${PLATFORM-node} node.js
-node-clean:
-	@rm -rf build-node node-v${VERSION-node}-${PLATFORM-node}.tar.gz
+#> uv | uv (and uvx), a release build
+.PHONY: uv
+uv:
+	@mkdir -p $(BUILD) $(INSTALL_DIR)/bin
+	cd $(BUILD) && $(FETCH) -o uv.tar.gz \
+	    https://github.com/astral-sh/uv/releases/download/$(VERSION-uv)/uv-$(TRIPLE).tar.gz \
+	    && tar xzf uv.tar.gz
+	cp $(BUILD)/uv-$(TRIPLE)/uv $(BUILD)/uv-$(TRIPLE)/uvx $(INSTALL_DIR)/bin/
+	rm -rf $(BUILD)/uv.tar.gz $(BUILD)/uv-$(TRIPLE)
 
-###################
-## fzf from HEAD ##
-###################
-fzf-download:
-	@git clone --depth 1 https://github.com/junegunn/fzf.git ${GBP_HOME}/.fzf
-fzf-config:
-fzf-build:
-fzf-install:
-	@cd ${GBP_HOME}/.fzf;./install --key-bindings --completion --no-update-rc
-fzf-clean:
+# Poetry's installer, into its own directory (it needs python3)
+#> poetry | Poetry, in 3rd_Party/poetry
+.PHONY: poetry
+poetry:
+	@mkdir -p $(INSTALL_DIR)/bin
+	$(FETCH) https://install.python-poetry.org \
+	    | POETRY_HOME=$(INSTALL_DIR)/poetry POETRY_VERSION=$(VERSION-poetry) python3 -
+	ln -sf ../poetry/bin/poetry $(INSTALL_DIR)/bin/poetry
 
-###########################
-## Tree-sitter from HEAD ##
-###########################
-tree-sitter-download:
-tree-sitter-config:
-tree-sitter-build:
-tree-sitter-install:
-	@cargo install tree-sitter-cli
-tree-sitter-clean:
+# Node, linked as 3rd_Party/node, which .profile puts on PATH
+#> node | Node.js, a release build
+.PHONY: node
+node:
+	cd $(INSTALL_DIR) && $(FETCH) -o node.tar.gz \
+	    https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz \
+	    && tar xzf node.tar.gz && rm node.tar.gz
+	cd $(INSTALL_DIR) && ln -sfn node-v$(VERSION-node)-$(NODE_PLATFORM) node
 
-#######################
-## Ripgrep from HEAD ##
-#######################
-ripgrep-download:
-	@git clone https://github.com/BurntSushi/ripgrep ripgrep
-ripgrep-config:
-ripgrep-build:
-	@cd ripgrep;cargo build --release
-ripgrep-install:
-ripgrep-clean:
-#	@rm -rf ripgrep
+# Rust, with rustup, in ${GBP_HOME}/.cargo (whose env .profile sources)
+#> rust | Rust (cargo, rustup), in ${GBP_HOME}/.cargo
+.PHONY: rust
+rust:
+	$(FETCH) https://sh.rustup.rs | CARGO_HOME=$(GBP_HOME)/.cargo RUSTUP_HOME=$(GBP_HOME)/.rustup \
+	    sh -s -- -y -q --no-modify-path
 
-###############################
-## Silver Searcher from HEAD ##
-###############################
-ag-download:
-	@git clone https://github.com/ggreer/the_silver_searcher ag
-ag-config:
-ag-build:
-	@cd ag;./build.sh
-ag-install:
-	@cd ag;sudo make install
-ag-clean:
-	@rm -rf ag
+#> tree-sitter | The tree-sitter CLI (needs Rust)
+.PHONY: tree-sitter
+tree-sitter:
+	cargo install --locked tree-sitter-cli
 
-#######################################
-## Neovim from HEAD                  ##
-## n.b.: You might need to make sure ##
-##       to have libtool installed   ## 
-##       if linking against conda:   ##
-##   > conda install libtool         ##
-#######################################
-neovim-download:
-	@git clone https://github.com/neovim/neovim.git
-neovim-config:
-	@cd neovim; rm -rf build/  # clear the CMake cache
-neovim-build:
-	@cd neovim; make CMAKE_BUILD_TYPE=RelWithDebInfo CMAKE_EXTRA_FLAGS="-DCMAKE_INSTALL_PREFIX=${INSTALL_DIR}/"
-neovim-install:
-	@cd neovim; make install
-neovim-clean:
-	@rm -rf neovim
+#> zsh | zsh $(VERSION-zsh), built from source
+.PHONY: zsh
+zsh:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o zsh.tar.xz https://www.zsh.org/pub/zsh-$(VERSION-zsh).tar.xz && tar xJf zsh.tar.xz
+	cd $(BUILD)/zsh-$(VERSION-zsh) && ./configure -q --prefix=$(INSTALL_DIR) \
+	    && make -s -j $(N_CORES) && make -s install
+	rm -rf $(BUILD)/zsh.tar.xz $(BUILD)/zsh-$(VERSION-zsh)
 
-#############
-## libgit2 ##
-#############
-libgit2-download:
-	@git clone https://github.com/libgit2/libgit2.git
-libgit2-config:
-libgit2-build:
-	@cd libgit2; mkdir build ; cd build ; cmake -DCMAKE_INSTALL_PREFIX:PATH=${INSTALL_DIR} ..
-libgit2-install:
-	@cd libgit2/build; make install
-libgit2-clean:
-	@rm -rf libgit2
+# The targets below build in steps: <name>-download, -config, -build,
+# -install and -clean
+generic_libs = lua luarocks bitop imgcat gcc cmake mpich gsl cfitsio gd fftw2 fftw3
+.PHONY: $(generic_libs)
+$(generic_libs): % : %-download %-config %-build %-install %-clean
 
-########################
-## libsixel from HEAD ##
-########################
-libsixel-download: 
-	@git clone https://github.com/saitoha/libsixel
-libsixel-config:
-	@cd libsixel;autoconf
-	@cd libsixel;./configure --prefix=${INSTALL_DIR}/
-libsixel-build:
-	@cd libsixel;make -j ${N_CORES}
-libsixel-install:
-	@cd libsixel;make install 
-libsixel-clean:
-	@rm -rf libsixel
+#> lua | Lua $(VERSION-lua)
+lua-download:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o lua.tar.gz https://www.lua.org/ftp/lua-$(VERSION-lua).tar.gz && tar xzf lua.tar.gz
+lua-config:
+lua-build:
+	cd $(BUILD)/lua-$(VERSION-lua) && make all test
+lua-install:
+	cd $(BUILD)/lua-$(VERSION-lua) && make install INSTALL_TOP=$(INSTALL_DIR)
+lua-clean:
+	rm -rf $(BUILD)/lua.tar.gz $(BUILD)/lua-$(VERSION-lua)
 
-######################
-## imgcat from HEAD ##
-######################
-imgcat-download: 
-	@git clone https://github.com/eddieantonio/imgcat
+#> luarocks | LuaRocks $(VERSION-luarocks), Lua's package manager
+luarocks-download:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o luarocks.tar.gz \
+	    https://luarocks.github.io/luarocks/releases/luarocks-$(VERSION-luarocks).tar.gz && tar xzf luarocks.tar.gz
+luarocks-config:
+	cd $(BUILD)/luarocks-$(VERSION-luarocks) && ./configure --prefix=$(INSTALL_DIR)
+luarocks-build:
+	cd $(BUILD)/luarocks-$(VERSION-luarocks) && make -j $(N_CORES)
+luarocks-install:
+	cd $(BUILD)/luarocks-$(VERSION-luarocks) && make install
+luarocks-clean:
+	rm -rf $(BUILD)/luarocks.tar.gz $(BUILD)/luarocks-$(VERSION-luarocks)
+
+#> bitop | LuaBitOp $(VERSION-bitop), bitwise operations for Lua
+bitop-download:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o bitop.tar.gz http://bitop.luajit.org/download/LuaBitOp-$(VERSION-bitop).tar.gz \
+	    && tar xzf bitop.tar.gz
+bitop-config:
+bitop-build:
+	cd $(BUILD)/LuaBitOp-$(VERSION-bitop) && make $(if $(filter Darwin,$(OS)),macosx,)
+bitop-install:
+	cd $(BUILD)/LuaBitOp-$(VERSION-bitop) && make install
+bitop-clean:
+	rm -rf $(BUILD)/bitop.tar.gz $(BUILD)/LuaBitOp-$(VERSION-bitop)
+
+#> imgcat | imgcat, which shows images in the terminal
+imgcat-download:
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && git clone -q https://github.com/eddieantonio/imgcat
 imgcat-config:
-	@cd imgcat;autoconf
-	@cd imgcat;./configure 
+	cd $(BUILD)/imgcat && autoconf && ./configure
 imgcat-build:
-	@cd imgcat;make -j ${N_CORES}
+	cd $(BUILD)/imgcat && make -j $(N_CORES)
 imgcat-install:
-	@cd imgcat;make install PREFIX=${INSTALL_DIR}/ 
+	cd $(BUILD)/imgcat && make install PREFIX=$(INSTALL_DIR)
 imgcat-clean:
-	@rm -rf imgcat
+	rm -rf $(BUILD)/imgcat
 
-###################
-## zsh from HEAD ##
-###################
-zsh-download:
-	@git clone git://zsh.git.sf.net/gitroot/zsh/zsh
-zsh-config:
-	@cd zsh;autoreconf
-	@cd zsh;./configure --prefix=${INSTALL_DIR}/ 
-zsh-build:
-	@cd zsh;make -j ${N_CORES}
-zsh-install:
-	# Rather than 'make install', we list individual targets because I can't get install.man
-	# or install.runhelp to work ... man pages are empty and an error results; ./help.txt is missing.
-	@cd zsh;make install.bin install.modules install.fns
-	@cd zsh;make check
-zsh-clean:
-	@rm -rf zsh
-
-#########
-## GCC ##
-#########
+#> gcc | GCC $(VERSION-gcc), C and C++ (takes about 2 hours)
 gcc-download:
-	@wget https://ftp.gnu.org/gnu/gcc/gcc-${VERSION-gcc}/gcc-${VERSION-gcc}.tar.gz
-	@$(ECHO) Uncompressing ...;tar xzf gcc-${VERSION-gcc}.tar.gz;$(ECHO) Done.
-	@cd gcc-${VERSION-gcc} ; $(ECHO) Downloading prerequisites... ; ./contrib/download_prerequisites;$(ECHO) Done.
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o gcc.tar.gz https://ftp.gnu.org/gnu/gcc/gcc-$(VERSION-gcc)/gcc-$(VERSION-gcc).tar.gz \
+	    && tar xzf gcc.tar.gz
+	cd $(BUILD)/gcc-$(VERSION-gcc) && ./contrib/download_prerequisites
 gcc-config:
-	@mkdir build-gcc
-	@cd build-gcc;../gcc-${VERSION-gcc}/configure --prefix=${INSTALL_DIR}/ --enable-languages=c,c++ --disable-multilib
+	mkdir -p $(BUILD)/build-gcc
+	cd $(BUILD)/build-gcc && ../gcc-$(VERSION-gcc)/configure --prefix=$(INSTALL_DIR) \
+	    --enable-languages=c,c++ --disable-multilib
 gcc-build:
-	@cd build-gcc;make -j ${N_CORES}
+	cd $(BUILD)/build-gcc && make -j $(N_CORES)
 gcc-install:
-	@cd build-gcc;make install
+	cd $(BUILD)/build-gcc && make install
 gcc-clean:
-	@rm -rf build-gcc gcc-${VERSION-gcc}*
+	rm -rf $(BUILD)/build-gcc $(BUILD)/gcc.tar.gz $(BUILD)/gcc-$(VERSION-gcc)
 
-###########
-## CMAKE ##
-###########
+#> cmake | CMake $(VERSION-cmake)
 cmake-download:
-	@wget https://cmake.org/files/v3.11/cmake-${VERSION-cmake}.tar.gz
-	@$(ECHO) Uncompressing ...;tar xzf cmake-${VERSION-cmake}.tar.gz;$(ECHO) Done.
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o cmake.tar.gz \
+	    https://cmake.org/files/v$(basename $(VERSION-cmake))/cmake-$(VERSION-cmake).tar.gz && tar xzf cmake.tar.gz
 cmake-config:
-	@mkdir build-cmake
-	@cd build-cmake;../cmake-${VERSION-cmake}/bootstrap --prefix=${INSTALL_DIR}
+	mkdir -p $(BUILD)/build-cmake
+	cd $(BUILD)/build-cmake && ../cmake-$(VERSION-cmake)/bootstrap --prefix=$(INSTALL_DIR) --parallel=$(N_CORES)
 cmake-build:
-	@cd build-cmake;gmake 
+	cd $(BUILD)/build-cmake && make -j $(N_CORES)
 cmake-install:
-	@cd build-cmake;gmake install
+	cd $(BUILD)/build-cmake && make install
 cmake-clean:
-	@rm -rf build-cmake cmake-${VERSION-cmake}*
+	rm -rf $(BUILD)/build-cmake $(BUILD)/cmake.tar.gz $(BUILD)/cmake-$(VERSION-cmake)
 
-###########
-## mpich ##
-###########
+##########################
+## Research Dependencies #
+##########################
+#> research | Every research library below
+.PHONY: research
+research: mpich gsl cfitsio gd fftw2 fftw3
+
+#> mpich | MPICH $(VERSION-mpich), MPI (takes about 2 hours)
 mpich-download:
-	@wget http://www.mpich.org/static/downloads/3.2/mpich-3.2.tar.gz
-	@tar xzf mpich-${VERSION-mpich}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o mpich.tar.gz \
+	    https://www.mpich.org/static/downloads/$(VERSION-mpich)/mpich-$(VERSION-mpich).tar.gz && tar xzf mpich.tar.gz
 mpich-config:
-	@mkdir build-mpich
-	@cd build-mpich ; ../mpich-${VERSION-mpich}/configure  \
-        	--prefix=${INSTALL_DIR}                 \
-        	--enable-static=false                          \
-        	--enable-alloca=true                           \
-        	--disable-long-double                          \
-        	--enable-threads=single                        \
-        	--enable-fortran=no                            \
-        	--enable-fast=all                              \
-        	--enable-g=none                                \
-        	--enable-timing=none
+	mkdir -p $(BUILD)/build-mpich
+	cd $(BUILD)/build-mpich && ../mpich-$(VERSION-mpich)/configure \
+	    --prefix=$(INSTALL_DIR) \
+	    --enable-static=false \
+	    --enable-alloca=true \
+	    --disable-long-double \
+	    --enable-threads=single \
+	    --enable-fortran=no \
+	    --enable-fast=all \
+	    --enable-g=none \
+	    --enable-timing=none
 mpich-build:
-	@cd build-mpich;make -j ${N_CORES}
+	cd $(BUILD)/build-mpich && make -j $(N_CORES)
 mpich-install:
-	@cd build-mpich;make install
+	cd $(BUILD)/build-mpich && make install
 mpich-clean:
-	@rm -rf build-mpich mpich-${VERSION-mpich}*
+	rm -rf $(BUILD)/build-mpich $(BUILD)/mpich.tar.gz $(BUILD)/mpich-$(VERSION-mpich)
 
-#########
-## GSL ##
-#########
+#> gsl | GSL $(VERSION-gsl), the GNU Scientific Library
 gsl-download:
-	@wget https://ftp.gnu.org/gnu/gsl/gsl-${VERSION-gsl}.tar.gz
-	@tar xzf gsl-${VERSION-gsl}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o gsl.tar.gz https://ftp.gnu.org/gnu/gsl/gsl-$(VERSION-gsl).tar.gz && tar xzf gsl.tar.gz
 gsl-config:
-	@mkdir build-gsl
-	@cd build-gsl;../gsl-${VERSION-gsl}/configure --prefix=${INSTALL_DIR}/
+	mkdir -p $(BUILD)/build-gsl
+	cd $(BUILD)/build-gsl && ../gsl-$(VERSION-gsl)/configure --prefix=$(INSTALL_DIR)
 gsl-build:
-	@cd build-gsl;make -j ${N_CORES}
+	cd $(BUILD)/build-gsl && make -j $(N_CORES)
 gsl-install:
-	@cd build-gsl;make install
+	cd $(BUILD)/build-gsl && make install
 gsl-clean:
-	@rm -rf build-gsl gsl-${VERSION-gsl}*
+	rm -rf $(BUILD)/build-gsl $(BUILD)/gsl.tar.gz $(BUILD)/gsl-$(VERSION-gsl)
 
-#############
-## CFITSIO ##
-#############
-# Note: out-of-source builds seem to be broken (with version 3450 at least)
-# so everything is done directly in the cfitsio directory here.
+# (out-of-source builds of cfitsio are broken, in 3450 at least, so it is
+# built in its own directory)
+#> cfitsio | CFITSIO $(VERSION-cfitsio), FITS files
 cfitsio-download:
-	@wget http://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio${VERSION-cfitsio}.tar.gz
-	@tar xzf cfitsio${VERSION-cfitsio}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o cfitsio.tar.gz \
+	    https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio$(VERSION-cfitsio).tar.gz && tar xzf cfitsio.tar.gz
 cfitsio-config:
-	@cd cfitsio;../cfitsio/configure --prefix=${INSTALL_DIR}/
+	cd $(BUILD)/cfitsio && ./configure --prefix=$(INSTALL_DIR)
 cfitsio-build:
-	@cd cfitsio;make -j ${N_CORES}
+	cd $(BUILD)/cfitsio && make -j $(N_CORES)
 cfitsio-install:
-	@cd cfitsio;make install
+	cd $(BUILD)/cfitsio && make install
 cfitsio-clean:
-	@rm -rf cfitsio cfitsio${VERSION-cfitsio}*
+	rm -rf $(BUILD)/cfitsio $(BUILD)/cfitsio.tar.gz
 
-########
-## GD ##
-########
+#> gd | libgd $(VERSION-gd), images
 gd-download:
-	# Use '--no-check-certificate' to avoid SSL error. See (for example): 
-	#    https://stackoverflow.com/questions/28757232/unable-to-establish-ssl-connection-upon-wget-on-ubuntu-14-04-lts
-	@wget --no-check-certificate https://github.com/libgd/libgd/releases/download/gd-${VERSION-gd}/libgd-${VERSION-gd}.tar.gz
-	@tar xzf libgd-${VERSION-gd}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o gd.tar.gz \
+	    https://github.com/libgd/libgd/releases/download/gd-$(VERSION-gd)/libgd-$(VERSION-gd).tar.gz && tar xzf gd.tar.gz
 gd-config:
-	@mkdir build-gd
-	@cd build-gd;../libgd-${VERSION-gd}/configure --prefix=${INSTALL_DIR}/
+	mkdir -p $(BUILD)/build-gd
+	cd $(BUILD)/build-gd && ../libgd-$(VERSION-gd)/configure --prefix=$(INSTALL_DIR)
 gd-build:
-	@cd build-gd;make -j ${N_CORES}
+	cd $(BUILD)/build-gd && make -j $(N_CORES)
 gd-install:
-	@cd build-gd;make install
+	cd $(BUILD)/build-gd && make install
 gd-clean:
-	@rm -rf build-gd libgd-${VERSION-gd}*
+	rm -rf $(BUILD)/build-gd $(BUILD)/gd.tar.gz $(BUILD)/libgd-$(VERSION-gd)
 
-###########
-## FFTW2 ##
-###########
+# FFTW 2 and 3 are each built in four variants: single and double
+# precision, with and without MPI (so they need mpich)
+FFTW_VARIANTS = sp dp sp-mpi dp-mpi
+fftw_flags_sp = --enable-float
+fftw_flags_dp =
+fftw_flags_sp-mpi = --enable-mpi --enable-float
+fftw_flags_dp-mpi = --enable-mpi
+
+#> fftw2 | FFTW $(VERSION-fftw2), with type prefixes, single and double precision, with and without MPI
 fftw2-download:
-	@wget http://www.fftw.org/fftw-${VERSION-fftw2}.tar.gz
-	@tar xzf fftw-${VERSION-fftw2}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o fftw2.tar.gz https://www.fftw.org/fftw-$(VERSION-fftw2).tar.gz && tar xzf fftw2.tar.gz
 fftw2-config:
-	@mkdir build-fftw2-sp
-	@mkdir build-fftw2-dp
-	@mkdir build-fftw2-sp-mpi
-	@mkdir build-fftw2-dp-mpi
-	@cd build-fftw2-sp;../fftw-${VERSION-fftw2}/configure --enable-type-prefix --prefix=${INSTALL_DIR}/ --enable-float
-	@cd build-fftw2-dp;../fftw-${VERSION-fftw2}/configure --enable-type-prefix --prefix=${INSTALL_DIR}/ 
-	@cd build-fftw2-sp-mpi;../fftw-${VERSION-fftw2}/configure --enable-type-prefix --prefix=${INSTALL_DIR}/ --enable-mpi --enable-float
-	@cd build-fftw2-dp-mpi;../fftw-${VERSION-fftw2}/configure --enable-type-prefix --prefix=${INSTALL_DIR}/ --enable-mpi
+	for v in $(FFTW_VARIANTS); do \
+	    mkdir -p $(BUILD)/build-fftw2-$$v; \
+	done
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw2-$(v) && ../fftw-$(VERSION-fftw2)/configure \
+	    --enable-type-prefix --prefix=$(INSTALL_DIR) $(fftw_flags_$(v)) &&) true
 fftw2-build:
-	@cd build-fftw2-sp;make -j ${N_CORES}
-	@cd build-fftw2-dp;make -j ${N_CORES}
-	@cd build-fftw2-sp-mpi;make -j ${N_CORES}
-	@cd build-fftw2-dp-mpi;make -j ${N_CORES}
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw2-$(v) && make -j $(N_CORES) &&) true
 fftw2-install:
-	@cd build-fftw2-sp;make install
-	@cd build-fftw2-dp;make install
-	@cd build-fftw2-sp-mpi;make install
-	@cd build-fftw2-dp-mpi;make install
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw2-$(v) && make install &&) true
 fftw2-clean:
-	@rm -rf build-fftw2* fftw-${VERSION-fftw}*
+	rm -rf $(BUILD)/build-fftw2-* $(BUILD)/fftw2.tar.gz $(BUILD)/fftw-$(VERSION-fftw2)
 
-###########
-## FFTW3 ##
-###########
+#> fftw3 | FFTW $(VERSION-fftw3), threaded, single and double precision, with and without MPI
 fftw3-download:
-	@wget http://www.fftw.org/fftw-${VERSION-fftw3}.tar.gz
-	@tar xzf fftw-${VERSION-fftw3}.tar.gz
+	@mkdir -p $(BUILD)
+	cd $(BUILD) && $(FETCH) -o fftw3.tar.gz https://www.fftw.org/fftw-$(VERSION-fftw3).tar.gz && tar xzf fftw3.tar.gz
 fftw3-config:
-	@mkdir build-fftw3-sp
-	@mkdir build-fftw3-dp
-	@mkdir build-fftw3-sp-mpi
-	@mkdir build-fftw3-dp-mpi
-	@cd build-fftw3-sp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-float --enable-threads
-	@cd build-fftw3-dp;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-threads
-	@cd build-fftw3-sp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi --enable-float --enable-threads
-	@cd build-fftw3-dp-mpi;../fftw-${VERSION-fftw3}/configure --prefix=${INSTALL_DIR}/ --enable-mpi --enable-threads
+	for v in $(FFTW_VARIANTS); do \
+	    mkdir -p $(BUILD)/build-fftw3-$$v; \
+	done
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw3-$(v) && ../fftw-$(VERSION-fftw3)/configure \
+	    --prefix=$(INSTALL_DIR) --enable-threads $(fftw_flags_$(v)) &&) true
 fftw3-build:
-	@cd build-fftw3-sp;make -j 4
-	@cd build-fftw3-dp;make -j 4
-	@cd build-fftw3-sp-mpi;make -j 4
-	@cd build-fftw3-dp-mpi;make -j 4
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw3-$(v) && make -j $(N_CORES) &&) true
 fftw3-install:
-	@cd build-fftw3-sp;make install
-	@cd build-fftw3-dp;make install
-	@cd build-fftw3-sp-mpi;make install
-	@cd build-fftw3-dp-mpi;make install
+	$(foreach v,$(FFTW_VARIANTS),cd $(BUILD)/build-fftw3-$(v) && make install &&) true
 fftw3-clean:
-	@rm -rf build-fftw3* fftw-${VERSION-fftw}*
+	rm -rf $(BUILD)/build-fftw3-* $(BUILD)/fftw3.tar.gz $(BUILD)/fftw-$(VERSION-fftw3)
+
+# '<name> <pinned version> <repo> [<tag prefix>]' for each UPSTREAM- above
+# (the pinned version without the tag prefix, e.g. tpm's v3.1.0 as 3.1.0)
+.PHONY: upstreams
+upstreams:
+	@$(foreach n,$(patsubst UPSTREAM-%,%,$(filter UPSTREAM-%,$(.VARIABLES))),\
+	    $(ECHO) "$(n) $(patsubst $(word 2,$(UPSTREAM-$(n)))%,%,$(VERSION-$(n))) $(UPSTREAM-$(n))";)
 
 ##############
 # Print help #
 ##############
+#> help | List these targets
+.PHONY: help
 help:
-	@$(ECHO) 
-	@$(ECHO) "The following targets are available:"
-	@$(ECHO) "    all     - Make all the libraries listed below."
-	@$(ECHO) "    zsh     - Install ZSH     version: "${VERSION-zsh}
-	@$(ECHO) "    gcc     - Install GCC     version: "${VERSION-gcc}    " (takes ~2 hr)"
-	@$(ECHO) "    cmake   - Install CMAKE   version: "${VERSION-cmake}
-	@$(ECHO) "    mpich   - Install MPICH   version: "${VERSION-mpich}  " (takes ~2 hr)"
-	@$(ECHO) "    gsl     - Install GSL     version: "${VERSION-gsl}
-	@$(ECHO) "    cfitsio - Install cfitsio version: "${VERSION-cfitsio}
-	@$(ECHO) "    gd      - Install libgd   version: "${VERSION-gd}
-	@$(ECHO) "    fftw2   - Install FFTW    version: "${VERSION-fftw2}
-	@$(ECHO) 
+	@$(ECHO) "Targets (run from ${INSTALL_DIR}: make <target>; 'gbpenv deps install <name>' runs these too):"
+	@sed -n 's/^#> //p' $(MAKEFILE_PATH) $(foreach v,$(filter VERSION-%,$(.VARIABLES)),| sed 's/$$($(v))/$($(v))/g') \
+	    | awk -F' [|] ' '{ printf "    %-16s %s\n", $$1, $$2 }'

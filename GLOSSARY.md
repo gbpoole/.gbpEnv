@@ -16,6 +16,14 @@ _Avoid_: module, dotfile set (and say "Homebrew package", "Python package", etc.
 A directory copied once into the Install directory at install time, whose contents are deliberately kept out of the repo.
 _Avoid_: static dir, scaffold
 
+**Dependency**:
+A tool or library gbpEnv uses but doesn't ship, in one of four tiers: Required (gbpEnv doesn't work without it), Core (the setup is built around it, so gbpEnv installs it), Optional (one feature needs it) or Research (libraries for research code).
+_Avoid_: prerequisite, requirement, 3rd-party code
+
+**Command**:
+One of the things `gbpenv` does (`update`, `fix`, `deps`, ...): the way a person looks after an install, from any directory. Make targets are the plumbing behind Commands, not something a person is told to type.
+_Avoid_: subcommand, target (for this meaning)
+
 ## Shell startup
 
 **Environment file**:
