@@ -9,12 +9,15 @@ Use this file as the canonical handoff between sessions.
 - [x] Its PR (#2), merged into `master`.
 - [x] Phase 2: gbpPrompt rebuilt on current Pure.
 - [x] Pure is now the plugin (pinned to upstream); gbpPrompt is `.zsh-config/gbpPrompt.zsh`.
-- [x] Dependencies (ADR 0006, `docs/dependencies.md`), on branch `dependencies`.
-- [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`, quiet `update`/`deps install`. Not yet committed.
+- [x] Dependencies (ADR 0006, `docs/dependencies.md`).
+- [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`,
+  quiet `update`/`deps install`; `fix` offers Migration notices' own fixes.
+- [x] Both in PR #3 (branch `dependencies`), merged into `master`.
 
 ## Status
-- Branch: `dependencies`, from `master` (PRs #1 and #2 merged 2026-12-10)
-- Last verified: 2026-12-10 (Dependencies); suite green on macOS, Ubuntu 24.04, Rocky 9; tests-linux-deps green
+- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11)
+- Last verified: 2026-12-11 (gbpenv UX, Migration notice fixes); suite green on macOS, Ubuntu 24.04,
+  Rocky 9; tests-linux-deps green as of 2026-12-10
 - Owner: gbpoole
 
 ## Recently Completed
@@ -151,8 +154,11 @@ Use this file as the canonical handoff between sessions.
   Migrations; act on what they print (Machine settings, cargo/juliaup lines, juliaup's
   `modifypath`). Clusters lose their hostname-based queue type until they set it.
 - `.shrc` must hold only what works in both bash and zsh.
+- `gbpenv install <pkg>` is now `gbpenv package install <pkg>`, and make targets need
+  `gbpenv make`. zsh may not complete `gbpenv` on an install until its next full
+  `compinit` (daily), or at once after removing `$GBP_HOME/.zcompdump`.
 - An install that pulls this branch by hand, not with `make update`, has no Zsh
-  plugins until `gbpenv fix` (or `make submodules-init`) clones them; meanwhile the
+  plugins until `gbpenv fix` (or `gbpenv make submodules-init`) clones them; meanwhile the
   plain prompt stands in and the Login report says so. Until an install's first
   `make update` on this branch, the report also says there's no record of one.
 
