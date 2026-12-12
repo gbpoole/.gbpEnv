@@ -13,12 +13,15 @@ Use this file as the canonical handoff between sessions.
 - [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`,
   quiet `update`/`deps install`; `fix` offers Migration notices' own fixes.
 - [x] Both in PR #3 (branch `dependencies`), merged into `master`.
-- [x] tmux audit and rework (grilled), branch `tmux` (ADR 0007), in PR #4, merged; reload notice in PR #5, merged.
+- [x] tmux audit and rework (grilled; ADR 0007), with the status line: PR #4, merged.
+- [x] tmux reload notice on the status line: PR #5, merged.
+- [ ] Nothing in progress; `master` is clean.  Pick from Next Actions.
 
 ## Status
 - Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 and #5 on 2026-12-12)
-- Last verified: 2026-12-12 (tmux rework and status line); suite green on macOS, Ubuntu 24.04,
-  Rocky 9; tests-linux-deps green as of 2026-12-10
+- Last verified: 2026-12-12: suite green on macOS after PR #5; Ubuntu 24.04 and Rocky 9
+  green for PR #4 (PR #5 changed nothing Linux-specific); tests-linux-deps green as of
+  2026-12-10
 - Owner: gbpoole
 
 ## Recently Completed
@@ -56,9 +59,10 @@ Use this file as the canonical handoff between sessions.
     status`, every status-interval, read-only, never starts the update check) is
     `gbpEnv ✓`, or `gbpEnv ✗` (bold, red cross) when the Login report has anything; a
     click on it or `<prefix> e` runs `gbpenv fix` in a popup.
-    `<prefix> R`'s "Reloaded the tmux config" is a notice (`@gbp_notice`, cleared after 6 s)
-    on the bar before the gbpEnv item, not a tmux message: tmux's message area covers the
-    line's start, and narrowing it (3.8's `message-style` width/align) narrows its prompts too.
+  - `<prefix> R`'s "Reloaded the tmux config" is a notice (`@gbp_notice`, cleared after
+    6 s), bold in the new `notice` role (carpYellow), on the bar before the gbpEnv item,
+    not a tmux message: tmux's message area covers the line's start, and narrowing it
+    (3.8's `message-style` width/align) would narrow its prompts too, which share it.
 - `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
   - One table of Commands (`status update fix deps cd config package plugin test migrate
     make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion
@@ -162,10 +166,16 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
+- tmux look, to tune by eye: `background` (sumiInk0, shared with Ghostty) was "try this for
+  now"; whether the current window's block in `background` stays (the alternative is
+  plain text on the bar); whether the `✗` item is eye-catching enough.
 - The prompt itself, if you want more: `.python-version` prefixes (e.g. `3.12`) show as
   written, not resolved; vi command mode is only coloured, not checked by a test.
 
 ## Later
+- tmux's own messages (errors, plugins' `display-message`) still cover the status line's
+  start; only gbpEnv's notices use `@gbp_notice`.  Two reloads within 6 s: the first's
+  timer clears the second's notice early.
 - tmux plugins' Pins have no make target or update check, as the Zsh plugins' do (ADR
   0007); move them with `git -C <submodule> pull` and a commit.
 - Ubuntu's `/etc/zsh/zshrc` runs its own `compinit` before ours (a second full
@@ -175,7 +185,7 @@ Use this file as the canonical handoff between sessions.
 - `plugins-list`'s header comment names plugins; `zsh-plugin-remove` leaves it stale.
 - A fresh login still spends ~250 ms on one `pyenv sh-activate` (accepted for now;
   could set `VIRTUAL_ENV` directly in the simple case).
-- Shared-account completeness: cargo/rustup, luarocks, TPM and vim plugins still
+- Shared-account completeness: cargo/rustup, luarocks and vim plugins still
   install under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.
 - `~/.ssh/config.local` on this Mac still has the retired GSTAR (g2/sstar/tao02) hosts.
@@ -196,7 +206,9 @@ Use this file as the canonical handoff between sessions.
   `gbpenv make`. zsh may not complete `gbpenv` on an install until its next full
   `compinit` (daily), or at once after removing `$GBP_HOME/.zcompdump`.
 - A running tmux server keeps the old config until `<prefix> R` (or a new server); its
-  old status bar file is gone after `gbpenv update`, so reload once there.
+  old status bar file is gone after `gbpenv update`, so reload once there (twice to see
+  the new reload notice: the first press runs the old binding).  The status line's arrows
+  need a Nerd Font in the terminal; elsewhere they show as boxes (UTF-8) or spaces.
 - An install that pulls this branch by hand, not with `make update`, has no Zsh
   plugins until `gbpenv fix` (or `gbpenv make submodules-init`) clones them; meanwhile the
   plain prompt stands in and the Login report says so. Until an install's first
