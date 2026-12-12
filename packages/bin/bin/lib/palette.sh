@@ -84,9 +84,12 @@ gbp_palette_fzf="--color=fg:#DCD7BA,bg:-1,hl:#7E9CD8,fg+:#DCD7BA,bg+:#2A2A37,hl+
 # pane, so the two always match.
 gbp_palette_tmux() {
     local role
+    # (in lower case: tmux expands most style options as formats, where
+    # '#D' and '#F' are the pane's id and the window's flags, so e.g.
+    # '#DCD7BA' would be garbled and the style dropped)
     for role in background text surface accent dim rule warning selection inactive border; do
         gbp_palette_hex $role
-        eval "local $role=\$_gbp_hex"
+        eval "local $role=\$(printf '%s' \"\$_gbp_hex\" | tr A-F a-f)"
     done
     command cat << EOF
 # tmux's look, in the Palette's colours (docs/palette.md).  Generated from

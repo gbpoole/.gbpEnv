@@ -29,6 +29,12 @@ if command -v tmux > /dev/null 2>&1; then
     # ... and takes its look from the Palette
     assert "t show -gv pane-active-border-style" \
         "$(sed -n 's/^set -g pane-active-border-style "\(.*\)"$/\1/p' $tmux_pkg/.tmux-theme.conf)"
+    # ... whose styles survive tmux expanding them as formats, as it does
+    # (#{E:mode-style} is copy mode's selection): '#D' or '#F' in a colour
+    # would be garbled, and the selection not drawn
+    for style in $(sed -n 's/^set -g \([a-z-]*-style\) .*/\1/p' $tmux_pkg/.tmux-theme.conf); do
+        assert "t display -p '#{E:$style}'" "$(t show -gv $style)"
+    done
     t kill-server
 else
     echo "test_tmux.sh: no tmux here, so .tmux.conf isn't loaded" >&2

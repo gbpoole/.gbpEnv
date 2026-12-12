@@ -44,7 +44,8 @@ theme=.gbpEnv/packages/tmux/.tmux-theme.conf
 ghostty=.gbpEnv/packages/ghostty/.config/ghostty/gbpenv-colours
 assert "bash -c '. $palette; gbp_palette_tmux' | diff - $theme" ""
 assert "bash -c '. $palette; gbp_palette_ghostty' | diff - $ghostty" ""
-assert "grep -c 'window-active-style \"bg=$(sed -n 's/^background = //p' $ghostty)\"' $theme" "1"
+# (tmux's in lower case: see gbp_palette_tmux)
+assert "grep -ci 'window-active-style \"bg=$(sed -n 's/^background = //p' $ghostty)\"' $theme" "1"
 
 # end of test suite
 assert_end palette_tests
