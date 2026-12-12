@@ -39,14 +39,12 @@ fzf             core     any   cmd:fzf                            0.35  3rd_Part
 nvim            core     any   cmd:nvim                           0.11  3rd_Party/neovim        neovim
 rg              core     any   cmd:rg                             -     3rd_Party/ripgrep       ripgrep
 tmux            core     any   cmd:tmux                           3.2   3rd_Party/tmux          tmux
-tpm             core     any   dir:$HOME/.tmux/plugins/tpm        -     3rd_Party/tpm           -
 pyenv           core     any   dir:$PYENV_ROOT/bin                -     3rd_Party/pyenv         -
 pyenv-default   core     any   dir:$PYENV_ROOT/versions/default   -     3rd_Party/pyenv-default -
 bat             optional any   cmd:bat                            -     3rd_Party/bat           bat
 fd              optional any   cmd:fd                             -     3rd_Party/fd            fd
 coreutils       optional mac   cmd:gls                            -     -                       coreutils
 gsed            optional mac   cmd:gsed                           -     -                       gnu-sed
-xclip           optional linux cmd:xclip                          -     -                       -
 node            optional any   cmd:node                           -     3rd_Party/node          node
 rust            optional any   cmd:cargo                          -     3rd_Party/rust          rust
 tree-sitter     optional any   cmd:tree-sitter                    -     3rd_Party/tree-sitter   tree-sitter-cli

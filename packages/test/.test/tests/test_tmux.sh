@@ -1,0 +1,170 @@
+#!/bin/bash
+
+. .test/assert/assert.sh
+
+# tmux: .tmux.conf loads cleanly, with its plugins and the Palette's look,
+# and the sessionizer lists and opens sessions.  The sessionizer runs
+# against a stub tmux that logs how it was called.
+tmux_pkg=$(cd .gbpEnv/packages/tmux && pwd -P)
+sessionizer=$tmux_pkg/bin/scripts/tmux-sessionizer.sh
+tmp=$(cd -P $(mktemp -d) && pwd)
+
+# .tmux.conf, in a tmux server of its own (where there's a tmux)
+if command -v tmux > /dev/null 2>&1; then
+    t() { timeout 10 tmux -L gbpenv-test-$$ -f $tmux_pkg/.tmux.conf "$@" < /dev/null 2> /dev/null; }
+    t new-session -d -s main -x 100 -y 30 > /dev/null
+    sleep 1
+    # It loads without a message (an error shows as one)
+    assert "t show-messages | grep -v 'command:'" ""
+    # ... finds its own files next to it
+    assert "t show -gv @gbp_home" "$tmux_pkg"
+    assert "t show -gv prefix" "C-s"
+    # ... runs its plugins: vim-tmux-navigator's keys, sessionist's
+    assert "t list-keys -T root | grep -cE 'root +C-[hjkl] '" "4"
+    assert "t list-keys -T prefix | grep -c 'tmux-sessionist/scripts/goto_session.sh'" "1"
+    # ... binds the sessionizer's popup to its script
+    assert "t list-keys -T prefix | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-sessionizer.sh\"" "1"
+    # ... names a session it would number (as plain 'tmux' starts) after its
+    # directory, and leaves a named one alone
+    mkdir -p $tmp/proj
+    (cd $tmp/proj && t new-session -d)
+    t new-session -d -s named -c $tmp/proj
+    sleep 1
+    assert "t list-sessions -F '#S' | sort | tr '\n' ' '" "main named proj "
+    # ... copies to the terminal's clipboard (OSC 52)
+    assert "t show -sv set-clipboard" "on"
+    # ... and takes its look from the Palette
+    assert "t show -gv pane-active-border-style" \
+        "$(sed -n 's/^set -g pane-active-border-style "\(.*\)"$/\1/p' $tmux_pkg/.tmux-theme.conf)"
+    # ... whose styles survive tmux expanding them as formats, as it does
+    # (#{E:mode-style} is copy mode's selection): '#D' or '#F' in a colour
+    # would be garbled, and the selection not drawn
+    for style in $(sed -n 's/^set -g \([a-z-]*-style\) .*/\1/p' $tmux_pkg/.tmux-theme.conf); do
+        assert "t display -p '#{E:$style}'" "$(t show -gv $style)"
+    done
+    # ... with the status line apart from both kinds of pane
+    bg() { t show -gv $1 | sed -n 's/.*bg=\(#[0-9a-f]*\).*/\1/p'; }
+    assert_raises "[ '$(bg status-style)' != '$(bg window-style)' ] && [ '$(bg status-style)' != '$(bg window-active-style)' ]"
+    # ... and its gbpEnv item, whose script <prefix>-e and a click on the
+    # item run (a click elsewhere goes where tmux's own binding goes)
+    assert "t show -gv status-right | grep -c \"range=user|gbpenv\]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)\"" "1"
+    assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
+    assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
+    t kill-server
+else
+    echo "test_tmux.sh: no tmux here, so .tmux.conf isn't loaded" >&2
+fi
+
+# The sessionizer.  Projects: git repos (a, b/c), a plain directory, a
+# hidden one, and one with a name.  The stub tmux has sessions 'a' (in
+# $tmp/p/a) and 'other' (elsewhere), and logs what else it is asked.
+mkdir -p $tmp/p/a/.git $tmp/p/b/c/.git $tmp/p/plain $tmp/p/.hidden "$tmp/my notes" $tmp/stubs
+cat > $tmp/stubs/tmux << EOF
+#!/bin/sh
+[ "\$1" = -f ] && { echo "tmux -f \$2" >> $tmp/log; shift 2; }
+case "\$*" in
+    "list-sessions "*) printf 'a\nother\n' ;;
+    "has-session -t ="[a0-9]|"has-session -t =other") exit 0 ;;
+    "has-session "*) exit 1 ;;
+    "display-message -p -t =a: "*) echo $tmp/p/a ;;
+    "display-message -p -t =other: "*) echo /elsewhere ;;
+    "display-message -p -t =0: "*) echo $tmp ;;
+    "display-message -p -t =1: "*) echo $tmp/p/a ;;
+    "display-message -p #S") echo other ;;
+    display-message*) exit 1 ;;
+    *) echo "tmux \$*" >> $tmp/log ;;
+esac
+EOF
+chmod +x $tmp/stubs/tmux
+run() {
+    env -i HOME=$tmp GBP_HOME=$tmp PATH=$tmp/stubs:/usr/bin:/bin "$@"
+}
+list() { run GBP_TMUX_SESSIONIZER_PATHS="$1" $sessionizer --list | cut -f1; }
+
+# Sessions first, then each entry's directories: depth N the repos up to N
+# levels down, -N every directory too (not hidden ones), 0 the directory
+# itself (named), sorted, with ~ for the home directory
+assert "list '~/p:1'" "a
+other
+~/p/a"
+assert "list '~/p:2'" "a
+other
+~/p/a
+~/p/b/c"
+assert "list '$tmp/p:-1'" "a
+other
+~/p/a
+~/p/b
+~/p/plain"
+assert "list '~/my notes:0:Notes'" "a
+other
+Notes ~/my notes"
+# ... and ';' between entries, '!' leaving a directory out
+assert "list '~/p:-1;!~/p/plain;~/p/b:1' | tail -n +3" "~/p/a
+~/p/b
+~/p/b/c"
+# ... inside tmux, marking this session
+assert "run TMUX=x GBP_TMUX_SESSIONIZER_PATHS= $sessionizer --list | cut -f1" "a
+other (this one)"
+
+# Going to a directory makes its session there, named after it ('.' and
+# spaces made '_'), then attaches; or switches, inside tmux
+mkdir -p $tmp/p/x.y
+run $sessionizer $tmp/p/x.y
+assert "cat $tmp/log" "tmux new-session -d -s x_y -c $tmp/p/x.y
+tmux attach-session -t =x_y"
+rm $tmp/log
+run TMUX=x $sessionizer "$tmp/my notes"
+assert "cat $tmp/log" "tmux new-session -d -s my_notes -c $tmp/my notes
+tmux switch-client -t =my_notes"
+rm $tmp/log
+# ... goes back to its session when it has one
+run $sessionizer $tmp/p/a
+assert "cat $tmp/log" "tmux attach-session -t =a"
+rm $tmp/log
+# ... or numbers the name when one called that is somewhere else
+mkdir -p $tmp/q/other
+run $sessionizer $tmp/q/other
+assert "cat $tmp/log" "tmux new-session -d -s other_2 -c $tmp/q/other
+tmux attach-session -t =other_2"
+rm $tmp/log
+# ... and a new session sources the project's .tmux-sessionizer.sh
+touch $tmp/p/plain/.tmux-sessionizer.sh
+run $sessionizer $tmp/p/plain
+assert "sed -n 2p $tmp/log" "tmux send-keys -t =plain: source '$tmp/p/plain/.tmux-sessionizer.sh' C-m"
+rm $tmp/log
+# Where GBP_HOME isn't HOME, tmux gets that install's .tmux.conf
+run GBP_HOME=$tmp/shared $sessionizer $tmp/p/a
+assert "sort -u $tmp/log" "tmux -f $tmp/shared/.tmux.conf
+tmux attach-session -t =a"
+rm $tmp/log
+assert_raises "run $sessionizer $tmp/nowhere" 2
+
+# A session tmux numbered is renamed to after its directory: 'home' for the
+# home directory, and numbered when the name is taken (session 'a' is)
+run $sessionizer --name-session 0
+assert "cat $tmp/log" "tmux rename-session -t =0 home"
+rm $tmp/log
+run $sessionizer --name-session 1
+assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
+rm $tmp/log
+
+rm -rf $tmp
+
+# The gbpEnv item: a cross when the Login report shows anything, as it
+# does for an install with nothing on record, else a tick
+tmp=$(cd -P $(mktemp -d) && pwd)
+ln -s $(cd .gbpEnv && pwd -P) $tmp/.gbpEnv
+item() {
+    env -i HOME=$tmp GBP_HOME=$tmp "PATH=$PATH" LANG=en_US.UTF-8 "$@"
+}
+report=$(item GBPENV_COLOUR=never bash -c '. .gbpEnv/packages/bin/bin/lib/palette.sh; . .gbpEnv/packages/bin/bin/lib/gbpenv-checks.sh; gbpenv_report')
+expected="gbpEnv ✓"
+[ -n "$report" ] && expected="gbpEnv ✗"
+assert "item $tmp/.gbpEnv/packages/tmux/bin/scripts/tmux-gbpenv.sh status | sed 's/#\\[[^]]*\\]//g'" "$expected"
+# ... and it never starts the update check
+assert_raises "[ ! -e $tmp/.cache/gbpenv/refresh.lock ] && [ ! -e $tmp/.cache/gbpenv/status ]"
+rm -rf $tmp
+
+# end of test suite
+assert_end tmux_tests

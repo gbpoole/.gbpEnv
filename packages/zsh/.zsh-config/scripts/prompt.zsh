@@ -19,8 +19,8 @@ if (( $+functions[prompt_pure_setup] )) && source ${ZSHCONFIG}/gbpPrompt.zsh; th
             pyenv:global prompt_env_global   conda prompt_conda \
             execution_time prompt_time   user prompt_user   host prompt_host \
             user:root error   suspended_jobs error   prompt:success ok \
-            prompt:error error   prompt:vicmd prompt_vicmd   prompt:preprompt rule \
-            prompt:continuation dim   rule rule   custom:prefix dim   custom:suffix dim; do
+            prompt:error error   prompt:vicmd prompt_vicmd   prompt:preprompt prompt_rule \
+            prompt:continuation dim   rule prompt_rule   custom:prefix dim   custom:suffix dim; do
             gbp_palette_hex $role && zstyle :prompt:pure:$key color $_gbp_hex
         done
     }

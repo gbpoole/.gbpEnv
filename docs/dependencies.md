@@ -21,10 +21,10 @@ gbpenv deps install tmux gsl       # install these (--force: even if they're the
 
 `gbpenv deps install` skips anything already there at its minimum version, wherever it came from. Otherwise:
 
-- **On macOS with Homebrew**, it runs `brew install <formula>` (or `brew upgrade`), so Homebrew installs and updates it along with everything else (`brew upgrade`, which the Login report reminds you of). Only a Dependency with no formula (tpm, pyenv, FFTW 2, ...) comes from `3rd_Party`.
+- **On macOS with Homebrew**, it runs `brew install <formula>` (or `brew upgrade`), so Homebrew installs and updates it along with everything else (`brew upgrade`, which the Login report reminds you of). Only a Dependency with no formula (pyenv, FFTW 2, ...) comes from `3rd_Party`.
 - **Everywhere else**, including all Linux machines, it runs the target in `3rd_Party/Makefile` (or, for Stow, `.gbpEnv/Makefile`). Run from `3rd_Party`, `make help` lists the targets with their pinned versions. Release builds are used where the project publishes them (statically linked on Linux, so they run whatever the distribution). Everything else is built from source. Homebrew isn't used on Linux; ADR 0006 says why. In short: compute clusters give no root, Homebrew there needs its own glibc and gcc, and it takes some 15 times the files (inodes) gbpEnv's own builds do.
 
-`gbpenv deps` ends with how many files (inodes) its installs take up (`3rd_Party`, `.pyenv`, `.fzf`, tmux's plugins, Rust), for machines with a quota on them.
+`gbpenv deps` ends with how many files (inodes) its installs take up (`3rd_Party`, `.pyenv`, `.fzf`, Rust), for machines with a quota on them.
 
 ### Search order
 
@@ -58,7 +58,6 @@ The Login report has two checks: Dependencies that `gbpenv deps install` can ins
 | nvim (0.11 or later) | the editor (`EDITOR`, the `vi`/`vim` aliases, git) | vim or vi | release build |
 | rg | Neovim's grep | no grep in Neovim | release build |
 | tmux (3.2 or later) | attaching at login (off macOS), the sessionizer, popups | no tmux | built from source, with its own libevent and ncurses; needs yacc (`bison` from the package manager) |
-| tpm | tmux's plugins | no tmux plugins | `~/.tmux/plugins/tpm` (where tmux looks), at a pinned tag, with the plugins |
 | pyenv | the Python setup, the prompt's Python env | the system's Python | `${GBP_HOME}/.pyenv`, at a pinned tag, with pyenv-virtualenv |
 | pyenv-default | the default environment shells activate | none activated | pyenv builds the Python version `3rd_Party/Makefile` names |
 
@@ -74,7 +73,6 @@ Not checked, because it lives in the terminal app: a [Nerd Font](https://www.ner
 | fd | the `FP` alias; Neovim's file finder (faster) | `gbpenv deps install fd` |
 | coreutils (macOS) | `ls` in colour (`gls`), dircolors | Homebrew |
 | gsed (macOS) | `lsix` | Homebrew |
-| xclip (Linux) | tmux's mouse copy (macOS uses `pbcopy`) | package manager |
 | node | language servers and linters from npm | `gbpenv deps install node` |
 | rust | `tree-sitter`, other tools built with cargo | `gbpenv deps install rust` |
 | tree-sitter | Neovim's treesitter, for some parsers | `gbpenv deps install tree-sitter` |

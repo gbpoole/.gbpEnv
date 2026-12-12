@@ -96,4 +96,21 @@ for f in "$dir"/3rd_Party/node-v*; do
     fi
 done
 
+# 2026-12, ADR 0007: tmux's plugins are submodules in the tmux Package,
+# without tpm, so tpm and the plugins it cloned are no longer used.  (tpm
+# put them under $HOME, where tmux looks, not the Install directory.)  The
+# sessionizer's projects, which were in a tracked file, are now the
+# GBP_TMUX_SESSIONIZER_PATHS Option.
+f="$HOME/.tmux/plugins"
+if [ -e "$f/tpm" ]; then
+    notice_fix "$f is left from tpm, which is no longer used (tmux's plugins come with gbpEnv); set the sessionizer's projects in GBP_TMUX_SESSIONIZER_PATHS (.gbpenv-config)." \
+        "rm -rf $(quote "$f")"
+fi
+# ... and a link left to the sessionizer's old config (where the tmux
+# Package was reinstalled after a pull by hand, not by 'gbpenv update')
+f="$dir/.config/tmux-sessionizer"
+if [ -L "$f" ] && [ ! -e "$f" ]; then
+    notice_fix "$f is a link to the sessionizer's old config, which is gone." "rm $(quote "$f")"
+fi
+
 exit 0

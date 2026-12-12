@@ -50,6 +50,10 @@ _Avoid_: status message, health check, motd
 A separately maintained piece of zsh code, such as the prompt or syntax highlighting, that every interactive zsh loads in a fixed order.
 _Avoid_: bundle, module
 
+**tmux plugin**:
+A separately maintained piece of tmux configuration, such as moving between panes and Neovim's windows with the same keys, that every tmux server runs when it starts.
+_Avoid_: tpm plugin
+
 ## Per-machine configuration
 
 **Option**:

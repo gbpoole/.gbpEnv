@@ -52,11 +52,12 @@ _gbp_kanagawa_katanaGray='717C7C 243'
 # The roles, '<role>:<Kanagawa name>', as Kanagawa wave itself uses them
 # (its diagnostic, comment and function colours)
 gbp_palette_roles="ok:springGreen warning:roninYellow error:samuraiRed info:dragonBlue \
-accent:crystalBlue dim:fujiGray rule:sumiInk6 \
+accent:crystalBlue dim:fujiGray rule:sumiInk6 background:sumiInk0 text:fujiWhite surface:sumiInk4 selection:waveBlue2 inactive:sumiInk4 \
+border:fujiGray bar:waveBlue1 bar_raised:waveBlue2 \
 prompt_path:crystalBlue prompt_branch:oniViolet prompt_git_status:carpYellow \
 prompt_env:springGreen prompt_env_global:fujiGray prompt_conda:waveAqua2 \
 prompt_time:surimiOrange prompt_user:springViolet2 prompt_host:springViolet1 \
-prompt_vicmd:oniViolet"
+prompt_vicmd:oniViolet prompt_rule:sumiInk5"
 
 # Set _gbp_hex to role $1's colour as '#RRGGBB' (e.g. for zsh's %F{...});
 # fails for an unknown role
@@ -75,6 +76,77 @@ gbp_palette_hex() {
 gbp_palette_fzf="--color=fg:#DCD7BA,bg:-1,hl:#7E9CD8,fg+:#DCD7BA,bg+:#2A2A37,hl+:#7FB4CA\
 ,info:#727169,prompt:#957FB8,pointer:#98BB6C,marker:#E6C384,spinner:#957FB8\
 ,header:#727169,border:#54546D,gutter:-1,query:#DCD7BA"
+
+# The colour files for tools that read no shell, which 'gbpenv make
+# palette-files' writes and test_palette.sh keeps in step with this:
+# tmux's look (status line, panes, borders, messages, copy-mode selection)
+# as tmux commands, and Ghostty's background, the same as tmux's selected
+# pane, so the two always match.
+gbp_palette_tmux() {
+    local role left right
+    # (in lower case: tmux expands most style options as formats, where
+    # '#D' and '#F' are the pane's id and the window's flags, so e.g.
+    # '#DCD7BA' would be garbled and the style dropped)
+    for role in background text surface accent dim rule warning selection inactive border bar bar_raised; do
+        gbp_palette_hex $role
+        eval "local $role=\$(printf '%s' \"\$_gbp_hex\" | tr A-F a-f)"
+    done
+    # Powerline's arrows (a Nerd Font's), pointing left and right
+    left=$(printf '\356\202\262') right=$(printf '\356\202\260')
+    command cat << EOF
+# tmux's look, in the Palette's colours (docs/palette.md).  Generated from
+# packages/bin/bin/lib/palette.sh by 'gbpenv make palette-files': don't edit.
+#
+# The status line, in its own colour (the bar), apart from both kinds of
+# pane.  The windows sit on the bar, the current one a block in the selected
+# pane's colour.  Each end steps up in blues to the accent: straight up from
+# the bar, then with an arrow pointing out (where the client is UTF-8; else
+# the colours alone).  Left, where you are: user@host (on the accent, the
+# warning colour while the prefix key is down; '##' for '#' in a
+# conditional), then the session.  Right: the gbpEnv item (a tick, or a
+# cross when the Login report would show anything: a click or <prefix>-e
+# runs 'gbpenv fix'), then the time.  A narrow client drops user@host,
+# then the date.
+set -g status-style "fg=$text,bg=$bar"
+set -g status-left-length 60
+set -g status-right-length 80
+set -g status-left "#[fg=$background,bg=#{?client_prefix,#$warning,#$accent}] #{?#{e|<:#{client_width},100},,#{client_user}@#h }#[fg=$bar_raised]#{?client_utf8,$left, }#[fg=$text,bg=$bar_raised,bold] #S #[default] "
+set -g status-right " #[fg=$text,bg=$bar_raised] #[range=user|gbpenv]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)#[norange] #[fg=$bar_raised,bg=$accent]#{?client_utf8,$right, }#[fg=$background] #{?#{e|<:#{client_width},80},,%a %d %b }%H:%M "
+set -g window-status-separator ""
+set -g window-status-format " #[fg=$accent]#I#[fg=$text] #W#{?window_zoomed_flag, +,} "
+set -g window-status-style "fg=$text"
+set -g window-status-current-style "fg=$text,bg=$background,bold"
+set -g window-status-current-format " #[fg=$accent]#I#[fg=$text] #W#{?window_zoomed_flag, +,} "
+# Unselected panes, and their borders, dimmed; the selected one in the
+# background colour, as Ghostty's (gbp_palette_ghostty).  The borders are
+# heavy lines, brighter than the prompt's thin, quiet rule, so that a pane's
+# edge never looks like the line between two prompts.
+set -g window-style "bg=$inactive"
+set -g window-active-style "bg=$background"
+set -g pane-border-lines heavy
+set -g pane-border-style "fg=$border,bg=$inactive"
+set -g pane-active-border-style "fg=$accent,bg=$background"
+set -g message-style "fg=$text,bg=$surface"
+set -g message-command-style "fg=$text,bg=$surface"
+set -g mode-style "fg=$text,bg=$selection"
+set -g display-panes-colour "$dim"
+set -g display-panes-active-colour "$accent"
+set -g clock-mode-colour "$accent"
+# Popups (the sessionizer) as the selected pane, not tmux's own dark grey
+set -g popup-style "fg=$text,bg=$background"
+set -g popup-border-style "fg=$border,bg=$background"
+EOF
+}
+
+gbp_palette_ghostty() {
+    gbp_palette_hex background
+    command cat << EOF
+# Ghostty's colours, from the Palette (docs/palette.md): included by
+# Ghostty's own config with 'config-file = ?<this file>'.  Generated from
+# packages/bin/bin/lib/palette.sh by 'gbpenv make palette-files': don't edit.
+background = $_gbp_hex
+EOF
+}
 
 # Set _gbp_c_<role> to the escape sequence that starts each role's colour,
 # and _gbp_c_bold and _gbp_c_reset; all empty when colour is off.  $1 is

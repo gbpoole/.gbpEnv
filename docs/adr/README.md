@@ -25,3 +25,5 @@ that capture important technical decisions and their tradeoffs.
 - `0003-split-startup-into-environment-and-interactive-files.md` - Split shell startup into Environment and Interactive files
 - `0004-machine-settings-outside-the-repo.md` - Keep Machine settings outside the repo, with a tracked Option catalogue
 - `0005-zsh-plugins-as-submodules.md` - Install Zsh plugins as git submodules, not with antidote
+- `0006-dependencies-in-tiers.md` - Dependencies in tiers, with the Core ones installed by gbpEnv
+- `0007-tmux-plugins-as-submodules.md` - Pin tmux plugins as git submodules, not with tpm

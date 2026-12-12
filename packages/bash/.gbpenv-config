@@ -66,6 +66,13 @@
 # GBP_DEPS_WANTED names).  false where they come from elsewhere.
 : ${GBP_DEPS_INSTALL:=true}
 
+# The projects tmux's sessionizer (<prefix>-f, or 't') offers sessions for:
+# entries separated by ';', each '<dir>:<depth>[:<name>]' (depth 0: the
+# directory itself; N: the git repos up to N levels down; -N: every
+# directory up to N levels down) or '!<dir>' to leave one out.  See
+# tmux-sessionizer.sh -h.
+: ${GBP_TMUX_SESSIONIZER_PATHS:=${GBP_HOME}/my_code:1;${GBP_HOME}/.gbpEnv:0:gbpEnv;${GBP_HOME}/3rd_Party:0}
+
 export GBP_QUEUE_TYPE GBP_USE_CONDA GBP_CONDA_PATH GBP_LOGIN_REPORT \
     GBP_UPDATE_CHECK GBP_UPDATE_DAYS GBP_BREW_UPDATE_DAYS GBP_UPDATES_PINS \
-    GBP_DEPS_WANTED GBP_DEPS_UNWANTED GBP_DEPS_INSTALL
+    GBP_DEPS_WANTED GBP_DEPS_UNWANTED GBP_DEPS_INSTALL GBP_TMUX_SESSIONIZER_PATHS

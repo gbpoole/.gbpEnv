@@ -34,13 +34,13 @@ timing="() { local s=\$EPOCHREALTIME; repeat 20 { prompt_gbpPrompt_precmd; promp
 print \$(( (EPOCHREALTIME - s) * 50 )) > $tmp/ms }"
 
 # (In the Palette's colours, by Kanagawa name; a rule above each prompt)
-path_seg="<sumiInk6>[rule] | <crystalBlue><dir>"
-line=" | <sumiInk6>╰<springGreen>[U+F460] "
+path_seg="<sumiInk5>[rule] | <crystalBlue><dir>"
+line=" | <sumiInk5>╰<springGreen>[U+F460] "
 global="<fujiGray>[py]3.12.1"
 behind="<oniViolet>[branch]main<carpYellow>⇣"
 both="<oniViolet>[branch]main<carpYellow>⇣⇡"
 # (a pattern: 1 or 2 seconds)
-run_time='~*<fujiGray>\[py\]3.12.1 <surimiOrange>[12]s \| <sumiInk6>╰<springGreen>\[U+F460\] '
+run_time='~*<fujiGray>\[py\]3.12.1 <surimiOrange>[12]s \| <sumiInk5>╰<springGreen>\[U+F460\] '
 zsh .test/lib/prompt_session.zsh $tmp \
     "$setup" "$path_seg $behind $global$line" \
     "touch x" "$path_seg <oniViolet>[branch]main<carpYellow>*<carpYellow>⇣ $global$line" \
@@ -50,7 +50,7 @@ zsh .test/lib/prompt_session.zsh $tmp \
     "unset PYENV_VERSION; rm $tmp/.python-version; export CONDA_DEFAULT_ENV=myenv" \
         "$path_seg $both $global <waveAqua2>[py]myenv$line" \
     "unset CONDA_DEFAULT_ENV; PURE_CMD_MAX_EXEC_TIME=0; sleep 1" "$run_time" \
-    "PURE_CMD_MAX_EXEC_TIME=5; false" "$path_seg $both $global | <sumiInk6>╰<samuraiRed>[U+F460] " \
+    "PURE_CMD_MAX_EXEC_TIME=5; false" "$path_seg $both $global | <sumiInk5>╰<samuraiRed>[U+F460] " \
     "export VIRTUAL_ENV=$tmp/venvs/myvenv" "$path_seg $both <springGreen>[py]myvenv$line" \
     "unset VIRTUAL_ENV; $timing" "~*" \
     > $tmp/prompts 2>&1
@@ -73,7 +73,7 @@ assert "prompt 6" "$path_seg $both $global <waveAqua2>[py]myenv$line"
 # The run time of the last command
 assert "prompt 7" "$run_time"
 # The prompt symbol after a failed command
-assert "prompt 8" "$path_seg $both $global | <sumiInk6>╰<samuraiRed>[U+F460] "
+assert "prompt 8" "$path_seg $both $global | <sumiInk5>╰<samuraiRed>[U+F460] "
 # A virtualenv pyenv didn't make, by its name
 assert "prompt 9" "$path_seg $both <springGreen>[py]myvenv$line"
 

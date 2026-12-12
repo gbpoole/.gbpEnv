@@ -13,14 +13,49 @@ Use this file as the canonical handoff between sessions.
 - [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`,
   quiet `update`/`deps install`; `fix` offers Migration notices' own fixes.
 - [x] Both in PR #3 (branch `dependencies`), merged into `master`.
+- [x] tmux audit and rework (grilled), branch `tmux` (ADR 0007), in PR #4, merged.
 
 ## Status
-- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11)
-- Last verified: 2026-12-11 (gbpenv UX, Migration notice fixes); suite green on macOS, Ubuntu 24.04,
+- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 on 2026-12-12)
+- Last verified: 2026-12-12 (tmux rework and status line); suite green on macOS, Ubuntu 24.04,
   Rocky 9; tests-linux-deps green as of 2026-12-10
 - Owner: gbpoole
 
 ## Recently Completed
+- tmux (audited, then agreed in a grilling round):
+  - Plugins are submodules in `packages/tmux/.tmux-plugins` (vim-tmux-navigator,
+    tmux-sessionist), run by `.tmux.conf`; tpm is gone, as a Dependency too (ADR 0007).
+    sensible/yank/better-mouse-mode/vim-tmux/prefix-highlight dropped, what we used of
+    them written into `.tmux.conf`.  Migration offers to remove `~/.tmux/plugins`.
+  - Copying is OSC 52 (`set-clipboard on`), so remote copies reach the local clipboard;
+    pbcopy too on macOS; xclip is no longer a Dependency.  The broken
+    `@osx-clipboard`/reattach-to-user-namespace block (an error at every start) is gone.
+  - `.tmux.conf` finds its files from its own directory (`@gbp_home`), and
+    `gbp_tmux_attach` (now `new-session -A`) and the sessionizer pass `-f` where
+    `GBP_HOME` isn't `$HOME`.  `display-popup` doesn't expand formats, so its binding is
+    made through `run-shell`.
+  - Look: `gbp_palette_tmux` and `gbp_palette_ghostty`, written by `gbpenv make
+    palette-files` to `.tmux-theme.conf` and the new `ghostty` Package's
+    `~/.config/ghostty/gbpenv-colours` (Ghostty's own config, outside the repo, includes
+    it with `config-file`), so tmux's selected pane and Ghostty's windows share the
+    `background` role (sumiInk0, to be tuned).  Unselected panes and their borders in
+    `inactive`; borders heavy, in `border`, and the prompt's rule quieter
+    (`prompt_rule`), so a pane's edge can't be mistaken for the line between prompts.
+    New roles: background, text, surface, selection, inactive, border, prompt_rule.
+  - Sessionizer rewritten (~170 lines, bash 3.2): sessions, then projects from the
+    `GBP_TMUX_SESSIONIZER_PATHS` Option (this machine's paths moved to its
+    `.gbpenv-config.local`), in a popup; goes back to a directory's session rather than
+    making `name_1`.  `test_tmux.sh` covers it and loads `.tmux.conf` in its own server.
+  - Status line (grilled): its own `bar` role (waveBlue1), apart from both kinds of pane,
+    holding the windows (the current one a block in `background`).  Each end steps
+    straight up to `bar_raised` (waveBlue2), then, with a Powerline arrow pointing out
+    (UTF-8 clients only; they need a Nerd Font), to `accent`.  Left: user@host on
+    `accent` (orange while the prefix is down), the session on `bar_raised`.  Right: the
+    gbpEnv item on `bar_raised`, the time on `accent`.  Narrow clients drop user@host
+    below 100 columns, the date below 80.  The gbpEnv item (`bin/scripts/tmux-gbpenv.sh
+    status`, every status-interval, read-only, never starts the update check) is
+    `gbpEnv ✓`, or `gbpEnv ✗` (bold, red cross) when the Login report has anything; a
+    click on it or `<prefix> e` runs `gbpenv fix` in a popup.
 - `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
   - One table of Commands (`status update fix deps cd config package plugin test migrate
     make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion
@@ -124,12 +159,12 @@ Use this file as the canonical handoff between sessions.
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
-- tmux's status bar on the Palette (`.tmux.conf` has the kanagawa-tmux plugin commented
-  out).
 - The prompt itself, if you want more: `.python-version` prefixes (e.g. `3.12`) show as
   written, not resolved; vi command mode is only coloured, not checked by a test.
 
 ## Later
+- tmux plugins' Pins have no make target or update check, as the Zsh plugins' do (ADR
+  0007); move them with `git -C <submodule> pull` and a commit.
 - Ubuntu's `/etc/zsh/zshrc` runs its own `compinit` before ours (a second full
   run); `skip_global_compinit=1` in `.zshenv` would stop it.
 - `add2path` resolves symlinks, so `PATH` holds versioned Homebrew Cellar paths (e.g.
@@ -157,6 +192,8 @@ Use this file as the canonical handoff between sessions.
 - `gbpenv install <pkg>` is now `gbpenv package install <pkg>`, and make targets need
   `gbpenv make`. zsh may not complete `gbpenv` on an install until its next full
   `compinit` (daily), or at once after removing `$GBP_HOME/.zcompdump`.
+- A running tmux server keeps the old config until `<prefix> R` (or a new server); its
+  old status bar file is gone after `gbpenv update`, so reload once there.
 - An install that pulls this branch by hand, not with `make update`, has no Zsh
   plugins until `gbpenv fix` (or `gbpenv make submodules-init`) clones them; meanwhile the
   plain prompt stands in and the Login report says so. Until an install's first

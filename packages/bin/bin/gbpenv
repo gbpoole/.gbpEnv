@@ -587,8 +587,7 @@ deps_scan() {
 # machines with a quota on them
 deps_files() {
     local dir n counts= tilde='~'
-    # (~/.tmux/plugins: where tmux looks)
-    for dir in "$GBP_HOME/3rd_Party" "$PYENV_ROOT" "$GBP_HOME/.fzf" "$HOME/.tmux/plugins" \
+    for dir in "$GBP_HOME/3rd_Party" "$PYENV_ROOT" "$GBP_HOME/.fzf" \
             "$GBP_HOME/.cargo" "$GBP_HOME/.rustup"; do
         [ -d "$dir" ] || continue
         n=$(find "$dir" 2> /dev/null | wc -l)
@@ -646,7 +645,7 @@ deps_install() {
         grep -q "^$name " <<< "$gbp_deps" || { echo "gbpenv deps: no Dependency called $name" >&2; return 2; }
     done
     _gbpenv_style
-    # (in the list's order, so that e.g. tmux comes before tpm)
+    # (in the list's order, so that e.g. pyenv comes before pyenv-default)
     while read -r name tier os probe min target formula; do
         [ -n "$name" ] || continue
         if [ -n "${wanted:-}" ]; then
