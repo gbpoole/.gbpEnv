@@ -23,6 +23,7 @@ The colours and roles are defined once, in `packages/bin/bin/lib/palette.sh` (va
 | `inactive` | the background of what isn't selected: tmux's other panes and their borders | sumiInk4 | `#2A2A37` | 236 |
 | `bar` | tmux's status line, apart from both kinds of pane | waveBlue1 | `#223249` | 237 |
 | `bar_raised` | the step between `bar` and `accent` at the status line's ends | waveBlue2 | `#2D4F67` | 239 |
+| `notice` | a passing notice to catch the eye, as tmux's "Reloaded the tmux config" | carpYellow | `#E6C384` | 180 |
 
 The prompt's segments have roles of their own:
 

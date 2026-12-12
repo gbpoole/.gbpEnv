@@ -56,6 +56,9 @@ Use this file as the canonical handoff between sessions.
     status`, every status-interval, read-only, never starts the update check) is
     `gbpEnv ✓`, or `gbpEnv ✗` (bold, red cross) when the Login report has anything; a
     click on it or `<prefix> e` runs `gbpenv fix` in a popup.
+    `<prefix> R`'s "Reloaded the tmux config" is a notice (`@gbp_notice`, cleared after 6 s)
+    on the bar before the gbpEnv item, not a tmux message: tmux's message area covers the
+    line's start, and narrowing it (3.8's `message-style` width/align) narrows its prompts too.
 - `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
   - One table of Commands (`status update fix deps cd config package plugin test migrate
     make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion
