@@ -132,13 +132,16 @@ rm $shared/.gbpenv-config.local
 # Interactive logins to Linux hosts attach to tmux (a Login action); other
 # shells, and shells already inside tmux, don't.  'echo' stands in for tmux.
 tmux_attach() { clean_shell $1 "$2" true "GBP_TMUX_CMD=echo $3" | grep -- '-session'; }
-if [ "$(uname)" = Darwin ]; then attach=""; else attach="-2 attach-session -t default"; fi
+if [ "$(uname)" = Darwin ]; then attach=""; else attach="-2 new-session -A -s default"; fi
 for sh in bash zsh; do
     assert "tmux_attach $sh -il TMUX=" "$attach"
     assert "tmux_attach $sh -i TMUX="  ""
     assert "tmux_attach $sh -l TMUX="  ""
     assert "tmux_attach $sh -il"       ""
 done
+# ... where GBP_HOME isn't HOME, with that install's .tmux.conf
+if [ "$(uname)" = Darwin ]; then attach=""; else attach="-2 -f $shared/.tmux.conf new-session -A -s default"; fi
+assert "tmux_attach zsh -il 'TMUX= ZDOTDIR=$shared'" "$attach"
 
 # GBPENV_DEBUG=1 diagnoses startup, and stops once startup is over.  bash
 # reports each failing command and carries on; zsh ignores ZERR traps while

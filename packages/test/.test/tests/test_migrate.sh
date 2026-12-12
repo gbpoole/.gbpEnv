@@ -57,6 +57,17 @@ gbpEnv migrate:   fix: gbpenv deps install --force node"
 ln -s node-v1.2.3-linux-x64 $tmp/3rd_Party/node
 assert "migrate" ""
 
+# tpm and the tmux plugins it cloned (where tmux looks, under HOME)
+mkdir -p $tmp/.tmux/plugins/tpm
+assert "migrate | tail -n 1" "gbpEnv migrate:   fix: rm -rf '$tmp/.tmux/plugins'"
+assert "migrate | grep -c GBP_TMUX_SESSIONIZER_PATHS" "1"
+rm -rf $tmp/.tmux
+assert "migrate" ""
+mkdir -p $tmp/.config
+ln -s ../gone $tmp/.config/tmux-sessionizer
+assert "migrate | tail -n 1" "gbpEnv migrate:   fix: rm '$tmp/.config/tmux-sessionizer'"
+rm $tmp/.config/tmux-sessionizer
+
 rm -rf $tmp
 
 # end of test suite

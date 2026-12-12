@@ -1,0 +1,4 @@
+# Ghostty's colours, from the Palette (docs/palette.md): included by
+# Ghostty's own config with 'config-file = ?<this file>'.  Generated from
+# packages/bin/bin/lib/palette.sh by 'gbpenv make palette-files': don't edit.
+background = #16161D

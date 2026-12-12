@@ -37,5 +37,14 @@ for sh in bash zsh; do
     assert "run LANG=C" "! - ok x -"
 done
 
+# tmux's and Ghostty's colours, written out from the Palette, are in step
+# with it ('gbpenv make palette-files' brings them up to date), and tmux's
+# selected pane has Ghostty's background
+theme=.gbpEnv/packages/tmux/.tmux-theme.conf
+ghostty=.gbpEnv/packages/ghostty/.config/ghostty/gbpenv-colours
+assert "bash -c '. $palette; gbp_palette_tmux' | diff - $theme" ""
+assert "bash -c '. $palette; gbp_palette_ghostty' | diff - $ghostty" ""
+assert "grep -c 'window-active-style \"bg=$(sed -n 's/^background = //p' $ghostty)\"' $theme" "1"
+
 # end of test suite
 assert_end palette_tests

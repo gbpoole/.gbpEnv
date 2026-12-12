@@ -62,7 +62,6 @@ VERSION-bat = 0.27.0
 VERSION-tmux = 3.8a
 VERSION-libevent = 2.1.13-stable
 VERSION-ncurses = 6.5
-VERSION-tpm = v3.1.0
 VERSION-pyenv = v2.9.0
 VERSION-pyenv-virtualenv = v1.4.1
 VERSION-pyenv-default = 3.14.3
@@ -92,7 +91,6 @@ UPSTREAM-ripgrep = https://github.com/BurntSushi/ripgrep.git
 UPSTREAM-fd = https://github.com/sharkdp/fd.git v
 UPSTREAM-bat = https://github.com/sharkdp/bat.git v
 UPSTREAM-tmux = https://github.com/tmux/tmux.git
-UPSTREAM-tpm = https://github.com/tmux-plugins/tpm.git v
 UPSTREAM-pyenv = https://github.com/pyenv/pyenv.git v
 UPSTREAM-pyenv-virtualenv = https://github.com/pyenv/pyenv-virtualenv.git v
 UPSTREAM-uv = https://github.com/astral-sh/uv.git
@@ -184,24 +182,6 @@ tmux:
 	    LIBTINFO_CFLAGS="-I$(TMUX_DEPS)/include/ncursesw" LIBTINFO_LIBS="-L$(TMUX_DEPS)/lib -lncursesw" \
 	    && make -s -j $(N_CORES) && make -s install
 	rm -rf $(BUILD)/libevent* $(BUILD)/ncurses* $(BUILD)/tmux* $(TMUX_DEPS)
-
-# tmux's plugin manager, and the plugins .tmux.conf names.  (~, not
-# ${GBP_HOME}: tmux itself looks for its plugins in ~/.tmux/plugins.)
-TPM_DIR = $(HOME)/.tmux/plugins/tpm
-#> tpm | tmux's plugin manager and the plugins .tmux.conf names
-.PHONY: tpm
-tpm:
-	@mkdir -p $(dir $(TPM_DIR))
-	$(call git_tag,https://github.com/tmux-plugins/tpm.git,$(VERSION-tpm),$(TPM_DIR))
-	@# (through a tmux server of its own, which loads .tmux.conf, so as not
-	@# to disturb one already running)
-	@if command -v tmux > /dev/null 2>&1; then \
-	    TMUX_TMPDIR=$$(mktemp -d) && export TMUX_TMPDIR && unset TMUX; \
-	    $(TPM_DIR)/bin/install_plugins; status=$$?; \
-	    tmux kill-server 2> /dev/null; rm -rf "$$TMUX_TMPDIR"; exit $$status; \
-	else \
-	    $(ECHO) "tpm: no tmux yet, so no plugins installed; run $(TPM_DIR)/bin/install_plugins once it is there"; \
-	fi
 
 # pyenv and its virtualenv plugin, cloned at their tags if not there yet; an
 # existing pyenv is left as it is (its pyenv-update plugin moves it)
@@ -508,7 +488,7 @@ fftw3-clean:
 	rm -rf $(BUILD)/build-fftw3-* $(BUILD)/fftw3.tar.gz $(BUILD)/fftw-$(VERSION-fftw3)
 
 # '<name> <pinned version> <repo> [<tag prefix>]' for each UPSTREAM- above
-# (the pinned version without the tag prefix, e.g. tpm's v3.1.0 as 3.1.0)
+# (the pinned version without the tag prefix, e.g. fzf's v0.75.0 as 0.75.0)
 .PHONY: upstreams
 upstreams:
 	@$(foreach n,$(patsubst UPSTREAM-%,%,$(filter UPSTREAM-%,$(.VARIABLES))),\

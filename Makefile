@@ -159,6 +159,18 @@ record-update:
 	@GBP_HOME=${INSTALL_DIR} bash -c '. "$$1" && gbpenv_save_pins' gbpenv_save_pins \
 	    ${REPO_DIR}/packages/bin/bin/lib/gbpenv-checks.sh
 
+###################
+## Palette files ##
+###################
+# tmux and Ghostty read no shell, so their colours are written out from the
+# Palette
+PALETTE_SH = ${REPO_DIR}/packages/bin/bin/lib/palette.sh
+.PHONY: palette-files
+#> palette-files | Write tmux's and Ghostty's colours from the Palette into their Packages (after changing palette.sh)
+palette-files:
+	@bash -c '. "$$1" && gbp_palette_tmux' _ ${PALETTE_SH} > ${REPO_DIR}/packages/tmux/.tmux-theme.conf
+	@bash -c '. "$$1" && gbp_palette_ghostty' _ ${PALETTE_SH} > ${REPO_DIR}/packages/ghostty/.config/ghostty/gbpenv-colours
+
 #################
 ## Zsh plugins ##
 #################

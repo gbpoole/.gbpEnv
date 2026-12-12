@@ -22,3 +22,9 @@
 [submodule "packages/zsh/.zsh-config/plugins/pure"]
 	path = packages/zsh/.zsh-config/plugins/pure
 	url = https://github.com/sindresorhus/pure.git
+[submodule "packages/tmux/.tmux-plugins/vim-tmux-navigator"]
+	path = packages/tmux/.tmux-plugins/vim-tmux-navigator
+	url = https://github.com/christoomey/vim-tmux-navigator.git
+[submodule "packages/tmux/.tmux-plugins/tmux-sessionist"]
+	path = packages/tmux/.tmux-plugins/tmux-sessionist
+	url = https://github.com/tmux-plugins/tmux-sessionist.git

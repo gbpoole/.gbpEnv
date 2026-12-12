@@ -25,7 +25,7 @@ mkdir .default_config; mv .bashrc .bash_profile .zshrc .zprofile .zlogin .defaul
 ```bash
 make -f .gbpEnv/Makefile
 ```
-This also installs the Core Dependencies a machine is missing (fzf, Neovim, ripgrep, tmux and its plugins, pyenv and the default Python environment), at pinned versions, into `$INSTALL_PATH/3rd_Party` and the places those tools expect.  Set `GBP_DEPS_INSTALL=false` in `.gbpenv-config.local` (below) where they come from elsewhere.
+This also installs the Core Dependencies a machine is missing (fzf, Neovim, ripgrep, tmux, pyenv and the default Python environment; tmux's plugins come with the repo, as submodules), at pinned versions, into `$INSTALL_PATH/3rd_Party` and the places those tools expect.  Set `GBP_DEPS_INSTALL=false` in `.gbpenv-config.local` (below) where they come from elsewhere.
 - Configure this machine.  The install creates `$INSTALL_PATH/.gbpenv-config.local`, which is not part of the repo: set this machine's values there for any of the Options listed (with their defaults) in `.gbpEnv/packages/bash/.gbpenv-config`.  For example, on a cluster:
 ```bash
 GBP_QUEUE_TYPE=SLURM
@@ -55,6 +55,10 @@ gbpenv plugin remove plugin
 gbpenv plugin update     # move every plugin to its latest commit and run the tests; review and commit the result
 ```
 Other machines pick up added, removed or updated plugins with `gbpenv update`.
+
+tmux:
+-----
+The prefix is `C-s`.  `<prefix> f` opens the sessionizer, a popup listing tmux's sessions and your projects (the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names; see `tmux-sessionizer.sh -h`): pick one to go to its session, made in that directory if there isn't one.  `t` does the same from a shell.  Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard.  `C-h`/`C-j`/`C-k`/`C-l` move between tmux's panes and Neovim's windows alike.  Logins to Linux machines attach to a tmux session called `default`.
 
 Some advantages of this setup:
 ------------------------------
