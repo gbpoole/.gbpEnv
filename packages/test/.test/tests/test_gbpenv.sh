@@ -371,9 +371,11 @@ assert "env_vars=\"\$env_vars GBP_DEPS_WANTED=fakeopt\" gbpenv deps | grep fakeo
 
 # deps install runs the 3rd_Party targets of the wanted ones missing or too
 # old, in the list's order, and fails over one it can't install; or of
-# those named, skipping one already there
+# those named, skipping one already there (the times made 0, as a run can
+# cross a second)
+secs() { "$@" 2>&1 | sed 's/([0-9]* s)$/(0 s)/'; }
 healthy
-assert "gbpenv deps install 2>&1" "  x nosuch: install it with the package manager (see docs/dependencies.md)
+assert "secs gbpenv deps install" "  x nosuch: install it with the package manager (see docs/dependencies.md)
   ok fakecore (0 s)
   ok oldtool (0 s)
 gbpenv deps: some installs failed"
@@ -381,7 +383,7 @@ assert "calls" "make -C $home/3rd_Party fakecore GBP_HOME=$home PYENV_ROOT=$home
 make -C $home/3rd_Party oldtool GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
 assert_raises "gbpenv deps install" 1
 healthy
-assert "gbpenv deps install fakeres sh" "  ok sh: installed already (--force installs it again)
+assert "secs gbpenv deps install fakeres sh" "  ok sh: installed already (--force installs it again)
   ok fakeres (0 s)"
 assert "calls" "make -C $home/3rd_Party fakeres GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
 assert_raises "gbpenv deps install nonesuch" 2
