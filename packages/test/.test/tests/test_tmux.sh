@@ -12,7 +12,7 @@ tmp=$(cd -P $(mktemp -d) && pwd)
 # .tmux.conf, in a tmux server of its own (where there's a tmux)
 if command -v tmux > /dev/null 2>&1; then
     t() { timeout 10 tmux -L gbpenv-test-$$ -f $tmux_pkg/.tmux.conf "$@" < /dev/null 2> /dev/null; }
-    t new-session -d -x 100 -y 30 > /dev/null
+    t new-session -d -s main -x 100 -y 30 > /dev/null
     sleep 1
     # It loads without a message (an error shows as one)
     assert "t show-messages | grep -v 'command:'" ""
@@ -24,6 +24,13 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t list-keys -T prefix | grep -c 'tmux-sessionist/scripts/goto_session.sh'" "1"
     # ... binds the sessionizer's popup to its script
     assert "t list-keys -T prefix | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-sessionizer.sh\"" "1"
+    # ... names a session it would number (as plain 'tmux' starts) after its
+    # directory, and leaves a named one alone
+    mkdir -p $tmp/proj
+    (cd $tmp/proj && t new-session -d)
+    t new-session -d -s named -c $tmp/proj
+    sleep 1
+    assert "t list-sessions -F '#S' | sort | tr '\n' ' '" "main named proj "
     # ... copies to the terminal's clipboard (OSC 52)
     assert "t show -sv set-clipboard" "on"
     # ... and takes its look from the Palette
@@ -49,8 +56,12 @@ cat > $tmp/stubs/tmux << EOF
 [ "\$1" = -f ] && { echo "tmux -f \$2" >> $tmp/log; shift 2; }
 case "\$*" in
     "list-sessions "*) printf 'a\nother\n' ;;
+    "has-session -t ="[a0-9]|"has-session -t =other") exit 0 ;;
+    "has-session "*) exit 1 ;;
     "display-message -p -t =a: "*) echo $tmp/p/a ;;
     "display-message -p -t =other: "*) echo /elsewhere ;;
+    "display-message -p -t =0: "*) echo $tmp ;;
+    "display-message -p -t =1: "*) echo $tmp/p/a ;;
     "display-message -p #S") echo other ;;
     display-message*) exit 1 ;;
     *) echo "tmux \$*" >> $tmp/log ;;
@@ -116,11 +127,19 @@ assert "sed -n 2p $tmp/log" "tmux send-keys -t =plain: source '$tmp/p/plain/.tmu
 rm $tmp/log
 # Where GBP_HOME isn't HOME, tmux gets that install's .tmux.conf
 run GBP_HOME=$tmp/shared $sessionizer $tmp/p/a
-assert "cat $tmp/log" "tmux -f $tmp/shared/.tmux.conf
-tmux -f $tmp/shared/.tmux.conf
+assert "sort -u $tmp/log" "tmux -f $tmp/shared/.tmux.conf
 tmux attach-session -t =a"
 rm $tmp/log
 assert_raises "run $sessionizer $tmp/nowhere" 2
+
+# A session tmux numbered is renamed to after its directory: 'home' for the
+# home directory, and numbered when the name is taken (session 'a' is)
+run $sessionizer --name-session 0
+assert "cat $tmp/log" "tmux rename-session -t =0 home"
+rm $tmp/log
+run $sessionizer --name-session 1
+assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
+rm $tmp/log
 
 rm -rf $tmp
 

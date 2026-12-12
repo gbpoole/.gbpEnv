@@ -9,6 +9,9 @@
 #     tmux-sessionizer.sh            pick from tmux's sessions and the projects
 #     tmux-sessionizer.sh <dir>      go to <dir>'s session without asking
 #     tmux-sessionizer.sh --list     print the list it picks from
+#     tmux-sessionizer.sh --name-session <session>
+#                                    rename a session to after its directory
+#                                    (tmux runs it for one it has numbered)
 #
 # The projects are the directories the GBP_TMUX_SESSIONIZER_PATHS Option
 # names, in entries separated by ';':
@@ -95,17 +98,37 @@ list() {
     done | sort -t $'\t' -k1,1 -u | while IFS=$'\t' read -r dir name; do
         grep -qxF -- "$dir" <<< "$excludes" && continue
         shown=${dir/#$HOME/$tilde}
-        [ -n "$name" ] && shown="$name $_c_dim$shown$_c_reset"
+        [ -n "$name" ] && shown="$_c_accent$name$_c_reset $shown"
         printf '%s\tdir:%s\t%s\n' "$shown" "$dir" "$name"
     done
 }
 
-# A tmux session name for directory $1 (named $2, if given): its name with
-# what tmux won't take in a name ('.' and ':') and spaces made '_'
+# A tmux session name for directory $1 (named $2, if given): its name, or
+# 'home' for the home directory, with what tmux won't take in a name ('.'
+# and ':') and spaces made '_'
 session_name() {
     local name=${2:-${1##*/}}
+    [ -z "${2:-}" ] && [ "$1" = "$HOME" ] && name=home
     name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_-' '_')
     echo "${name:-session}"
+}
+
+# Whether there is a session called $1 (has-session: display-message
+# falls back to the current session for one that isn't there)
+has_session() { tm has-session -t "=$1" 2> /dev/null; }
+
+# Rename session $1 to after its directory (as a new session from here
+# would be called), numbered if that's taken
+name_session() {
+    local path base name n=1
+    path=$(tm display-message -p -t "=$1:" '#{session_path}' 2> /dev/null) || return
+    base=$(session_name "$path")
+    name=$base
+    while has_session "$name"; do
+        n=$((n + 1))
+        name=${base}_$n
+    done
+    tm rename-session -t "=$1" "$name"
 }
 
 # Go to session $1: switch this client to it inside tmux, else attach
@@ -123,7 +146,8 @@ open_dir() {
     local dir=$1 base name n=1 path
     base=$(session_name "$dir" "${2:-}")
     name=$base
-    while path=$(tm display-message -p -t "=$name:" '#{session_path}' 2> /dev/null) && [ -n "$path" ]; do
+    while has_session "$name"; do
+        path=$(tm display-message -p -t "=$name:" '#{session_path}' 2> /dev/null)
         [ "$path" = "$dir" ] && { go_to "$name"; return; }
         n=$((n + 1))
         name=${base}_$n
@@ -149,6 +173,7 @@ fi
 case ${1:-} in
     -h|--help) sed -n '/^# tmux-sessionizer:/,/^$/p' "$self" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --list) list; exit ;;
+    --name-session) name_session "${2:?usage: tmux-sessionizer.sh --name-session <session>}"; exit ;;
     '') ;;
     *)
         [ -d "$1" ] || { echo "tmux-sessionizer: no directory $1" >&2; exit 2; }

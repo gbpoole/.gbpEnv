@@ -121,7 +121,9 @@ set -g mode-style "fg=$text,bg=$selection"
 set -g display-panes-colour "$dim"
 set -g display-panes-active-colour "$accent"
 set -g clock-mode-colour "$accent"
-set -g popup-border-style "fg=$rule"
+# Popups (the sessionizer) as the selected pane, not tmux's own dark grey
+set -g popup-style "fg=$text,bg=$background"
+set -g popup-border-style "fg=$border,bg=$background"
 EOF
 }
 
