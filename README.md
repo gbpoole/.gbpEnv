@@ -58,7 +58,7 @@ Other machines pick up added, removed or updated plugins with `gbpenv update`.
 
 tmux:
 -----
-The prefix is `C-s`.  `<prefix> f` opens the sessionizer, a popup listing tmux's sessions and your projects (the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names; see `tmux-sessionizer.sh -h`): pick one to go to its session, made in that directory if there isn't one.  `t` does the same from a shell.  Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard.  `C-h`/`C-j`/`C-k`/`C-l` move between tmux's panes and Neovim's windows alike.  Logins to Linux machines attach to a tmux session called `default`.
+The prefix is `C-s`.  `<prefix> f` opens the sessionizer, a popup listing tmux's sessions and your projects (the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names; see `tmux-sessionizer.sh -h`): pick one to go to its session, made in that directory if there isn't one.  `t` does the same from a shell.  Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard.  `C-h`/`C-j`/`C-k`/`C-l` move between tmux's panes and Neovim's windows alike.  Logins to Linux machines attach to a tmux session called `default`.  The status line shows where you are on the left (user@host, the session) and the time on the right, after `gbpEnv ✓`, or `gbpEnv ✗` when the Login report has something to show: click it, or press `<prefix> e`, to run `gbpenv fix` in a popup.  Its arrows need a Nerd Font in the terminal.
 
 Some advantages of this setup:
 ------------------------------

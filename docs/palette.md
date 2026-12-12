@@ -16,11 +16,13 @@ The colours and roles are defined once, in `packages/bin/bin/lib/palette.sh` (va
 | `dim` | secondary text: hints, times | fujiGray | `#727169` | 242 |
 | `rule` | lines and borders | sumiInk6 | `#54546D` | 240 |
 | `text` | text drawn on `surface` | fujiWhite | `#DCD7BA` | 187 |
-| `surface` | a raised background: tmux's status line and messages | sumiInk4 | `#2A2A37` | 236 |
+| `surface` | a raised background: tmux's messages | sumiInk4 | `#2A2A37` | 236 |
 | `selection` | selected text (tmux's copy mode) | waveBlue2 | `#2D4F67` | 239 |
 | `background` | the background of what is selected: tmux's selected pane, and Ghostty's windows | sumiInk0 | `#16161D` | 234 |
 | `border` | tmux's pane borders (the selected pane's are `accent`) | fujiGray | `#727169` | 242 |
 | `inactive` | the background of what isn't selected: tmux's other panes and their borders | sumiInk4 | `#2A2A37` | 236 |
+| `bar` | tmux's status line, apart from both kinds of pane | waveBlue1 | `#223249` | 237 |
+| `bar_raised` | the step between `bar` and `accent` at the status line's ends | waveBlue2 | `#2D4F67` | 239 |
 
 The prompt's segments have roles of their own:
 
@@ -65,4 +67,4 @@ tmux and Ghostty read no shell, so their colours are written out. `gbp_palette_t
 - The bash prompt and its history timestamps (`.bashrc`).
 - fzf (`FZF_DEFAULT_OPTS`, set in `.profile`), so the picker, `gbpenv`'s menu and fzf-tab completion match.
 
-Not yet on the Palette: tmux's status bar (see `HANDOFF.md`).
+- tmux (`.tmux-theme.conf`, above) and Ghostty's background. tmux's status line also draws Powerline's arrows, which need a Nerd Font, where the client is UTF-8, and the gbpEnv item (`tmux-gbpenv.sh`) uses the report's glyphs.

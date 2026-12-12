@@ -46,6 +46,16 @@ Use this file as the canonical handoff between sessions.
     `GBP_TMUX_SESSIONIZER_PATHS` Option (this machine's paths moved to its
     `.gbpenv-config.local`), in a popup; goes back to a directory's session rather than
     making `name_1`.  `test_tmux.sh` covers it and loads `.tmux.conf` in its own server.
+  - Status line (grilled): its own `bar` role (waveBlue1), apart from both kinds of pane,
+    holding the windows (the current one a block in `background`).  Each end steps
+    straight up to `bar_raised` (waveBlue2), then, with a Powerline arrow pointing out
+    (UTF-8 clients only; they need a Nerd Font), to `accent`.  Left: user@host on
+    `accent` (orange while the prefix is down), the session on `bar_raised`.  Right: the
+    gbpEnv item on `bar_raised`, the time on `accent`.  Narrow clients drop user@host
+    below 100 columns, the date below 80.  The gbpEnv item (`bin/scripts/tmux-gbpenv.sh
+    status`, every status-interval, read-only, never starts the update check) is
+    `gbpEnv ✓`, or `gbpEnv ✗` (bold, red cross) when the Login report has anything; a
+    click on it or `<prefix> e` runs `gbpenv fix` in a popup.
 - `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
   - One table of Commands (`status update fix deps cd config package plugin test migrate
     make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion

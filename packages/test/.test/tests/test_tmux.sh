@@ -42,6 +42,14 @@ if command -v tmux > /dev/null 2>&1; then
     for style in $(sed -n 's/^set -g \([a-z-]*-style\) .*/\1/p' $tmux_pkg/.tmux-theme.conf); do
         assert "t display -p '#{E:$style}'" "$(t show -gv $style)"
     done
+    # ... with the status line apart from both kinds of pane
+    bg() { t show -gv $1 | sed -n 's/.*bg=\(#[0-9a-f]*\).*/\1/p'; }
+    assert_raises "[ '$(bg status-style)' != '$(bg window-style)' ] && [ '$(bg status-style)' != '$(bg window-active-style)' ]"
+    # ... and its gbpEnv item, whose script <prefix>-e and a click on the
+    # item run (a click elsewhere goes where tmux's own binding goes)
+    assert "t show -gv status-right | grep -c \"range=user|gbpenv\]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)\"" "1"
+    assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
+    assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
     t kill-server
 else
     echo "test_tmux.sh: no tmux here, so .tmux.conf isn't loaded" >&2
@@ -141,6 +149,21 @@ run $sessionizer --name-session 1
 assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
 rm $tmp/log
 
+rm -rf $tmp
+
+# The gbpEnv item: a cross when the Login report shows anything, as it
+# does for an install with nothing on record, else a tick
+tmp=$(cd -P $(mktemp -d) && pwd)
+ln -s $(cd .gbpEnv && pwd -P) $tmp/.gbpEnv
+item() {
+    env -i HOME=$tmp GBP_HOME=$tmp "PATH=$PATH" LANG=en_US.UTF-8 "$@"
+}
+report=$(item GBPENV_COLOUR=never bash -c '. .gbpEnv/packages/bin/bin/lib/palette.sh; . .gbpEnv/packages/bin/bin/lib/gbpenv-checks.sh; gbpenv_report')
+expected="gbpEnv ✓"
+[ -n "$report" ] && expected="gbpEnv ✗"
+assert "item $tmp/.gbpEnv/packages/tmux/bin/scripts/tmux-gbpenv.sh status | sed 's/#\\[[^]]*\\]//g'" "$expected"
+# ... and it never starts the update check
+assert_raises "[ ! -e $tmp/.cache/gbpenv/refresh.lock ] && [ ! -e $tmp/.cache/gbpenv/status ]"
 rm -rf $tmp
 
 # end of test suite
