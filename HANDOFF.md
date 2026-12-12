@@ -13,10 +13,10 @@ Use this file as the canonical handoff between sessions.
 - [x] `gbpenv` UX (grilled): Commands from one table, help, menu, completion, `cd`, `config`,
   quiet `update`/`deps install`; `fix` offers Migration notices' own fixes.
 - [x] Both in PR #3 (branch `dependencies`), merged into `master`.
-- [x] tmux audit and rework (grilled), branch `tmux` (ADR 0007), in PR #4, merged.
+- [x] tmux audit and rework (grilled), branch `tmux` (ADR 0007), in PR #4, merged; reload notice in PR #5, merged.
 
 ## Status
-- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 on 2026-12-12)
+- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 and #5 on 2026-12-12)
 - Last verified: 2026-12-12 (tmux rework and status line); suite green on macOS, Ubuntu 24.04,
   Rocky 9; tests-linux-deps green as of 2026-12-10
 - Owner: gbpoole
@@ -56,6 +56,9 @@ Use this file as the canonical handoff between sessions.
     status`, every status-interval, read-only, never starts the update check) is
     `gbpEnv ✓`, or `gbpEnv ✗` (bold, red cross) when the Login report has anything; a
     click on it or `<prefix> e` runs `gbpenv fix` in a popup.
+    `<prefix> R`'s "Reloaded the tmux config" is a notice (`@gbp_notice`, cleared after 6 s)
+    on the bar before the gbpEnv item, not a tmux message: tmux's message area covers the
+    line's start, and narrowing it (3.8's `message-style` width/align) narrows its prompts too.
 - `gbpenv` UX (agreed in a grilling round; GLOSSARY "Command"):
   - One table of Commands (`status update fix deps cd config package plugin test migrate
     make help`) drives help (grouped, on the Palette), `-h` on each, the menu, completion

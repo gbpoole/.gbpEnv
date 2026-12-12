@@ -53,7 +53,7 @@ _gbp_kanagawa_katanaGray='717C7C 243'
 # (its diagnostic, comment and function colours)
 gbp_palette_roles="ok:springGreen warning:roninYellow error:samuraiRed info:dragonBlue \
 accent:crystalBlue dim:fujiGray rule:sumiInk6 background:sumiInk0 text:fujiWhite surface:sumiInk4 selection:waveBlue2 inactive:sumiInk4 \
-border:fujiGray bar:waveBlue1 bar_raised:waveBlue2 \
+border:fujiGray bar:waveBlue1 bar_raised:waveBlue2 notice:carpYellow \
 prompt_path:crystalBlue prompt_branch:oniViolet prompt_git_status:carpYellow \
 prompt_env:springGreen prompt_env_global:fujiGray prompt_conda:waveAqua2 \
 prompt_time:surimiOrange prompt_user:springViolet2 prompt_host:springViolet1 \
@@ -87,7 +87,7 @@ gbp_palette_tmux() {
     # (in lower case: tmux expands most style options as formats, where
     # '#D' and '#F' are the pane's id and the window's flags, so e.g.
     # '#DCD7BA' would be garbled and the style dropped)
-    for role in background text surface accent dim rule warning selection inactive border bar bar_raised; do
+    for role in background text surface accent dim rule warning selection inactive border bar bar_raised notice; do
         gbp_palette_hex $role
         eval "local $role=\$(printf '%s' \"\$_gbp_hex\" | tr A-F a-f)"
     done
@@ -103,15 +103,17 @@ gbp_palette_tmux() {
 # the bar, then with an arrow pointing out (where the client is UTF-8; else
 # the colours alone).  Left, where you are: user@host (on the accent, the
 # warning colour while the prefix key is down; '##' for '#' in a
-# conditional), then the session.  Right: the gbpEnv item (a tick, or a
+# conditional), then the session.  Right: a notice, if there is one (on the
+# bar, in the notice colour, as <prefix>-R's 'Reloaded the tmux config';
+# '#,' for ',' in a conditional), the gbpEnv item (a tick, or a
 # cross when the Login report would show anything: a click or <prefix>-e
 # runs 'gbpenv fix'), then the time.  A narrow client drops user@host,
 # then the date.
 set -g status-style "fg=$text,bg=$bar"
 set -g status-left-length 60
-set -g status-right-length 80
+set -g status-right-length 100
 set -g status-left "#[fg=$background,bg=#{?client_prefix,#$warning,#$accent}] #{?#{e|<:#{client_width},100},,#{client_user}@#h }#[fg=$bar_raised]#{?client_utf8,$left, }#[fg=$text,bg=$bar_raised,bold] #S #[default] "
-set -g status-right " #[fg=$text,bg=$bar_raised] #[range=user|gbpenv]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)#[norange] #[fg=$bar_raised,bg=$accent]#{?client_utf8,$right, }#[fg=$background] #{?#{e|<:#{client_width},80},,%a %d %b }%H:%M "
+set -g status-right "#{?@gbp_notice,#[fg=$notice#,bold]#{@gbp_notice}#[default] ,} #[fg=$text,bg=$bar_raised] #[range=user|gbpenv]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)#[norange] #[fg=$bar_raised,bg=$accent]#{?client_utf8,$right, }#[fg=$background] #{?#{e|<:#{client_width},80},,%a %d %b }%H:%M "
 set -g window-status-separator ""
 set -g window-status-format " #[fg=$accent]#I#[fg=$text] #W#{?window_zoomed_flag, +,} "
 set -g window-status-style "fg=$text"

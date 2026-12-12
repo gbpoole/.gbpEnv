@@ -50,6 +50,10 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t show -gv status-right | grep -c \"range=user|gbpenv\]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)\"" "1"
     assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
     assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
+    # ... and <prefix>-R's notice, on the status line before the gbpEnv item
+    assert "t list-keys -T prefix R | grep -c 'set-option -g @gbp_notice .Reloaded the tmux config'" "1"
+    t set -g @gbp_notice 'A notice'
+    assert "t display -p '#{T:status-right}' | sed 's/#\\[[^]]*\\]//g' | grep -c '^A notice  '" "1"
     t kill-server
 else
     echo "test_tmux.sh: no tmux here, so .tmux.conf isn't loaded" >&2
