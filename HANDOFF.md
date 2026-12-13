@@ -16,9 +16,9 @@ Use this file as the canonical handoff between sessions.
 - [x] tmux audit and rework (grilled; ADR 0007), with the status line: PR #4, merged.
 - [x] tmux reload notice on the status line: PR #5, merged.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
-- [ ] Editor PR 1: re-sync with upstream kickstart, fixes, plugin changes (in progress).
-  Fork branch `resync-vim-pack` (merge commit 38be674, then f5eb055; not pushed); gbpEnv
-  branch `nvim-audit`: tree-sitter (release build, >= 0.26.1, which treesitter `main`
+- [ ] Editor PR 1: re-sync with upstream kickstart, fixes, plugin changes: fork PR #1,
+  gbpEnv PR #6 (open as of 2026-12-14).  Fork branch `resync-vim-pack` (38be674, f5eb055);
+  gbpEnv branch `nvim-audit`: tree-sitter (release build, >= 0.26.1, which treesitter `main`
   needs) and node are now Core; Neovim 0.13.0 is the Pin and the minimum (this Mac
   upgraded through Homebrew); a Migration offers to remove packer's and lazy's plugins
   (removed on this Mac).  packer's plugins load into every Neovim (pack/*/start) and
@@ -29,7 +29,17 @@ Use this file as the canonical handoff between sessions.
   Linux tests (with deps) pass on Ubuntu 24.04 and Rocky 9.
   Differences from the plan: nvim-treesitter-textobjects stays, for its queries only (mini.ai
   needs them); flash moved to `<leader>j`/`J`; the format-on-save toggle is `<leader>tf`.
-- [ ] Editor PR 2: Agents.  PR 3: cleanup, `:h gbp`, `test_nvim.sh`.
+- [ ] tmux pane borders whole with two panes (`pane-border-indicators off`): PR #7.
+- [ ] Editor PR 2: Agents (in progress; branches `agents` in the fork, from
+  `resync-vim-pack`, and `editor-agents` here, from `nvim-audit`: rebase both once PR 1
+  is merged).  claudecode.nvim (provider none) on `<leader>ac…`; opencode.nvim pinned to
+  its v1 releases on `<leader>ao…`, because Homebrew's opencode is 1.19.6 (v1 serves the
+  Editor only as `opencode --port`; move both to v2 together, then plain `opencode`).
+  Reload on change in `lua/custom/reload.lua`; `:Review` opens diffview.  tmux: `C`
+  `claude --ide`, `O` `opencode --port`, `E` `tmux-editor.sh`; sessionist's new-session
+  prompt moved from `C` to `N` (the sessionizer on `f` stays).  `autowrite` dropped: it
+  would write, so accept, Claude's proposal buffer.
+- [ ] Editor PR 3: cleanup, `:h gbp`, `test_nvim.sh`.
 
 ## Editor plan (agreed 2026-12-13)
 Audit findings: treesitter was effectively off (opts passed to `master`'s argless setup;

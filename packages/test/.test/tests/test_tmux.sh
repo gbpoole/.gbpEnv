@@ -50,6 +50,12 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t show -gv status-right | grep -c \"range=user|gbpenv\]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)\"" "1"
     assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
     assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
+    # ... the Agents' keys: a window for each Agent, and the Editor beside it
+    assert "t list-keys -T prefix C | grep -c 'new-window -c \"#{pane_current_path}\" -n claude \"claude --ide\"'" "1"
+    assert "t list-keys -T prefix O | grep -c 'new-window -c \"#{pane_current_path}\" -n opencode \"opencode --port\"'" "1"
+    assert "t list-keys -T prefix E | grep -c \"tmux-editor.sh' '#{pane_id}'\"" "1"
+    # ... with sessionist's new-session prompt moved from C to N
+    assert "t list-keys -T prefix N | grep -c 'tmux-sessionist/scripts/new_session_prompt.sh'" "1"
     # ... and <prefix>-R's notice, on the status line before the gbpEnv item
     assert "t list-keys -T prefix R | grep -c 'set-option -g @gbp_notice .Reloaded the tmux config'" "1"
     t set -g @gbp_notice 'A notice'
@@ -151,6 +157,22 @@ assert "cat $tmp/log" "tmux rename-session -t =0 home"
 rm $tmp/log
 run $sessionizer --name-session 1
 assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
+rm $tmp/log
+
+# <prefix>-E's script (against a stub tmux whose window has the panes in
+# $PANES): it selects the pane running Neovim, or splits one off on the Review
+cat > $tmp/stubs/tmux << 'EOF'
+#!/bin/sh
+echo "tmux $*" >> "$LOG"
+[ "$1" = list-panes ] && printf '%b' "$PANES"
+exit 0
+EOF
+editor() { env -i LOG=$tmp/log PATH=$tmp/stubs:/usr/bin:/bin PANES="$1" $tmux_pkg/bin/scripts/tmux-editor.sh %1; }
+editor 'claude %1\nnvim %2\nzsh %3\n'
+assert "tail -n 1 $tmp/log" "tmux select-pane -t %2"
+rm $tmp/log
+editor 'claude %1\nzsh %3\n'
+assert "tail -n 1 $tmp/log" "tmux split-window -h -t %1 -c #{pane_current_path} nvim +Review"
 rm $tmp/log
 
 rm -rf $tmp
