@@ -128,6 +128,9 @@ set -g window-active-style "bg=$background"
 set -g pane-border-lines heavy
 set -g pane-border-style "fg=$border,bg=$inactive"
 set -g pane-active-border-style "fg=$accent,bg=$background"
+# The whole border beside the selected pane in the accent, even with two
+# panes (where tmux otherwise colours only the half nearest it)
+set -g pane-border-indicators off
 set -g message-style "fg=$text,bg=$surface"
 set -g message-command-style "fg=$text,bg=$surface"
 set -g mode-style "fg=$text,bg=$selection"
