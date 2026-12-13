@@ -113,4 +113,18 @@ if [ -L "$f" ] && [ ! -e "$f" ]; then
     notice_fix "$f is a link to the sessionizer's old config, which is gone." "rm $(quote "$f")"
 fi
 
+# 2026-12, ADR 0008: the Editor installs its plugins with vim.pack, so the
+# plugins lazy.nvim and packer cloned are no longer used.  (Neovim fixes
+# where they are, under $HOME, not the Install directory.)  packer's must
+# go: Neovim loads everything under pack/*/start, so they would load too.
+nvim_data="${XDG_DATA_HOME:-$HOME/.local/share}/nvim"
+f="$nvim_data/site/pack/packer"
+if [ -e "$f" ]; then
+    notice_fix "$f is left from packer, and Neovim loads its plugins alongside the Editor's own." "rm -rf $(quote "$f")"
+fi
+f="$nvim_data/lazy"
+if [ -e "$f" ]; then
+    notice_fix "$f is left from lazy.nvim, which the Editor no longer uses." "rm -rf $(quote "$f")"
+fi
+
 exit 0

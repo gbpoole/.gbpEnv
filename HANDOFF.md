@@ -17,6 +17,18 @@ Use this file as the canonical handoff between sessions.
 - [x] tmux reload notice on the status line: PR #5, merged.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
 - [ ] Editor PR 1: re-sync with upstream kickstart, fixes, plugin changes (in progress).
+  Fork branch `resync-vim-pack` (merge commit 38be674, then f5eb055; not pushed); gbpEnv
+  branch `nvim-audit`: tree-sitter (release build, >= 0.26.1, which treesitter `main`
+  needs) and node are now Core; Neovim 0.13.0 is the Pin and the minimum (this Mac
+  upgraded through Homebrew); a Migration offers to remove packer's and lazy's plugins
+  (removed on this Mac).  packer's plugins load into every Neovim (pack/*/start) and
+  break treesitter, so other machines must take that fix before using the new config.
+  tree-sitter's release build needs glibc 2.39, so on Rocky 9 and older clusters its
+  target builds it with cargo (installing Rust if needed; an old cargo, like 1.67, is
+  too old for it); `gbpenv deps` now says "fails" for a Dependency whose `--version` fails.
+  Linux tests (with deps) pass on Ubuntu 24.04 and Rocky 9.
+  Differences from the plan: nvim-treesitter-textobjects stays, for its queries only (mini.ai
+  needs them); flash moved to `<leader>j`/`J`; the format-on-save toggle is `<leader>tf`.
 - [ ] Editor PR 2: Agents.  PR 3: cleanup, `:h gbp`, `test_nvim.sh`.
 
 ## Editor plan (agreed 2026-12-13)
