@@ -15,10 +15,53 @@ Use this file as the canonical handoff between sessions.
 - [x] Both in PR #3 (branch `dependencies`), merged into `master`.
 - [x] tmux audit and rework (grilled; ADR 0007), with the status line: PR #4, merged.
 - [x] tmux reload notice on the status line: PR #5, merged.
-- [ ] Nothing in progress; `master` is clean.  Pick from Next Actions.
+- [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
+- [ ] Editor PR 1: re-sync with upstream kickstart, fixes, plugin changes (in progress).
+- [ ] Editor PR 2: Agents.  PR 3: cleanup, `:h gbp`, `test_nvim.sh`.
+
+## Editor plan (agreed 2026-12-13)
+Audit findings: treesitter was effectively off (opts passed to `master`'s argless setup;
+textobjects on `main`); deprecated `sign_define`, `jump.float`, gitsigns calls; only
+lua_ls/stylua; no handling of files changed on disk; legacy `.vim/` (coc, ale) still in
+the repo; no tests.  How you work: the Agent is the main tool, and the Editor is spun out
+beside it for Review (GLOSSARY: Editor, Agent, Agent connection, Review, Edit approval).
+- PR 1 (fork, then pointer here):
+  - **Upstream and versions:** rebase onto upstream kickstart (`vim.pack`, numbered
+    sections, treesitter `main`), re-apply the six changes inside `init.lua`.  Neovim
+    0.13 is the minimum and the 3rd_Party Pin; `tree-sitter` and node become Core.
+  - **Plugins:**
+    - Add vimtex (Skim on macOS), oil.nvim (replaces neo-tree, on `\`), grug-far,
+      render-markdown (Markdown only), and diffview-plus (check the fork first; the
+      fallback is fugitive + `:DiffTool`).
+    - Drop lazy.nvim, nvim-lastplace (an autocmd replaces it), mbbill/undotree (the
+      built-in `:Undotree`, still on `<leader>U`), noice, wilder, `disabled/`, and
+      treesitter-textobjects (mini.ai treesitter specs replace it).
+    - Keep Telescope; mini.nvim moves to `nvim-mini/`.
+  - **Languages:** basedpyright, ruff, clangd, clang-format, fortls, texlab, bashls,
+    shfmt, marksman, lua_ls and stylua, skipped silently when their runtime is missing.
+    Format on save for Lua and Python only.
+  - **Keymaps:** drop the `.`/`;` treesitter maps (use 0.12's selection); which-key groups
+    for `<leader>c`, `<leader>x` and `<leader>a`; flash's `<leader>sj`/`sJ` out of Search;
+    no arrow-key errors; a `desc` on every map.
+  - **Options:** defer `clipboard`; signs via `vim.diagnostic.config`.
+  - **Idiom:** a 0.12/0.13 built-in, then a mini module, then a plugin.
+- PR 2:
+  - Reload files changed on disk: `checktime` on FocusGained, BufEnter, CursorHold and
+    TermLeave, plus about every 2 s while unfocused, with a notification.
+  - claudecode.nvim (`provider="none"`) on `<leader>ac…`; `nickjvandyke/opencode.nvim`
+    (no `--port`) on `<leader>ao…`.
+  - tmux: `prefix C`/`prefix O` open a new window running that Agent in the current
+    directory; `prefix E` focuses the Editor pane, or splits one opened on the Review.
+- PR 3: retire `packages/vim/.vim`; a Migration with `notice_fix` for
+  `~/.local/share/nvim/lazy`, the packer folder and `.vim/plugged`; `doc/gbp.txt`
+  (`:h gbp`), opening with the Agent-first loop and then the keys by task; `test_nvim.sh`
+  (silent start, treesitter attaches, no checkhealth errors from the config, every leader
+  map has a `desc`), also in tests-linux.
+- Follow-up: the live `~/.config/opencode/opencode.json` replaced the stowed link; move
+  its machine-specific MCP server out of the repo and restow.
 
 ## Status
-- Branch: `master` (PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 and #5 on 2026-12-12)
+- Branch: `nvim-audit` (planning docs); `master` had PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 and #5 on 2026-12-12
 - Last verified: 2026-12-12: suite green on macOS after PR #5; Ubuntu 24.04 and Rocky 9
   green for PR #4 (PR #5 changed nothing Linux-specific); tests-linux-deps green as of
   2026-12-10

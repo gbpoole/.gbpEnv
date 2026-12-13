@@ -91,3 +91,25 @@ _Avoid_: autoload function
 **Palette**:
 The named colours gbpEnv draws everything it colours from, each given a meaning (such as a warning, or something done well) so that the same meaning looks the same everywhere.
 _Avoid_: theme, colour scheme (for this meaning)
+
+## Editing
+
+**Editor**:
+Neovim as gbpEnv configures it: the program a person reads, edits and reviews files in.
+_Avoid_: vim, IDE, nvim config
+
+**Agent**:
+An AI coding tool, such as Claude Code or opencode, that runs as a program of its own and changes files in the repo alongside the person using the Editor.
+_Avoid_: assistant, AI, bot, copilot
+
+**Agent connection**:
+The link through which an Agent sees what the Editor has open and selected, and shows the changes it proposes in the Editor for review; distinct from the Agent simply changing files on disk.
+_Avoid_: IDE integration, bridge
+
+**Review**:
+Reading an Agent's changes in the Editor, as a diff of the working tree, before committing them.
+_Avoid_: code review (for this meaning), diff check
+
+**Edit approval**:
+Accepting or rejecting one change an Agent proposes, shown in the Editor through the Agent connection before it is written.
+_Avoid_: review (for this meaning), diff accept
