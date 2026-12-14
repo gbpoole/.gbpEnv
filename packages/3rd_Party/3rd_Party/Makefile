@@ -369,11 +369,13 @@ rust:
 	$(FETCH) https://sh.rustup.rs | CARGO_HOME=$(GBP_HOME)/.cargo RUSTUP_HOME=$(GBP_HOME)/.rustup \
 	    sh -s -- -y -q --no-modify-path
 
+# (from SourceForge, which keeps every release; zsh.org moves old ones)
 #> zsh | zsh $(VERSION-zsh), built from source
 .PHONY: zsh
 zsh:
 	@mkdir -p $(BUILD)
-	cd $(BUILD) && $(FETCH) -o zsh.tar.xz https://www.zsh.org/pub/zsh-$(VERSION-zsh).tar.xz && tar xJf zsh.tar.xz
+	cd $(BUILD) && $(FETCH) -o zsh.tar.xz https://downloads.sourceforge.net/project/zsh/zsh/$(VERSION-zsh)/zsh-$(VERSION-zsh).tar.xz \
+	    && tar xJf zsh.tar.xz
 	cd $(BUILD)/zsh-$(VERSION-zsh) && ./configure -q --prefix=$(INSTALL_DIR) \
 	    && make -s -j $(N_CORES) && make -s install
 	rm -rf $(BUILD)/zsh.tar.xz $(BUILD)/zsh-$(VERSION-zsh)
