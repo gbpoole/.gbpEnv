@@ -60,6 +60,12 @@ fi
 
 # Timestamps in history, coloured from the Palette where the prompt is
 export HISTTIMEFORMAT="${_gbp_c_dim:-}%d/%m/%y ${_gbp_c_accent:-}%T${_gbp_c_reset:-} "
+# A command typed with a leading space (' export TOKEN=...') stays out of the
+# history, as zsh's HIST_IGNORE_SPACE does
+case ":${HISTCONTROL:-}:" in
+    *:ignorespace:* | *:ignoreboth:*) ;;
+    *) HISTCONTROL=${HISTCONTROL:+$HISTCONTROL:}ignorespace ;;
+esac
 
 # Fuzzy Finder (fzf)'s key bindings and completion, from the fzf on PATH
 # (0.48 and later print their own), so they match it; an older one's come

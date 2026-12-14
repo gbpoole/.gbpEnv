@@ -45,12 +45,15 @@ ifeq ($(OS),Darwin)
     NVIM_PLATFORM = macos-$(if $(ARM),arm64,x86_64)
     NODE_PLATFORM = darwin-$(if $(ARM),arm64,x64)
     TS_PLATFORM = macos-$(if $(ARM),arm64,x64)
+    HASH_PLATFORM = macos-$(if $(ARM),arm64,x64)
 else
     # (statically linked, so they run whatever the distribution)
     TRIPLE = $(if $(ARM),aarch64,x86_64)-unknown-linux-musl
     NVIM_PLATFORM = linux-$(if $(ARM),arm64,x86_64)
     NODE_PLATFORM = linux-$(if $(ARM),arm64,x64)
     TS_PLATFORM = linux-$(if $(ARM),arm64,x64)
+    HASH_PLATFORM = linux-$(if $(ARM),arm64,x64)
+    FZF_PLATFORM = linux_$(if $(ARM),arm64,amd64)
 endif
 
 ##############
@@ -101,18 +104,60 @@ UPSTREAM-poetry = https://github.com/python-poetry/poetry.git
 UPSTREAM-node = https://github.com/nodejs/node.git v
 UPSTREAM-tree-sitter = https://github.com/tree-sitter/tree-sitter.git v
 
+############
+## Hashes ##
+############
+# SHA-256 of each release build gbpEnv downloads, for Linux (see verify,
+# below), at the versions above; fzf's is of its binary.  'make checksums'
+# prints them anew after a version bump (and is how these were made, checked
+# against the checksum files upstream publishes, where there are any).
+
+SHA256-neovim-linux-x64 = c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0
+SHA256-tree-sitter-linux-x64 = 7ed56d152c52437397b9fcaa43cf341f49933cecc1ca291843f0d347c6e2cb3a
+SHA256-node-linux-x64 = 5951a889ab65b3a73cc88e6d412d70499f523a89fe553b5349471af7586f2be2
+SHA256-fzf-linux-x64 = 2d70610518863239656b5cafdeea3c1af93e3a0bb8d584aeb1bb090157eec27b
+SHA256-ripgrep-linux-x64 = 54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0
+SHA256-bat-linux-x64 = 350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c
+SHA256-fd-linux-x64 = 7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694
+SHA256-neovim-linux-arm64 = 2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8
+SHA256-tree-sitter-linux-arm64 = 34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33
+SHA256-node-linux-arm64 = b059f504162053f4a5d71e85f3d1d89032a7c14eb1a7223c76ef2ff9ce34612c
+SHA256-fzf-linux-arm64 = 85d0838527dc99fe2e73057e7940fb166cd513ac28c49a878eccc323c46b5446
+SHA256-ripgrep-linux-arm64 = 374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110
+SHA256-bat-linux-arm64 = 4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd
+SHA256-fd-linux-arm64 = 63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a
+
 #############
 ## Helpers ##
 #############
 # Install release build $(2) of tool $(1), whose tarball holds a directory
-# of the same name: copy its binary $(3) into bin/ and its man pages into
-# share/man/man1/
+# of the same name and has SHA-256 hash $(4) (see verify): copy its binary
+# $(3) into bin/ and its man pages into share/man/man1/
 define release
 	@mkdir -p $(BUILD) $(INSTALL_DIR)/bin $(INSTALL_DIR)/share/man/man1
-	cd $(BUILD) && $(FETCH) -o $(2).tar.gz $(1)/$(2).tar.gz && tar xzf $(2).tar.gz
+	cd $(BUILD) && $(FETCH) -o $(2).tar.gz $(1)/$(2).tar.gz
+	$(call verify,$(BUILD)/$(2).tar.gz,$(4))
+	cd $(BUILD) && tar xzf $(2).tar.gz
 	cp $(BUILD)/$(2)/$(3) $(INSTALL_DIR)/bin/
 	find $(BUILD)/$(2) -name '*.1' -exec cp {} $(INSTALL_DIR)/share/man/man1/ \;
 	rm -rf $(BUILD)/$(2) $(BUILD)/$(2).tar.gz
+endef
+
+# Check that file $(1) has SHA-256 hash $(2), the SHA256-<name>-<platform>
+# recorded below for this platform; one that doesn't is deleted and the
+# install stops.  Hashes are recorded for Linux only (macOS gets these from
+# Homebrew), so elsewhere it says the file isn't verified.  After a version
+# bump, 'make checksums' prints the new lines.
+define verify
+	@if [ -z "$(2)" ]; then \
+	    echo "$(notdir $(1)): no SHA-256 recorded for $(HASH_PLATFORM), so not verified"; \
+	else \
+	    got=$$( (sha256sum $(1) 2> /dev/null || shasum -a 256 $(1)) | cut -d' ' -f1); \
+	    if [ "$$got" != "$(2)" ]; then \
+	        echo "$(notdir $(1)): SHA-256 $$got, not the $(2) recorded: not installing it" >&2; \
+	        rm -f $(1); exit 1; \
+	    fi; \
+	fi
 endef
 
 # Check out tag $(2) of git repo $(1) in directory $(3), making that a
@@ -123,6 +168,33 @@ define git_tag
 	    && git -C $(3) -c advice.detachedHead=false checkout -q $(2)
 endef
 
+# Each release build's name and URL for this platform (its OS and ARM may be
+# given, as checksums does), and 'bin' where the hash is of the binary inside
+.PHONY: print-downloads
+print-downloads:
+	@echo "neovim https://github.com/neovim/neovim/releases/download/v$(VERSION-neovim)/nvim-$(NVIM_PLATFORM).tar.gz"
+	@echo "tree-sitter https://github.com/tree-sitter/tree-sitter/releases/download/v$(VERSION-tree-sitter)/tree-sitter-$(TS_PLATFORM).gz"
+	@echo "node https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz"
+	@echo "fzf https://github.com/junegunn/fzf/releases/download/v$(VERSION-fzf)/fzf-$(VERSION-fzf)-$(FZF_PLATFORM).tar.gz bin"
+	@echo "ripgrep https://github.com/BurntSushi/ripgrep/releases/download/$(VERSION-ripgrep)/ripgrep-$(VERSION-ripgrep)-$(TRIPLE).tar.gz"
+	@echo "bat https://github.com/sharkdp/bat/releases/download/v$(VERSION-bat)/bat-v$(VERSION-bat)-$(TRIPLE).tar.gz"
+	@echo "fd https://github.com/sharkdp/fd/releases/download/v$(VERSION-fd)/fd-v$(VERSION-fd)-$(TRIPLE).tar.gz"
+
+#> checksums | Print the SHA-256 lines for the release builds at their versions (Linux x64 and arm64), to paste in after a version bump
+.PHONY: checksums
+checksums:
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	for arm in '' aarch64; do \
+	    platform=linux-$$([ -n "$$arm" ] && echo arm64 || echo x64); \
+	    make -s -f $(MAKEFILE_PATH) print-downloads OS=Linux ARM=$$arm | while read -r name url kind; do \
+	        $(FETCH) -o "$$tmp/download" "$$url" || { echo "can't fetch $$url" >&2; exit 1; }; \
+	        file=$$tmp/download; \
+	        if [ "$$kind" = bin ]; then tar xzf "$$tmp/download" -C "$$tmp" && file=$$tmp/$$name; fi; \
+	        echo "SHA256-$$name-$$platform = $$( (sha256sum "$$file" 2> /dev/null || shasum -a 256 "$$file") | cut -d' ' -f1)"; \
+	        rm -f "$$file" "$$tmp/download"; \
+	    done; \
+	done
+
 ######################
 ## Core Dependencies #
 ######################
@@ -131,8 +203,9 @@ endef
 neovim:
 	@mkdir -p $(BUILD)
 	cd $(BUILD) && $(FETCH) -o nvim.tar.gz \
-	    https://github.com/neovim/neovim/releases/download/v$(VERSION-neovim)/nvim-$(NVIM_PLATFORM).tar.gz \
-	    && tar xzf nvim.tar.gz
+	    https://github.com/neovim/neovim/releases/download/v$(VERSION-neovim)/nvim-$(NVIM_PLATFORM).tar.gz
+	$(call verify,$(BUILD)/nvim.tar.gz,$(SHA256-neovim-$(HASH_PLATFORM)))
+	cd $(BUILD) && tar xzf nvim.tar.gz
 	@# (the old runtime goes first, so none of its files outlive it)
 	rm -rf $(INSTALL_DIR)/share/nvim/runtime $(INSTALL_DIR)/lib/nvim
 	cp -R $(BUILD)/nvim-$(NVIM_PLATFORM)/. $(INSTALL_DIR)/
@@ -145,11 +218,13 @@ neovim:
 fzf:
 	$(call git_tag,https://github.com/junegunn/fzf.git,v$(VERSION-fzf),$(GBP_HOME)/.fzf)
 	cd $(GBP_HOME)/.fzf && ./install --key-bindings --completion --no-update-rc --no-fish
+	@# (its installer downloads the binary, so that's what's checked)
+	$(call verify,$(GBP_HOME)/.fzf/bin/fzf,$(SHA256-fzf-$(HASH_PLATFORM)))
 
 #> ripgrep | ripgrep (rg), a release build
 .PHONY: ripgrep
 ripgrep:
-	$(call release,https://github.com/BurntSushi/ripgrep/releases/download/$(VERSION-ripgrep),ripgrep-$(VERSION-ripgrep)-$(TRIPLE),rg)
+	$(call release,https://github.com/BurntSushi/ripgrep/releases/download/$(VERSION-ripgrep),ripgrep-$(VERSION-ripgrep)-$(TRIPLE),rg,$(SHA256-ripgrep-$(HASH_PLATFORM)))
 
 # tmux has no release builds: build it, with its own libevent and ncurses
 # linked in (built in $(BUILD), not installed), so that it needs nothing
@@ -222,8 +297,9 @@ pyenv-default:
 .PHONY: node
 node:
 	cd $(INSTALL_DIR) && $(FETCH) -o node.tar.gz \
-	    https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz \
-	    && tar xzf node.tar.gz && rm node.tar.gz
+	    https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz
+	$(call verify,$(INSTALL_DIR)/node.tar.gz,$(SHA256-node-$(HASH_PLATFORM)))
+	cd $(INSTALL_DIR) && tar xzf node.tar.gz && rm node.tar.gz
 	cd $(INSTALL_DIR) && ln -sfn node-v$(VERSION-node)-$(NODE_PLATFORM) node
 
 # The release build needs a recent glibc (2.39 for 0.27), which clusters
@@ -234,8 +310,9 @@ node:
 tree-sitter:
 	@mkdir -p $(BUILD) $(INSTALL_DIR)/bin
 	cd $(BUILD) && $(FETCH) -o tree-sitter.gz \
-	    https://github.com/tree-sitter/tree-sitter/releases/download/v$(VERSION-tree-sitter)/tree-sitter-$(TS_PLATFORM).gz \
-	    && gunzip -f tree-sitter.gz && chmod +x tree-sitter
+	    https://github.com/tree-sitter/tree-sitter/releases/download/v$(VERSION-tree-sitter)/tree-sitter-$(TS_PLATFORM).gz
+	$(call verify,$(BUILD)/tree-sitter.gz,$(SHA256-tree-sitter-$(HASH_PLATFORM)))
+	cd $(BUILD) && gunzip -f tree-sitter.gz && chmod +x tree-sitter
 	@if $(BUILD)/tree-sitter --version > /dev/null 2>&1; then \
 	    mv $(BUILD)/tree-sitter $(INSTALL_DIR)/bin/; \
 	else \
@@ -254,13 +331,13 @@ tree-sitter:
 #> bat | bat, a release build, and its theme cache
 .PHONY: bat
 bat:
-	$(call release,https://github.com/sharkdp/bat/releases/download/v$(VERSION-bat),bat-v$(VERSION-bat)-$(TRIPLE),bat)
+	$(call release,https://github.com/sharkdp/bat/releases/download/v$(VERSION-bat),bat-v$(VERSION-bat)-$(TRIPLE),bat,$(SHA256-bat-$(HASH_PLATFORM)))
 	$(INSTALL_DIR)/bin/bat cache --build
 
 #> fd | fd, a release build
 .PHONY: fd
 fd:
-	$(call release,https://github.com/sharkdp/fd/releases/download/v$(VERSION-fd),fd-v$(VERSION-fd)-$(TRIPLE),fd)
+	$(call release,https://github.com/sharkdp/fd/releases/download/v$(VERSION-fd),fd-v$(VERSION-fd)-$(TRIPLE),fd,$(SHA256-fd-$(HASH_PLATFORM)))
 
 #> uv | uv (and uvx), a release build
 .PHONY: uv
