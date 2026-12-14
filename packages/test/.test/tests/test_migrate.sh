@@ -98,6 +98,17 @@ gbpEnv migrate:   fix: rm -rf '$tmp/.fzf' '$tmp/.fzf.bash' '$tmp/.fzf.zsh'"
     assert "migrate" ""
 fi
 
+# Links left to gbpEnv's old opencode.json (now gbpenv.json)
+mkdir -p $tmp/.config/opencode
+ln -s ../../.gbpEnv/packages/opencode/.config/opencode/opencode.json $tmp/.config/opencode/opencode.json
+ln -s ../../.gbpEnv/packages/opencode/.config/opencode/opencode.json $tmp/.config/opencode/opencode.json.tui-migration.bak
+assert "migrate | grep 'fix:'" "gbpEnv migrate:   fix: rm '$tmp/.config/opencode/opencode.json'
+gbpEnv migrate:   fix: rm '$tmp/.config/opencode/opencode.json.tui-migration.bak'"
+rm $tmp/.config/opencode/opencode.json*
+# ... and the machine's own opencode.json is left alone
+echo '{}' > $tmp/.config/opencode/opencode.json
+assert "migrate" ""
+
 rm -rf $tmp
 
 # end of test suite
