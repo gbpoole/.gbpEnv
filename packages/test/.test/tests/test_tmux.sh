@@ -45,15 +45,15 @@ if command -v tmux > /dev/null 2>&1; then
     # ... with the status line apart from both kinds of pane
     bg() { t show -gv $1 | sed -n 's/.*bg=\(#[0-9a-f]*\).*/\1/p'; }
     assert_raises "[ '$(bg status-style)' != '$(bg window-style)' ] && [ '$(bg status-style)' != '$(bg window-active-style)' ]"
-    # ... and its gbpEnv item, whose script <prefix>-e and a click on the
+    # ... and its gbpEnv item, whose script <prefix>-E and a click on the
     # item run (a click elsewhere goes where tmux's own binding goes)
     assert "t show -gv status-right | grep -c \"range=user|gbpenv\]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)\"" "1"
-    assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
+    assert "t list-keys -T prefix E | grep -c \"tmux-gbpenv.sh' popup\"" "1"
     assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
     # ... the Agents' keys: a window for each Agent, and the Editor beside it
     assert "t list-keys -T prefix C | grep -c \"tmux-agent.sh' '#{pane_id}' claude\"" "1"
     assert "t list-keys -T prefix O | grep -c \"tmux-agent.sh' '#{pane_id}' opencode\"" "1"
-    assert "t list-keys -T prefix E | grep -c \"tmux-editor.sh' '#{pane_id}'\"" "1"
+    assert "t list-keys -T prefix e | grep -c \"tmux-editor.sh' '#{pane_id}'\"" "1"
     # ... with sessionist's new-session prompt moved from C to N
     assert "t list-keys -T prefix N | grep -c 'tmux-sessionist/scripts/new_session_prompt.sh'" "1"
     # ... and <prefix>-R's notice, on the status line before the gbpEnv item
@@ -208,7 +208,7 @@ run $sessionizer --name-session 1
 assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
 rm $tmp/log
 
-# <prefix>-E's script, run in pane $2 (against a stub tmux whose window has
+# <prefix>-e's script, run in pane $2 (against a stub tmux whose window has
 # the panes in $1): from the Agent it selects the Editor, or opens one on
 # the Review, as a column on the right; from the Editor, it goes back
 cat > $tmp/stubs/tmux << 'EOF'
