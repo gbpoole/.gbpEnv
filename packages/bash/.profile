@@ -201,6 +201,12 @@ add2path -q -f ${GBP_HOME}/.local/bin/
 ## Configure Python - End ##
 
 # Rust set-up
+# cargo and rustup keep their tools and toolchains where the 3rd_Party rust
+# target put them, in the Install directory (they'd default to $HOME, which
+# on a shared account isn't ours)
+if [ -d "${GBP_HOME}/.cargo" ]; then
+    export CARGO_HOME="${GBP_HOME}/.cargo" RUSTUP_HOME="${GBP_HOME}/.rustup"
+fi
 if [ -f "${GBP_HOME}/.cargo/env" ]; then
    . $GBP_HOME/.cargo/env
 fi
