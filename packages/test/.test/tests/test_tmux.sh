@@ -51,8 +51,8 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t list-keys -T prefix e | grep -c \"tmux-gbpenv.sh' popup\"" "1"
     assert "t list-keys -T root MouseDown1Status | grep -c \"mouse_status_range},gbpenv}.*tmux-gbpenv.sh' popup.*switch-client -t =\"" "1"
     # ... the Agents' keys: a window for each Agent, and the Editor beside it
-    assert "t list-keys -T prefix C | grep -c 'new-window -c \"#{pane_current_path}\" -n claude \"claude --ide\"'" "1"
-    assert "t list-keys -T prefix O | grep -c 'new-window -c \"#{pane_current_path}\" -n opencode \"opencode --port\"'" "1"
+    assert "t list-keys -T prefix C | grep -c \"tmux-agent.sh' '#{pane_id}' claude\"" "1"
+    assert "t list-keys -T prefix O | grep -c \"tmux-agent.sh' '#{pane_id}' opencode\"" "1"
     assert "t list-keys -T prefix E | grep -c \"tmux-editor.sh' '#{pane_id}'\"" "1"
     # ... with sessionist's new-session prompt moved from C to N
     assert "t list-keys -T prefix N | grep -c 'tmux-sessionist/scripts/new_session_prompt.sh'" "1"
@@ -187,6 +187,31 @@ assert "cat $tmp/log | tail -n 3" "tmux display -p -t %1 #{pane_current_path}
 tmux split-window -b -h -P -F #{pane_id} -t %3 -c /some/dir nvim +Review
 tmux set-option -w -t %9 main-pane-width 60% ; select-layout -t %9 main-vertical-mirrored ; select-pane -t %9"
 rm $tmp/log
+
+# <prefix>-C and -O's script: it goes to the Agent running in this window, or
+# else in this session, or starts it in a new window (the stub lists $PANES
+# for the window, $SESSION_PANES for the session)
+cat > $tmp/stubs/tmux << 'EOF'
+#!/bin/sh
+echo "tmux $*" >> "$LOG"
+case "$1 $2" in
+    "list-panes -s") printf '%b' "$SESSION_PANES" ;;
+    "list-panes -t") printf '%b' "$PANES" ;;
+    "display -p") case $* in *session_id*) echo '$1' ;; *) echo /some/dir ;; esac ;;
+esac
+exit 0
+EOF
+agent() { env -i LOG=$tmp/log PATH=$tmp/stubs:/usr/bin:/bin PANES="$1" SESSION_PANES="$2" $tmux_pkg/bin/scripts/tmux-agent.sh %1 $3; }
+agent 'zsh %1\nnvim %2\n' 'claude %5\nzsh %1\nnvim %2\nclaude %7\n' claude
+assert "tail -n 1 $tmp/log" "tmux select-window -t %5 ; select-pane -t %5"
+rm $tmp/log
+agent 'nvim %1\nclaude %2\n' 'claude %5\nnvim %1\nclaude %2\n' claude
+assert "tail -n 1 $tmp/log" "tmux select-window -t %2 ; select-pane -t %2"
+rm $tmp/log
+agent 'claude %1\n' 'claude %1\n' opencode
+assert "tail -n 1 $tmp/log" "tmux new-window -t \$1: -c /some/dir -n opencode opencode --port"
+rm $tmp/log
+assert_raises "agent 'zsh %1\n' 'zsh %1\n' vim" 2
 
 rm -rf $tmp
 

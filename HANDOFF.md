@@ -16,32 +16,28 @@ Use this file as the canonical handoff between sessions.
 - [x] tmux audit and rework (grilled; ADR 0007), with the status line: PR #4, merged.
 - [x] tmux reload notice on the status line: PR #5, merged.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
-- [ ] Editor PR 1: re-sync with upstream kickstart, fixes, plugin changes: fork PR #1,
-  gbpEnv PR #6 (open as of 2026-12-14).  Fork branch `resync-vim-pack` (38be674, f5eb055);
-  gbpEnv branch `nvim-audit`: tree-sitter (release build, >= 0.26.1, which treesitter `main`
-  needs) and node are now Core; Neovim 0.13.0 is the Pin and the minimum (this Mac
-  upgraded through Homebrew); a Migration offers to remove packer's and lazy's plugins
-  (removed on this Mac).  packer's plugins load into every Neovim (pack/*/start) and
-  break treesitter, so other machines must take that fix before using the new config.
-  tree-sitter's release build needs glibc 2.39, so on Rocky 9 and older clusters its
-  target builds it with cargo (installing Rust if needed; an old cargo, like 1.67, is
-  too old for it); `gbpenv deps` now says "fails" for a Dependency whose `--version` fails.
-  Linux tests (with deps) pass on Ubuntu 24.04 and Rocky 9.
-  Differences from the plan: nvim-treesitter-textobjects stays, for its queries only (mini.ai
-  needs them); flash moved to `<leader>j`/`J`; the format-on-save toggle is `<leader>tf`.
-- [ ] tmux pane borders whole with two panes (`pane-border-indicators off`): PR #7.
-- [ ] Editor PR 2: Agents (in progress; branches `agents` in the fork, from
-  `resync-vim-pack`, and `editor-agents` here, from `nvim-audit`: rebase both once PR 1
-  is merged).  claudecode.nvim (provider none) on `<leader>ac…`; opencode.nvim pinned to
-  its v1 releases on `<leader>ao…`, because Homebrew's opencode is 1.19.6 (v1 serves the
-  Editor only as `opencode --port`; move both to v2 together, then plain `opencode`).
-  Reload on change in `lua/custom/reload.lua`; `:Review` opens diffview.  tmux: `C`
-  `claude --ide`, `O` `opencode --port`, `E` `tmux-editor.sh` (toggles Agent and Editor; opens the Editor as a
-  full-height right column at 60%, `main-vertical-mirrored`, the other panes stacked
-  on the left; no layout restore when it closes, by choice; zoom on small screens); sessionist's new-session
-  prompt moved from `C` to `N` (the sessionizer on `f` stays).  `autowrite` dropped: it
-  would write, so accept, Claude's proposal buffer.
-- [ ] Editor PR 3: cleanup, `:h gbp`, `test_nvim.sh`.
+- [x] Editor PR 1 (fork #1, gbpEnv #6), PR 2 (fork #2, gbpEnv #8) and the tmux border fix
+  (#7), merged 2026-12-14.  Notes worth keeping:
+  - tree-sitter (>= 0.26.1, Core) is a release build, built with cargo where its glibc is
+    too new (Rocky 9, older clusters); an old cargo (e.g. 1.67) needs `rustup update`.
+    `gbpenv deps` says "fails" for a Dependency whose `--version` fails.
+  - packer's plugins (pack/*/start) break treesitter: other machines must take the
+    Migration's fix (`gbpenv fix`).
+  - opencode.nvim is pinned to its v1 releases, because Homebrew's opencode is 1.19.6 (v1
+    serves the Editor only as `opencode --port`); move both to v2 together, then plain
+    `opencode` in `.tmux.conf` and `agents.lua`.
+  - `autowrite` is off: it would write, so accept, Claude's proposal buffer.
+  - tmux: `C` Claude, `O` opencode, `E` tmux-editor.sh (toggles Agent and Editor; opens
+    the Editor as a full-height right column at 60%, no layout restore by choice);
+    sessionist's new-session prompt is on `N`.
+  - Stacked PRs: deleting a merged base branch closes the PR on it; retarget first.
+- [ ] Editor PR 3 (in progress; fork branch `gbp-help`, gbpEnv `editor-cleanup`):
+  `.vim/` retired (Migration offers to remove vim-plug's leftovers, then the `~/.vim`
+  link); `doc/gbp.txt` (`:help gbp`, `<leader>?`); `test_nvim.sh` (own data dir in
+  `.cache/gbpenv-test/nvim`: first run ~15 min, then ~20 s), also in `tests-linux-deps`.
+  Migration tests now cover packer/lazy too.
+  `prefix C`/`O` now go to the session's Claude/opencode before starting one
+  (`tmux-agent.sh`; one of each per session, a second one from a shell).
 
 ## Editor plan (agreed 2026-12-13)
 Audit findings: treesitter was effectively off (opts passed to `master`'s argless setup;
