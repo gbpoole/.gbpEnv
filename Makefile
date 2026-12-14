@@ -146,10 +146,16 @@ _do_pull: git.install
 	@cd ${REPO_DIR};git pull --ff-only
 # The install and migrations run in a fresh make, so that packages and
 # Migrations added by the pull are seen.  Submodules move to the pulled Pins
-# (and new ones are cloned) first.
+# (and new ones are cloned) first.  The Packages are unlinked before the
+# pull, so files it removes leave no dead links; if any step fails, every
+# Package that can be is linked again, so a failed update never leaves the
+# Install directory without its startup files.
 #> update | Pull this branch, move submodules to its Pins, reinstall the Packages and migrate
-update: packages-uninstall pull
-	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate record-update
+update: check_stow
+	@$(MAKE) --no-print-directory -f ${MAKEFILE_PATH} packages-uninstall pull \
+	    && $(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate record-update \
+	    || { $(ECHO) "Update failed; linking the Packages again"; \
+	         $(MAKE) --no-print-directory -k -f ${MAKEFILE_PATH} packages-install; exit 1; }
 # The Login report (bin/lib/gbpenv-checks.sh) reads its records from
 # REPORT_DIR: when the install was last updated, the submodules' Pins at
 # that commit, and the last Migration notices.
