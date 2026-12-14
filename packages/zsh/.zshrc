@@ -3,7 +3,7 @@
 # vim:filetype=zsh
 
 # Set this variable to '1' to perform profiling of zsh startup
-export ZSH_PROFILE_MODE=0
+export ZSH_PROFILE_MODE=${ZSH_PROFILE_MODE:-0}  # 1: report where startup spends its time (zprof)
 if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zmodload zsh/zprof
 fi

@@ -64,6 +64,27 @@ for sh in bash zsh; do
     assert_raises "run_out $sh '(exit 3); $h'" 3
 done
 
+# An ordinary virtualenv (pyenv-virtualenv's, linked from versions/) is
+# activated without pyenv, as 'pyenv sh-activate' would: its real path in
+# VIRTUAL_ENV and PYENV_VIRTUAL_ENV, the last one's saved state put back
+for v in default projenv; do
+    mkdir -p $tmp/root/versions/3.14/envs/$v
+    touch $tmp/root/versions/3.14/envs/$v/pyvenv.cfg
+    ln -s 3.14/envs/$v $tmp/root/versions/$v
+done
+mkdir -p $tmp/root/versions/3.13/bin
+real=$tmp/root/versions/3.14/envs
+for sh in bash zsh; do
+    assert "run $sh '$h'"                                   0
+    assert "run_out $sh '$h; echo \$VIRTUAL_ENV \$PYENV_VIRTUAL_ENV'"     "$real/default $real/default"
+    assert "run_out $sh '$h; cd proj; $h; echo \$VIRTUAL_ENV'"            "$real/projenv"
+    assert "run $sh '$h; cd proj; $h; cd ..; $h'"           0
+    assert "run_out $sh '$h; echo \$PATH' _OLD_VIRTUAL_PATH=/old"         "/old"
+    # ... and anything else asks pyenv: several versions, a plain Python
+    assert "run $sh 'printf \"default\\nprojenv\\n\" > root/version; $h'" 1
+    assert "run $sh 'echo 3.13 > root/version; $h'"         1
+done
+
 rm -rf $tmp
 
 # end of test suite
