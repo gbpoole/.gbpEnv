@@ -18,7 +18,7 @@ setenv GBP_HOSTNAME `hostname`
 if ( $?GBP_HOSTNAME ) then
   if ( $GBP_HOSTNAME == 'Terminal-2.local' ) then
     setenv GBP_QUEUE_TYPE 'NONE'
-    setenv PATH /anaconda/bin:$PATH
+    setenv PATH "/anaconda/bin:${PATH}"
   else if ( $GBP_HOSTNAME == 'green.ssi.swin.edu.au' ) then
     setenv GBP_QUEUE_TYPE 'PBS'
     source /usr/local/Modules/default/init/modules.csh
@@ -61,14 +61,14 @@ if ( $?GBP_HOSTNAME ) then
     setenv GBP_QUEUE_TYPE 'SERIAL'
     # Make sure ._* files don't get added to tar files, etc.
     setenv COPYFILE_DISABLE 1
-    setenv PATH /opt/local/bin:/opt/local/sbin:$PATH
+    setenv PATH "/opt/local/bin:/opt/local/sbin:${PATH}"
   else
     echo There is no default configuration in .system.cshrc for this system.  Assigning defaults.
     setenv GBP_QUEUE_TYPE 'SERIAL'
   endif
 else if ( $GBP_OS == 'Mac' ) then
    setenv GBP_QUEUE_TYPE 'SERIAL'
-   setenv PATH /opt/local/bin:/opt/local/sbin:$PATH
+   setenv PATH "/opt/local/bin:/opt/local/sbin:${PATH}"
 else
    echo There is no default configuration in .system.cshrc for this system.  Assigning defaults.
    setenv GBP_QUEUE_TYPE 'SERIAL'
