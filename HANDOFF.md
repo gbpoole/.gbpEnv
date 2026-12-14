@@ -47,8 +47,8 @@ One line each; the details are in the PRs and ADRs.
   - repoint `~/Dropbox` and `~/OneDrive - Swinburne University` to the copies in
     `~/Library/CloudStorage`, and `Projects/{WiggleZ/fit_Vr,m_sigma}/Makefile` to
     `~/my_code/gbpCode/Makefile`;
-  - remove the 25 dead pyenv envs in `~/.pyenv/versions`, recreating the two that
-    projects still name (`budget` in `Projects/budget`, `hpcd` in `Projects/hpcd`);
+  - (the 25 dead pyenv envs are removed; `Projects/budget` and `Projects/hpcd` name
+    two of them, so recreate those with `pyenv virtualenv <version> <name>` if needed);
   - remove the dead `~/.swiftpm/{configuration,cache}`, `~/.claude/debug/latest` and
     `~/temnp/bin/python3.11` links; Dropbox's updater launch agent still names the old
     home (let Dropbox rewrite it);
