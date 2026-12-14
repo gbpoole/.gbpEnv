@@ -18,6 +18,14 @@ Use this file as the canonical handoff between sessions.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
 - [x] Editor PRs 1-3 and follow-ups, merged 2026-12-14 (gbpEnv #6-#13, fork
   `gbpoole/kickstart.nvim` #1-#4); see Recently Completed.
+- [x] Security audit (grilled 2026-12-14): the repos stay public, history not rewritten
+  (what leaked is dead: the 2017 Codecov token is revoked, the Alibaba servers are gone).
+  Secret scanning, push protection and `master` protection (no force-push or deletion,
+  admins included) on both repos; `test_no_secrets.sh` scans the tracked files (and the
+  fork's) for keys, tokens, IPs, institutional hostnames, home paths and emails, with an
+  allowlist in the test; csh's host details are gone (`~/.alias.csh.local` for a
+  machine's own); the release builds are checked against SHA-256 hashes (Linux; `make
+  checksums` after a version bump); bash ignores history lines starting with a space.
 - [x] opencode's config: gbpEnv's shared settings are the opencode Package's
   `gbpenv.json`, which `.profile` names in `OPENCODE_CONFIG` (opencode merges it over its
   global config, its settings winning); `~/.config/opencode/opencode.json` is each
@@ -241,8 +249,6 @@ Use this file as the canonical handoff between sessions.
 - `~/.ssh/config.local` on this Mac still has the retired GSTAR (g2/sstar/tao02) hosts.
 - On OzSTAR, set `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local` (`make update` there
   creates the file and says so).
-- csh (legacy): `.alias.csh` still publishes host aliases and a `gpoole@baker` sshuttle
-  line; `.system.csh` hard-codes `/Users/gpoole/3rd_Party/pgplot`. Awaiting a decision.
 - `.profile` installs node as `darwin-x64` on Apple Silicon (only matters if the
   3rd_Party node is installed; it isn't on this Mac).
 
