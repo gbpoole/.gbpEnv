@@ -44,17 +44,19 @@ ifeq ($(OS),Darwin)
     TRIPLE = $(if $(ARM),aarch64,x86_64)-apple-darwin
     NVIM_PLATFORM = macos-$(if $(ARM),arm64,x86_64)
     NODE_PLATFORM = darwin-$(if $(ARM),arm64,x64)
+    TS_PLATFORM = macos-$(if $(ARM),arm64,x64)
 else
     # (statically linked, so they run whatever the distribution)
     TRIPLE = $(if $(ARM),aarch64,x86_64)-unknown-linux-musl
     NVIM_PLATFORM = linux-$(if $(ARM),arm64,x86_64)
     NODE_PLATFORM = linux-$(if $(ARM),arm64,x64)
+    TS_PLATFORM = linux-$(if $(ARM),arm64,x64)
 endif
 
 ##############
 ## Versions ##
 ##############
-VERSION-neovim = 0.12.7
+VERSION-neovim = 0.13.0
 VERSION-fzf = 0.75.0
 VERSION-ripgrep = 16.0.0
 VERSION-fd = 10.5.2
@@ -68,6 +70,7 @@ VERSION-pyenv-default = 3.14.3
 VERSION-uv = 0.13.13
 VERSION-poetry = 2.5.3
 VERSION-node = 25.4.0
+VERSION-tree-sitter = 0.27.2
 VERSION-zsh = 5.9
 VERSION-lua = 5.4.4
 VERSION-luarocks = 3.9.2
@@ -96,6 +99,7 @@ UPSTREAM-pyenv-virtualenv = https://github.com/pyenv/pyenv-virtualenv.git v
 UPSTREAM-uv = https://github.com/astral-sh/uv.git
 UPSTREAM-poetry = https://github.com/python-poetry/poetry.git
 UPSTREAM-node = https://github.com/nodejs/node.git v
+UPSTREAM-tree-sitter = https://github.com/tree-sitter/tree-sitter.git v
 
 #############
 ## Helpers ##
@@ -214,6 +218,34 @@ pyenv-default:
 	    pyenv virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
 	pyenv global ${PYENV_DEFAULT_ENV}
 
+#> node | Node.js, a release build
+.PHONY: node
+node:
+	cd $(INSTALL_DIR) && $(FETCH) -o node.tar.gz \
+	    https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz \
+	    && tar xzf node.tar.gz && rm node.tar.gz
+	cd $(INSTALL_DIR) && ln -sfn node-v$(VERSION-node)-$(NODE_PLATFORM) node
+
+# The release build needs a recent glibc (2.39 for 0.27), which clusters
+# and Rocky 9 don't have, so where it won't run it is built with cargo
+# instead (installing Rust first, if it isn't there).
+#> tree-sitter | The tree-sitter CLI, a release build (or built with cargo where that won't run)
+.PHONY: tree-sitter
+tree-sitter:
+	@mkdir -p $(BUILD) $(INSTALL_DIR)/bin
+	cd $(BUILD) && $(FETCH) -o tree-sitter.gz \
+	    https://github.com/tree-sitter/tree-sitter/releases/download/v$(VERSION-tree-sitter)/tree-sitter-$(TS_PLATFORM).gz \
+	    && gunzip -f tree-sitter.gz && chmod +x tree-sitter
+	@if $(BUILD)/tree-sitter --version > /dev/null 2>&1; then \
+	    mv $(BUILD)/tree-sitter $(INSTALL_DIR)/bin/; \
+	else \
+	    rm -f $(BUILD)/tree-sitter; \
+	    echo "tree-sitter's release build won't run here: building it with cargo"; \
+	    cargo=$$(command -v cargo || echo $(GBP_HOME)/.cargo/bin/cargo); \
+	    [ -x "$$cargo" ] || make -f $(MAKEFILE_PATH) rust || exit 1; \
+	    $$cargo install --locked --quiet --force tree-sitter-cli --version $(VERSION-tree-sitter) --root $(INSTALL_DIR); \
+	fi
+
 ##########################
 ## Optional Dependencies #
 ##########################
@@ -250,25 +282,12 @@ poetry:
 	ln -sf ../poetry/bin/poetry $(INSTALL_DIR)/bin/poetry
 
 # Node, linked as 3rd_Party/node, which .profile puts on PATH
-#> node | Node.js, a release build
-.PHONY: node
-node:
-	cd $(INSTALL_DIR) && $(FETCH) -o node.tar.gz \
-	    https://nodejs.org/dist/v$(VERSION-node)/node-v$(VERSION-node)-$(NODE_PLATFORM).tar.gz \
-	    && tar xzf node.tar.gz && rm node.tar.gz
-	cd $(INSTALL_DIR) && ln -sfn node-v$(VERSION-node)-$(NODE_PLATFORM) node
-
 # Rust, with rustup, in ${GBP_HOME}/.cargo (whose env .profile sources)
 #> rust | Rust (cargo, rustup), in ${GBP_HOME}/.cargo
 .PHONY: rust
 rust:
 	$(FETCH) https://sh.rustup.rs | CARGO_HOME=$(GBP_HOME)/.cargo RUSTUP_HOME=$(GBP_HOME)/.rustup \
 	    sh -s -- -y -q --no-modify-path
-
-#> tree-sitter | The tree-sitter CLI (needs Rust)
-.PHONY: tree-sitter
-tree-sitter:
-	cargo install --locked tree-sitter-cli
 
 #> zsh | zsh $(VERSION-zsh), built from source
 .PHONY: zsh

@@ -14,7 +14,7 @@ The list itself is `packages/bin/bin/lib/deps.sh`. For each Dependency it holds 
 ## Commands
 
 ```sh
-gbpenv deps                        # each Dependency, by tier: there, missing or too old
+gbpenv deps                        # each Dependency, by tier: there, missing, too old or not running
 gbpenv deps install                # install the wanted ones (Core, and GBP_DEPS_WANTED) missing or too old
 gbpenv deps install tmux gsl       # install these (--force: even if they're there)
 ```
@@ -55,11 +55,13 @@ The Login report has two checks: Dependencies that `gbpenv deps install` can ins
 | Name | Used by | Without it | Installed as |
 |---|---|---|---|
 | fzf (0.35 or later) | fzf-tab completion, Ctrl-R history search, the `gbpenv` menu, `tmux-sessionizer` | zsh's own completion menu; a numbered `gbpenv` menu | `${GBP_HOME}/.fzf`, at a pinned tag |
-| nvim (0.11 or later) | the editor (`EDITOR`, the `vi`/`vim` aliases, git) | vim or vi | release build |
+| nvim (0.13 or later) | the editor (`EDITOR`, the `vi`/`vim` aliases, git) | vim or vi | release build |
 | rg | Neovim's grep | no grep in Neovim | release build |
 | tmux (3.2 or later) | attaching at login (off macOS), the sessionizer, popups | no tmux | built from source, with its own libevent and ncurses; needs yacc (`bison` from the package manager) |
 | pyenv | the Python setup, the prompt's Python env | the system's Python | `${GBP_HOME}/.pyenv`, at a pinned tag, with pyenv-virtualenv |
 | pyenv-default | the default environment shells activate | none activated | pyenv builds the Python version `3rd_Party/Makefile` names |
+| tree-sitter (0.26.1 or later) | Neovim's treesitter, which builds its parsers with it | no syntax highlighting from treesitter in Neovim | release build, or built with cargo (installing Rust) where its glibc is too old |
+| node | Neovim's language servers and linters from npm (bashls, markdownlint) | Neovim skips those tools | release build; a machine short of inodes can leave it out with `GBP_DEPS_UNWANTED=node` |
 
 Building Python (`pyenv-default`) needs `patch` and its libraries' development headers. On Debian and Ubuntu: `patch build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev`. On RHEL and Rocky: `patch gcc make openssl-devel zlib-devel bzip2-devel readline-devel sqlite-devel libffi-devel xz-devel`. On macOS, Xcode's command line tools are enough (they have `bison` for tmux too).
 
@@ -73,9 +75,7 @@ Not checked, because it lives in the terminal app: a [Nerd Font](https://www.ner
 | fd | the `FP` alias; Neovim's file finder (faster) | `gbpenv deps install fd` |
 | coreutils (macOS) | `ls` in colour (`gls`), dircolors | Homebrew |
 | gsed (macOS) | `lsix` | Homebrew |
-| node | language servers and linters from npm | `gbpenv deps install node` |
-| rust | `tree-sitter`, other tools built with cargo | `gbpenv deps install rust` |
-| tree-sitter | Neovim's treesitter, for some parsers | `gbpenv deps install tree-sitter` |
+| rust | tools built with cargo (and tree-sitter, where its release build won't run) | `gbpenv deps install rust` |
 | lua, luarocks | Lua code; `LUA_PATH` is set when luarocks is there | `gbpenv deps install lua luarocks` (also `bitop` in `3rd_Party`) |
 | poetry, uv | Python projects | `gbpenv deps install poetry` / `uv` |
 | imgcat | `imgls` | `gbpenv deps install imgcat` |

@@ -64,7 +64,7 @@ then the Login report.  Everything else goes to a log in ~/.cache/gbpenv/logs.
   --only a,b       consider only these checks
   --skip a,b       leave these checks out
 Checks: $gbpenv_checks" ;;
-        deps) echo "  gbpenv deps                     each Dependency, by tier: there, missing or too old
+        deps) echo "  gbpenv deps                     each Dependency, by tier: there, missing, too old or not running
   gbpenv deps install             install the wanted ones that are missing or too old
   gbpenv deps install <name>...   install these
   --force          install even those already there
@@ -492,19 +492,23 @@ deps_setup() {
     _gbpenv_init
 }
 
-# Set dep_version to the version of command $1 (its --version, or tmux's -V)
+# Set dep_version to the version of command $1 (its --version, or tmux's
+# -V); fails when that does
 dep_version() {
-    local out
+    local out status
     case $1 in
         tmux) out=$("$1" -V 2> /dev/null) ;;
         *) out=$("$1" --version 2> /dev/null < /dev/null) ;;
     esac
+    status=$?
     dep_version=
     [[ $out =~ [0-9]+(\.[0-9]+)+[a-z]? ]] && dep_version=${BASH_REMATCH[0]}
+    return $status
 }
 
 # Set dep_state to the state of dependency $1 (probe $2, minimum $3): ok,
-# missing, old (dep_version below $3) or broken (there, but doesn't work)
+# missing, fails (there, but won't run, e.g. built for a newer glibc), old
+# (dep_version below $3) or broken (bat's theme cache is stale)
 dep_check() {
     dep_version= dep_state=ok
     if ! gbp_deps_present "$2"; then
@@ -512,8 +516,11 @@ dep_check() {
         return
     fi
     if [ "$3" != - ]; then
-        dep_version "${2#cmd:}"
-        [ -n "$dep_version" ] && gbp_deps_version_lt "$dep_version" "$3" && dep_state=old
+        if ! dep_version "${2#cmd:}"; then
+            dep_state=fails
+        elif [ -n "$dep_version" ] && gbp_deps_version_lt "$dep_version" "$3"; then
+            dep_state=old
+        fi
     fi
     # bat's theme cache must be rebuilt for each new version of bat
     if [ "$1" = bat ] && ! bat --list-themes > /dev/null 2>&1; then
@@ -550,6 +557,7 @@ deps_scan() {
                     ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note=${min#-} note=${note:+($note or later)} ;;
                     missing) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset; failed=1 ;;
                     old) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="needs $min: $note"; failed=1 ;;
+                    fails) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="it doesn't run here: $note"; failed=1 ;;
                     broken) mark=$_gbp_c_warning$_gbp_g_warning$_gbp_c_reset note="its theme cache is stale: $note"; failed=1 ;;
                 esac
             else
@@ -557,6 +565,7 @@ deps_scan() {
                     ok) mark=$_gbp_c_ok$_gbp_g_ok$_gbp_c_reset note= ;;
                     missing) mark=$_gbp_c_dim-$_gbp_c_reset note="$_gbp_c_dim$note$_gbp_c_reset" ;;
                     old) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="needs $min: $note" ;;
+                    fails) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="it doesn't run here: $note" ;;
                     broken) mark=$_gbp_c_info$_gbp_g_info$_gbp_c_reset note="its theme cache is stale: $note" ;;
                 esac
             fi
