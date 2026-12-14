@@ -475,20 +475,15 @@ cmd_fix() {
 }
 
 # The Dependencies (bin/lib/deps.sh, docs/dependencies.md).  Run from a
-# Makefile, startup may not have run, so take the Options and the search
-# paths from where .profile would.
+# Makefile, a tmux popup or a tool, startup may not have run, or the search
+# paths may be stale, so take the Options and the search paths from
+# .profile itself: what's found is then what a login shell finds (on macOS,
+# Homebrew's before 3rd_Party's: ADR 0006).
 deps_setup() {
+    export PYENV_ROOT=${PYENV_ROOT:-$GBP_HOME/.pyenv}
+    [ -f "$GBP_HOME/.profile" ] && . "$GBP_HOME/.profile" > /dev/null 2>&1
     [ -n "${GBP_OS:-}" ] || case $(uname) in Darwin) GBP_OS=Mac ;; Linux) GBP_OS=linux ;; esac
-    export GBP_OS PYENV_ROOT=${PYENV_ROOT:-$GBP_HOME/.pyenv}
-    if [ -z "${GBP_ENV_LOADED:-}" ]; then
-        [ -f "$GBP_HOME/.gbpenv-config.local" ] && . "$GBP_HOME/.gbpenv-config.local"
-        [ -f "$GBP_HOME/.gbpenv-config" ] && . "$GBP_HOME/.gbpenv-config"
-    fi
-    local dir
-    for dir in "$GBP_HOME/.fzf/bin" "$GBP_HOME/.cargo/bin" "$GBP_HOME/3rd_Party/node/bin" \
-            "$PYENV_ROOT/bin" "$GBP_HOME/3rd_Party/bin"; do
-        case ":$PATH:" in *":$dir:"*) ;; *) PATH=$dir:$PATH ;; esac
-    done
+    export GBP_OS
     _gbpenv_init
 }
 
@@ -496,7 +491,7 @@ deps_setup() {
 # -V); fails when that does
 dep_version() {
     local out status
-    case $1 in
+    case ${1##*/} in
         tmux) out=$("$1" -V 2> /dev/null) ;;
         *) out=$("$1" --version 2> /dev/null < /dev/null) ;;
     esac
@@ -525,6 +520,37 @@ dep_check() {
     # bat's theme cache must be rebuilt for each new version of bat
     if [ "$1" = bat ] && ! bat --list-themes > /dev/null 2>&1; then
         dep_state=broken
+    fi
+}
+
+# Print the copies of command $1 that gbpEnv installed (under GBP_HOME)
+# but that aren't used, as another comes before them on PATH
+dep_unused() {
+    local path home first=1
+    home=$(cd "$GBP_HOME" 2> /dev/null && pwd -P)
+    while read -r path; do
+        [ -z "$first" ] || { first=; continue; }
+        case $path in "$GBP_HOME"/*|"$home"/*) echo "$path" ;; esac
+    done < <(type -ap "$1" | awk '!seen[$0]++')
+}
+
+# Print how to install or upgrade a Dependency (probe $1, Homebrew formula
+# $2): with what installed the copy found first, so that it's the one in use
+# that changes.  That's 'make' (its target in 3rd_Party) for one gbpEnv
+# installed, under GBP_HOME, and 'brew' for Homebrew's.  One that's missing,
+# or the system's, gets Homebrew's on macOS where there's a formula, which
+# then comes first on PATH; 'make' otherwise.
+dep_installer() {
+    local found= home prefix
+    case $1 in cmd:*) found=$(command -v "${1#cmd:}" 2> /dev/null) ;; esac
+    home=$(cd "$GBP_HOME" 2> /dev/null && pwd -P)
+    case $found in
+        "$GBP_HOME"/*|"$home"/*) echo make; return ;;
+    esac
+    if [ "$GBP_OS" = Mac ] && [ "${2:--}" != - ] && command -v brew > /dev/null 2>&1; then
+        echo brew
+    else
+        echo make
     fi
 }
 
@@ -585,6 +611,14 @@ deps_scan() {
             fi
             printf -v line '  %s %-14s %-9s %s' "$mark" "$name" "${dep_version:-${dep_state/ok/}}" "$note"
             echo "${line%"${line##*[! ]}"}"
+            # ... and any copy gbpEnv installed that isn't used (on macOS,
+            # one Homebrew's comes before: a Migration offers to remove it)
+            [ "${probe%%:*}" = cmd ] || continue
+            dep_unused "${probe#cmd:}" | while read -r path; do
+                dep_version "$path"
+                case $path in "$HOME"/*) path="~/${path#"$HOME"/}" ;; esac
+                echo "    $_gbp_c_dim${dep_version:+$dep_version at }$path, unused$_gbp_c_reset"
+            done
         done <<< "$gbp_deps"
     done
     mkdir -p "$_gbpenv_cache" && printf '%s' "$versions" > "$_gbpenv_cache/deps"
@@ -671,8 +705,7 @@ deps_install() {
             dep_run "$name" bat cache --build < /dev/null || failed=1
             continue
         fi
-        # On macOS, Homebrew's, when there is one (it comes first on PATH)
-        if [ "$GBP_OS" = Mac ] && [ "${formula:--}" != - ] && command -v brew > /dev/null 2>&1; then
+        if [ "$(dep_installer "$probe" "$formula")" = brew ]; then
             if brew list --versions "$formula" > /dev/null 2>&1; then
                 dep_run "$name" brew upgrade "$formula" < /dev/null || failed=1
             else

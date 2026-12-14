@@ -28,7 +28,7 @@ gbpenv deps install tmux gsl       # install these (--force: even if they're the
 
 ### Search order
 
-**On macOS, Homebrew comes before `3rd_Party` on every search path:** `PATH`, `LIBRARY_PATH`, `LD_LIBRARY_PATH`, `CPATH`, `INCLUDE` and `PKG_CONFIG_PATH`. So Homebrew's copy of a tool or library is the one used, and `3rd_Party` only fills in what Homebrew doesn't have. `.profile` puts Homebrew back in front at its end, after everything else that adds to those paths, and `test_startup_env.sh` checks the order. On Linux, `3rd_Party` comes before the system's own directories.
+**On macOS, Homebrew comes before `3rd_Party` on every search path:** `PATH`, `LIBRARY_PATH`, `LD_LIBRARY_PATH`, `CPATH`, `INCLUDE` and `PKG_CONFIG_PATH`. So Homebrew's copy of a tool or library is the one used, and `3rd_Party` only fills in what Homebrew doesn't have. `.profile` puts Homebrew back in front at its end, after everything else that adds to those paths, and `test_startup_env.sh` checks the order. On Linux, `3rd_Party` comes before the system's own directories. `gbpenv` takes its search paths from `.profile` too, so the copy it checks is the one a shell runs, and it upgrades that copy with whatever installed it: `make` for one under `$GBP_HOME`, Homebrew for Homebrew's. `gbpenv deps` lists a copy gbpEnv installed that another comes before as unused, and on macOS `gbpenv fix` offers to remove those Homebrew has replaced. Since fzf 0.48 the shells take fzf's key bindings from the fzf they run.
 
 ### Pinned versions
 
