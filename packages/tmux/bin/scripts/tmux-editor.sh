@@ -3,7 +3,7 @@
 # vim:filetype=sh
 
 # tmux-editor: go between the Agent and the Editor in an Agent window
-# (GLOSSARY).  <prefix>-E runs it with the current pane:
+# (GLOSSARY).  <prefix>-e runs it with the current pane:
 #
 #   - in the Editor, it goes to the Agent (the pane running claude or
 #     opencode; with none, the last pane);

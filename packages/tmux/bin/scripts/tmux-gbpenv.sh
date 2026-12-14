@@ -4,7 +4,7 @@
 
 # The status line's gbpEnv item: whether the Login report would show
 # anything, as a red cross in bold ('gbpEnv ✗'), or a tick when all is well
-# ('gbpEnv ✓').  A click on it, or <prefix>-e, runs 'gbpenv fix' in a
+# ('gbpEnv ✓').  A click on it, or <prefix>-E, runs 'gbpenv fix' in a
 # popup.
 #
 #     tmux-gbpenv.sh status          print the item, in tmux's style codes

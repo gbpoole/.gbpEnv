@@ -43,9 +43,6 @@ One line each; the details are in the PRs and ADRs.
   parsers and tools (minutes).  On older clusters tree-sitter builds with cargo, and an
   old Rust needs `rustup update` first.
 - On OzSTAR: `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local`.
-- tmux: swap `prefix e` and `prefix E`, so `e` goes between the Agent and the Editor
-  (`tmux-editor.sh`) and `E` opens `gbpenv fix` in a popup (with their notes, `:h gbp`,
-  the README and `test_tmux.sh`).
 - This Mac's stale links into `/Users/gpoole` (left from moving the home directory
   between accounts with Time Machine; all broken):
   - repoint `~/Dropbox` and `~/OneDrive - Swinburne University` to the copies in
