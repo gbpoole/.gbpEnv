@@ -24,12 +24,14 @@ ECHO = /bin/echo
 # Makes sure Homebrew is in the path (obviously: not set yet if this is a fresh install!)
 export PATH := $(PATH):/opt/homebrew/bin
 
-# Set-up Stow executable
+# Set-up Stow executable: 3rd_Party's build (make stow) first, then PATH's.
+# It's looked for by path, since make before 4.4 doesn't give $(shell) the
+# PATH exported here.
 export PATH := ${INSTALL_DIR}/3rd_Party/bin:$(PATH)
-STOW = $(shell which stow)
+STOW = $(firstword $(wildcard ${INSTALL_DIR}/3rd_Party/bin/stow) $(shell which stow 2> /dev/null))
 check_stow:
 ifeq (${STOW},)
-	$(error No installation of 'Stow' detected.  Either install it with brew, apt-get, etc. or make it first by calling 'make stow')
+	$(error No installation of 'Stow' detected.  Either install it with brew, apt-get, etc. or build it with 'make -f .gbpEnv/Makefile stow' from the Install directory)
 endif
 
 # Init (default) builds the following targets
@@ -216,30 +218,29 @@ tmux-plugins-update:
 	@cd ${INSTALL_DIR} && $(MAKE) --no-print-directory -k -f .test/Makefile tests
 	@cd ${REPO_DIR} && git diff --submodule=log --stat -- $(TMUX_PLUGINS_DIR)
 
-#######################
-## Generic libraries ##
-#######################
-generic_libs = stow
-.PHONY: $(generic_libs)
-$(generic_libs): % : %-download %-config %-build %.install %-clean
-
 ###################
 ## Install stow  ##
 ###################
+# From GNU's release tarball, which needs only Perl (a git checkout needs
+# autotools), checked against its SHA-256 (as Homebrew's formula records it).
+# ftpmirror.gnu.org sends the download to a nearby mirror.
+STOW_VERSION = 2.4.1
+STOW_SHA256 = 2a671e75fc207303bfe86a9a7223169c7669df0a8108ebdf1a7fe8cd2b88780b
+STOW_BUILD = ${INSTALL_DIR}/.cache/stow-build
 #> stow | Build GNU Stow into 3rd_Party, where no package manager provides it
 .PHONY: stow
-stow: stow-download stow-config stow-build stow.install
-stow-download:
-	@cd ${REPO_DIR};rm -rf stow
-	@cd ${REPO_DIR};git clone https://git.savannah.gnu.org/git/stow.git
-stow-config:
-	@cd ${REPO_DIR}/stow;aclocal;automake --add-missing;autoconf;./configure --prefix=${INSTALL_DIR}/3rd_Party/ --with-pmdir=${INSTALL_DIR}/3rd_Party/perl
-stow-build:
-	@cd ${REPO_DIR}/stow;make -j 4
-stow.install:
-	@cd ${REPO_DIR}/stow;make install
-stow-clean:
-	@rm -rf ${REPO_DIR}/stow
+stow:
+	@rm -rf ${STOW_BUILD} && mkdir -p ${STOW_BUILD}
+	@cd ${STOW_BUILD} && curl -fsSL -o stow.tar.gz https://ftpmirror.gnu.org/stow/stow-${STOW_VERSION}.tar.gz
+	@cd ${STOW_BUILD} && got=$$( (sha256sum stow.tar.gz 2> /dev/null || shasum -a 256 stow.tar.gz) | cut -d' ' -f1); \
+	    if [ "$$got" != "${STOW_SHA256}" ]; then \
+	        echo "stow-${STOW_VERSION}.tar.gz: SHA-256 $$got, not the ${STOW_SHA256} recorded: not installing it" >&2; \
+	        rm -rf ${STOW_BUILD}; exit 1; \
+	    fi
+	@cd ${STOW_BUILD} && tar xzf stow.tar.gz && cd stow-${STOW_VERSION} \
+	    && ./configure -q --prefix=${INSTALL_DIR}/3rd_Party --with-pmdir=${INSTALL_DIR}/3rd_Party/perl \
+	    && make install
+	@rm -rf ${STOW_BUILD}
 
 ##################
 ## Dependencies ##
