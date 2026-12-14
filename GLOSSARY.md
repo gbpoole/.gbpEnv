@@ -102,6 +102,10 @@ _Avoid_: vim, IDE, nvim config
 An AI coding tool, such as Claude Code or opencode, that runs as a program of its own and changes files in the repo alongside the person using the Editor.
 _Avoid_: assistant, AI, bot, copilot
 
+**Agent window**:
+The tmux window an Agent runs in, which the Editor and the person's shells share with it.
+_Avoid_: Claude window, AI window, workspace
+
 **Agent connection**:
 The link through which an Agent sees what the Editor has open and selected, and shows the changes it proposes in the Editor for review; distinct from the Agent simply changing files on disk.
 _Avoid_: IDE integration, bridge
