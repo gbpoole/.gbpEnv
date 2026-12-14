@@ -62,7 +62,8 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t display -p '#{T:status-right}' | sed 's/#\\[[^]]*\\]//g' | grep -c '^A notice  '" "1"
     # ... and <prefix>-? lists the keys, each with what it does: every one of
     # gbpEnv's (from its note or, for a plugin's, the script) before tmux's own
-    assert "t list-keys -T prefix ? | grep -c \"tmux-keys.sh' --popup\"" "1"
+    # (with the path made at load: display-popup doesn't expand #{@gbp_home})
+    assert "t list-keys -T prefix ? | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-keys.sh --popup\"" "1"
     t run-shell "$tmux_pkg/bin/scripts/tmux-keys.sh > $tmp/keys"
     assert "grep -c '(no description)' $tmp/keys" "0"
     assert "grep -cE '^prefix C +Claude Code|^pane mode h +Swap|^C-h +Select the pane \\(or Editor|^prefix g +Go to a session' $tmp/keys" "4"
@@ -91,6 +92,11 @@ if command -v tmux > /dev/null 2>&1; then
         assert "t display -p -c '$client' '#{T:status-left}' | sed 's/#\[[^]]*\]//g' | grep -c PANE" "1"
         keys h
         assert "t list-panes -F '#{pane_id}#{?pane_active,*,}' | tr '\n' ' '" "$right* $left "
+        # ... t turns the pair to stacked, and back
+        keys t
+        assert "t list-panes -F '#{pane_left}' | sort -u | wc -l | tr -d ' '" "1"
+        keys t
+        assert "t list-panes -F '#{pane_top}' | sort -u | wc -l | tr -d ' '" "1"
         keys C-s P
         assert "table" "root"
         assert "t show -v prefix" ""
