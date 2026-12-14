@@ -31,10 +31,6 @@ source ${GBP_HOME}/.alias.csh
 setprompt
 
 
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
+# Julia (juliaup).  Set here rather than in juliaup's own managed block,
+# which juliaup rewrites (to $HOME, not GBP_HOME); see .profile.
 set path = (${GBP_HOME}/.juliaup/bin $path)
-
-# <<< juliaup initialize <<<
