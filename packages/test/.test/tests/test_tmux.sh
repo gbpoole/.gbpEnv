@@ -60,7 +60,56 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t list-keys -T prefix R | grep -c 'set-option -g @gbp_notice .Reloaded the tmux config'" "1"
     t set -g @gbp_notice 'A notice'
     assert "t display -p '#{T:status-right}' | sed 's/#\\[[^]]*\\]//g' | grep -c '^A notice  '" "1"
+    # ... and <prefix>-? lists the keys, each with what it does: every one of
+    # gbpEnv's (from its note or, for a plugin's, the script) before tmux's own
+    # (with the path made at load: display-popup doesn't expand #{@gbp_home})
+    assert "t list-keys -T prefix ? | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-keys.sh --popup\"" "1"
+    t run-shell "$tmux_pkg/bin/scripts/tmux-keys.sh > $tmp/keys"
+    assert "grep -c '(no description)' $tmp/keys" "0"
+    assert "grep -cE '^prefix C +Claude Code|^pane mode C-h +Swap|^C-h +Select the pane \\(or Editor|^prefix g +Go to a session' $tmp/keys" "4"
+    assert "grep -n '(tmux)' $tmp/keys | head -n 1 | cut -d: -f1" "$(($(grep -vc '(tmux)' $tmp/keys) + 1))"
     t kill-server
+    # The pane mode (<prefix>-P), driven by keys from an attached client
+    # (send-keys -K: tmux 3.4 and later): C-h swaps the pane leftwards, focus
+    # with it, and the status line says PANE; <prefix>-P again turns it off,
+    # as Esc and any other key do, and the prefix works again after
+    if tmux -V | awk '{ split($2, v, "."); exit !(v[1] > 3 || (v[1] == 3 && v[2] + 0 >= 4)) }'; then
+        t new-session -d -x 100 -y 30 'sleep 60'
+        sleep 0.5
+        left=$(t display -p '#{pane_id}')
+        right=$(t split-window -h -P -F '#{pane_id}' 'sleep 60')
+        (script -q /dev/null tmux -L gbpenv-test-$$ attach > /dev/null 2>&1 &)
+        client=
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            client=$(t list-clients -F '#{client_name}' | head -n 1)
+            [ -n "$client" ] && break
+            sleep 0.5
+        done
+        keys() { t send-keys -K -c "$client" "$@"; sleep 0.3; }
+        table() { t display -p -c "$client" '#{client_key_table}'; }
+        keys C-s P
+        assert "table" "gbp-pane"
+        assert "t display -p -c '$client' '#{T:status-left}' | sed 's/#\[[^]]*\]//g' | grep -c PANE" "1"
+        keys C-h
+        assert "t list-panes -F '#{pane_id}#{?pane_active,*,}' | tr '\n' ' '" "$right* $left "
+        # ... and l selects the pane on the right
+        keys l
+        assert "t list-panes -F '#{pane_id}#{?pane_active,*,}' | tr '\n' ' '" "$right $left* "
+        keys h
+        # ... t turns the pair to stacked, and back
+        keys t
+        assert "t list-panes -F '#{pane_left}' | sort -u | wc -l | tr -d ' '" "1"
+        keys t
+        assert "t list-panes -F '#{pane_top}' | sort -u | wc -l | tr -d ' '" "1"
+        keys C-s P
+        assert "table" "root"
+        assert "t show -v prefix" ""
+        keys C-s P x
+        assert "table" "root"
+        keys C-s P Escape
+        assert "table" "root"
+        t kill-server
+    fi
 else
     echo "test_tmux.sh: no tmux here, so .tmux.conf isn't loaded" >&2
 fi

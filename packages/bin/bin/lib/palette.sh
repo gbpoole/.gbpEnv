@@ -112,7 +112,7 @@ gbp_palette_tmux() {
 set -g status-style "fg=$text,bg=$bar"
 set -g status-left-length 60
 set -g status-right-length 100
-set -g status-left "#[fg=$background,bg=#{?client_prefix,#$warning,#$accent}] #{?#{e|<:#{client_width},100},,#{client_user}@#h }#[fg=$bar_raised]#{?client_utf8,$left, }#[fg=$text,bg=$bar_raised,bold] #S #[default] "
+set -g status-left "#[fg=$background,bg=#{?client_prefix,#$warning,#$accent}] #{?#{m:gbp-pane*,#{client_key_table}},#[bold]PANE#[nobold] ,#{?#{e|<:#{client_width},100},,#{client_user}@#h }}#[fg=$bar_raised]#{?client_utf8,$left, }#[fg=$text,bg=$bar_raised,bold] #S #[default] "
 set -g status-right "#{?@gbp_notice,#[fg=$notice#,bold]#{@gbp_notice}#[default] ,} #[fg=$text,bg=$bar_raised] #[range=user|gbpenv]#('#{@gbp_home}/bin/scripts/tmux-gbpenv.sh' status)#[norange] #[fg=$bar_raised,bg=$accent]#{?client_utf8,$right, }#[fg=$background] #{?#{e|<:#{client_width},80},,%a %d %b }%H:%M "
 set -g window-status-separator ""
 set -g window-status-format " #[fg=$accent]#I#[fg=$text] #W#{?window_zoomed_flag, +,} "
