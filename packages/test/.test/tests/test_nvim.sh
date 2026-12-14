@@ -1,0 +1,55 @@
+#!/bin/bash
+
+. .test/assert/assert.sh
+
+# The Editor (ADR 0008): its config starts Neovim without a message,
+# treesitter attaches, every leader map has a description, :help gbp opens,
+# and :checkhealth finds no errors but the environment's.  Its plugins,
+# parsers and tools go in a data directory of the test's own, kept between
+# runs (the first run downloads and builds them all, and takes minutes), so
+# the Editor's own is left alone.  The checks themselves are
+# .test/lib/editor_checks.lua.
+
+if ! command -v nvim > /dev/null 2>&1 || ! nvim --headless -c 'if !has("nvim-0.13") | cquit | endif' -c qa > /dev/null 2>&1; then
+    echo "test_nvim.sh: no Neovim 0.13 here, so the Editor isn't tested" >&2
+    assert_end nvim_tests
+    exit 0
+fi
+
+base=$PWD/.cache/gbpenv-test/nvim
+mkdir -p $base
+export XDG_DATA_HOME=$base/data XDG_STATE_HOME=$base/state XDG_CACHE_HOME=$base/cache
+tmp=$(cd -P $(mktemp -d) && pwd)
+checks=$PWD/.test/lib/editor_checks.lua
+config=$(nvim --headless -c 'lua io.stdout:write(vim.fn.stdpath("config"))' -c qa 2> /dev/null)
+
+# First, let it install its plugins, parsers and tools (as on a new machine):
+# vim.pack installs the plugins as it starts, then this waits for the tools
+# (which mason-tool-installer would otherwise start on VimEnter, after -c)
+# and for the parsers it's building in the background
+timeout 1200 nvim --headless -c MasonToolsInstallSync \
+    -c "lua vim.wait(900000, function() return #vim.tbl_filter(function(p) return not vim.list_contains(require('nvim-treesitter').get_installed 'parsers', p) end, vim.g.gbp_parsers) == 0 end, 1000)" \
+    -c qa > $tmp/install.log 2>&1
+
+# Then it starts without a message
+assert "cd $tmp && nvim --headless +qa 2>&1" ""
+
+# ... and passes the checks
+(cd $tmp && CHECK_OUT=$tmp/checks timeout 300 nvim --headless -c "luafile $checks" > /dev/null 2>&1)
+check() { awk -F '\t' -v k="$1" '$1 == k { print $2 }' $tmp/checks; }
+assert "check 'treesitter py'" "true"
+assert "check 'treesitter lua'" "true"
+assert "check 'indentexpr py'" "v:lua.require'nvim-treesitter'.indentexpr()"
+assert "check 'leader maps without desc'" "none"
+assert "check 'help gbp'" "gbp.txt"
+assert "check 'health errors'" "none"
+
+# Its help's tags are up to date with the help
+cp -R $config/doc $tmp/doc
+nvim --headless -c "helptags $tmp/doc" -c qa > /dev/null 2>&1
+assert "diff $config/doc/tags $tmp/doc/tags" ""
+
+rm -rf $tmp
+
+# end of test suite
+assert_end nvim_tests

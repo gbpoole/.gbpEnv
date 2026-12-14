@@ -127,6 +127,18 @@ if [ -e "$f" ]; then
     notice_fix "$f is left from lazy.nvim, which the Editor no longer uses." "rm -rf $(quote "$f")"
 fi
 
+# 2026-12, ADR 0008: the vim Package's config for plain Vim (.vim: vim-plug,
+# coc, ale) is retired; 'vi' and 'vim' run the Editor.  git leaves the
+# plugins vim-plug cloned into it, and then the link stow made to it.
+f="$dir/.gbpEnv/packages/vim/.vim"
+if [ -e "$f" ]; then
+    notice_fix "$f is left from the retired config for plain Vim (the Editor is Neovim)." "rm -rf $(quote "$f")"
+fi
+f="$dir/.vim"
+if [ -L "$f" ] && [ ! -e "$f" ]; then
+    notice_fix "$f is a link to the retired config for plain Vim, which is gone." "rm $(quote "$f")"
+fi
+
 # 2026-12, ADR 0006: on macOS a Dependency with a Homebrew formula is
 # Homebrew's, which comes first on PATH, so a copy 3rd_Party installed
 # before that is unused, and only confuses (an old one was once checked in

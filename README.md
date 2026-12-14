@@ -60,6 +60,10 @@ tmux:
 -----
 The prefix is `C-s`.  `<prefix> f` opens the sessionizer, a popup listing tmux's sessions and your projects (the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names; see `tmux-sessionizer.sh -h`): pick one to go to its session, made in that directory if there isn't one.  `t` does the same from a shell.  Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard.  `C-h`/`C-j`/`C-k`/`C-l` move between tmux's panes and Neovim's windows alike.  Logins to Linux machines attach to a tmux session called `default`.  The status line shows where you are on the left (user@host, the session) and the time on the right, after `gbpEnv ✓`, or `gbpEnv ✗` when the Login report has something to show: click it, or press `<prefix> e`, to run `gbpenv fix` in a popup.  Its arrows need a Nerd Font in the terminal.
 
+Agents and the Editor:
+----------------------
+An Agent (Claude Code or opencode) runs in a tmux window of its own: `<prefix> C` goes to Claude Code and `<prefix> O` to opencode, starting it in the current directory if the session isn't running it yet.  `<prefix> E` opens the Editor (Neovim) beside it on the Review of the Agent's changes, and goes back and forth between the two.  In the Editor, `:help gbp` (or `<Space>?`) is the guide: the loop, and the keys by task.
+
 Some advantages of this setup:
 ------------------------------
 - In instances where you are sharing an account (eg. SHARED_LOGIN) with someone else on a system (eg. IP_ADDRESS), you can have your own configuration somewhere other than $HOME and have your own defaults by logging in like this, with bash:

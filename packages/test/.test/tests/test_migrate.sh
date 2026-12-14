@@ -68,6 +68,24 @@ ln -s ../gone $tmp/.config/tmux-sessionizer
 assert "migrate | tail -n 1" "gbpEnv migrate:   fix: rm '$tmp/.config/tmux-sessionizer'"
 rm $tmp/.config/tmux-sessionizer
 
+# The plugins packer and lazy.nvim cloned (where Neovim keeps data, under HOME)
+mkdir -p $tmp/.local/share/nvim/site/pack/packer/start $tmp/.local/share/nvim/lazy
+assert "migrate | grep 'fix:'" "gbpEnv migrate:   fix: rm -rf '$tmp/.local/share/nvim/site/pack/packer'
+gbpEnv migrate:   fix: rm -rf '$tmp/.local/share/nvim/lazy'"
+rm -rf $tmp/.local
+assert "migrate" ""
+
+# What's left of the retired config for plain Vim: vim-plug's plugins, then
+# the link to them
+mkdir -p $tmp/.gbpEnv/packages/vim/.vim/plugged
+ln -s .gbpEnv/packages/vim/.vim $tmp/.vim
+assert "migrate" "gbpEnv migrate: $tmp/.gbpEnv/packages/vim/.vim is left from the retired config for plain Vim (the Editor is Neovim).
+gbpEnv migrate:   fix: rm -rf '$tmp/.gbpEnv/packages/vim/.vim'"
+rm -rf $tmp/.gbpEnv/packages/vim/.vim
+assert "migrate | tail -n 1" "gbpEnv migrate:   fix: rm '$tmp/.vim'"
+rm $tmp/.vim
+assert "migrate" ""
+
 # On macOS, copies 3rd_Party installed of what Homebrew has (a stand-in
 # Homebrew here, with nvim and fzf), fzf's own install among them
 if [ "$(uname)" = Darwin ]; then
