@@ -254,6 +254,14 @@ fi
 # nested shells; install with 'juliaup ... --no-modify-path'.
 add2path -q -f ${GBP_HOME}/.juliaup/bin
 
+# opencode: gbpEnv's shared settings (the opencode Package's gbpenv.json),
+# which opencode merges over its global config, ~/.config/opencode/opencode.json.
+# That one is each machine's own (its MCP servers, local providers): opencode
+# writes it, so it isn't tracked.
+if [ -f "${GBP_HOME}/.config/opencode/gbpenv.json" ]; then
+    export OPENCODE_CONFIG="${GBP_HOME}/.config/opencode/gbpenv.json"
+fi
+
 # fzf, when installed from source by the 3rd_Party Makefile (its shell
 # integration is loaded by .bashrc and .zshrc).  Appended, as fzf's own
 # setup does.

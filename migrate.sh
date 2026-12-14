@@ -161,4 +161,14 @@ if [ "$(uname)" = Darwin ]; then
     fi
 fi
 
+# 2026-12: gbpEnv's opencode settings are the opencode Package's gbpenv.json,
+# which .profile names in OPENCODE_CONFIG; opencode.json, which opencode
+# writes itself, is each machine's own.  Links left to the old tracked
+# opencode.json (stow's, or a backup opencode made of it) point nowhere now.
+for f in "$dir"/.config/opencode/opencode.json*; do
+    if [ -L "$f" ] && [ ! -e "$f" ]; then
+        notice_fix "$f is a link to gbpEnv's old opencode.json, which is now gbpenv.json (opencode.json is this machine's own)." "rm $(quote "$f")"
+    fi
+done
+
 exit 0

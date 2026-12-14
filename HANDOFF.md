@@ -18,8 +18,10 @@ Use this file as the canonical handoff between sessions.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
 - [x] Editor PRs 1-3 and follow-ups, merged 2026-12-14 (gbpEnv #6-#13, fork
   `gbpoole/kickstart.nvim` #1-#4); see Recently Completed.
-- [ ] Follow-up: the live `~/.config/opencode/opencode.json` replaced the stowed link;
-  move its machine-specific MCP server out of the repo and restow.
+- [x] opencode's config: gbpEnv's shared settings are the opencode Package's
+  `gbpenv.json`, which `.profile` names in `OPENCODE_CONFIG` (opencode merges it over its
+  global config, its settings winning); `~/.config/opencode/opencode.json` is each
+  machine's own, untracked (opencode writes it): MCP servers, local providers.
 
 ## Status
 - Branch: `master` (everything merged; no open PRs in either repo)
@@ -214,7 +216,6 @@ Use this file as the canonical handoff between sessions.
   packer's plugins, which break treesitter, lazy.nvim's, `.vim/` leftovers and `~/.fzf`);
   the first Neovim start installs plugins, parsers and tools (minutes).  On this Mac,
   `gbpenv fix` still offers `~/.fzf` and `~/.tmux/plugins`.
-- The opencode follow-up (Current Focus).
 - tmux look, to tune by eye: `background` (sumiInk0, shared with Ghostty) was "try this for
   now"; whether the current window's block in `background` stays (the alternative is
   plain text on the bar); whether the `✗` item is eye-catching enough.
