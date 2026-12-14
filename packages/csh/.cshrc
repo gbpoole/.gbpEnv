@@ -4,10 +4,10 @@ umask 22
 limit coredumpsize 0
 unset autologout
 
-# It is possible to install this repo somewhere
-# other than the home directory.  Set the path
-# to the repo directory here.
-setenv GBP_HOME ${PWD}
+# The Install directory: GBP_HOME, when it's inherited (an install
+# somewhere other than the home directory), else the home directory.
+# (Never the current directory, which is only the home directory at login.)
+if ( ! $?GBP_HOME ) setenv GBP_HOME ${HOME}
 
 # Set all system-specific stuff
 source ${GBP_HOME}/.system.csh
@@ -19,10 +19,10 @@ if ( -f ${GBP_SRC}/.cshrc.myCode ) then
 else if ( -f ${GBP_SRC}/.cshrc.gbpCode ) then
   source ${GBP_SRC}/.cshrc.gbpCode
 endif
-setenv PATH  ${GBP_SRC}/my_code/bin/:$PATH
+setenv PATH  "${GBP_SRC}/my_code/bin/:${PATH}"
 
 # Add 3rd_Party binary directory to the PATH
-setenv PATH ${GBP_HOME}/3rd_Party/bin/:$PATH
+setenv PATH "${GBP_HOME}/3rd_Party/bin/:${PATH}"
 
 # Create all my aliases
 source ${GBP_HOME}/.alias.csh
@@ -31,10 +31,6 @@ source ${GBP_HOME}/.alias.csh
 setprompt
 
 
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
+# Julia (juliaup).  Set here rather than in juliaup's own managed block,
+# which juliaup rewrites (to $HOME, not GBP_HOME); see .profile.
 set path = (${GBP_HOME}/.juliaup/bin $path)
-
-# <<< juliaup initialize <<<
