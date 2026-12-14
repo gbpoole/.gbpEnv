@@ -398,6 +398,20 @@ brew upgrade brewed-formula"
 healthy
 env_vars="$env_vars GBP_OS=linux" gbpenv deps install brewed > /dev/null
 assert "calls" "make -C $home/3rd_Party brewed GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
+# ... but where the copy in use is one 3rd_Party installed, from its target,
+# so that it's that copy that changes
+mkdir -p $home/3rd_Party/bin $tmp/other
+printf '#!/bin/sh\necho "brewedtool 1.0"\n' > $home/3rd_Party/bin/brewedtool
+cp $home/3rd_Party/bin/brewedtool $tmp/other/brewedtool
+chmod +x $home/3rd_Party/bin/brewedtool $tmp/other/brewedtool
+healthy
+env_vars="$env_vars PATH=$home/3rd_Party/bin:$tmp/stubs:/usr/bin:/bin" gbpenv deps install --force brewed > /dev/null
+assert "calls" "make -C $home/3rd_Party brewed GBP_HOME=$home PYENV_ROOT=$home/.pyenv"
+# ... and a copy gbpEnv installed that another comes before is listed, unused
+assert "env_vars=\"\$env_vars PATH=$tmp/other:$home/3rd_Party/bin:$tmp/stubs:/usr/bin:/bin\" gbpenv deps | grep -A1 brewed | head -n 2" \
+    "  ok brewed
+    1.0 at ~/3rd_Party/bin/brewedtool, unused"
+rm -r $home/3rd_Party/bin $tmp/other
 # with --init (from 'make init'), nothing when the GBP_DEPS_INSTALL Option is off
 healthy
 env_vars="$env_vars GBP_DEPS_INSTALL=false" gbpenv deps install --init > /dev/null 2>&1

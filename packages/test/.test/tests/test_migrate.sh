@@ -86,6 +86,18 @@ assert "migrate | tail -n 1" "gbpEnv migrate:   fix: rm '$tmp/.vim'"
 rm $tmp/.vim
 assert "migrate" ""
 
+# On macOS, copies 3rd_Party installed of what Homebrew has (a stand-in
+# Homebrew here, with nvim and fzf), fzf's own install among them
+if [ "$(uname)" = Darwin ]; then
+    mkdir -p $tmp/brew/bin $tmp/3rd_Party/bin $tmp/.fzf/bin
+    touch $tmp/brew/bin/nvim $tmp/brew/bin/fzf $tmp/3rd_Party/bin/nvim $tmp/3rd_Party/bin/rg $tmp/.fzf.zsh
+    chmod +x $tmp/brew/bin/*
+    assert "HOMEBREW_PREFIX=$tmp/brew migrate | grep 'fix:'" "gbpEnv migrate:   fix: rm '$tmp/3rd_Party/bin/nvim'
+gbpEnv migrate:   fix: rm -rf '$tmp/.fzf' '$tmp/.fzf.bash' '$tmp/.fzf.zsh'"
+    rm -rf $tmp/brew $tmp/3rd_Party $tmp/.fzf $tmp/.fzf.zsh
+    assert "migrate" ""
+fi
+
 rm -rf $tmp
 
 # end of test suite

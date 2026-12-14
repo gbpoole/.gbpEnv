@@ -139,4 +139,26 @@ if [ -L "$f" ] && [ ! -e "$f" ]; then
     notice_fix "$f is a link to the retired config for plain Vim, which is gone." "rm $(quote "$f")"
 fi
 
+# 2026-12, ADR 0006: on macOS a Dependency with a Homebrew formula is
+# Homebrew's, which comes first on PATH, so a copy 3rd_Party installed
+# before that is unused, and only confuses (an old one was once checked in
+# place of Homebrew's).  fzf's checkout goes with the files its installer
+# wrote, as the shells now take its key bindings from Homebrew's fzf.
+if [ "$(uname)" = Darwin ]; then
+    brew_bin=${HOMEBREW_PREFIX:-/opt/homebrew}/bin
+    sh -c '. "$1"; printf "%s\n" "$gbp_deps"' sh "$(dirname "$0")/packages/bin/bin/lib/deps.sh" |
+    while read -r name tier os probe min target formula; do
+        case $probe in cmd:*) ;; *) continue ;; esac
+        [ "${formula:--}" != - ] && [ -x "$brew_bin/${probe#cmd:}" ] || continue
+        f="$dir/3rd_Party/bin/${probe#cmd:}"
+        if [ -e "$f" ]; then
+            notice_fix "$f is unused: Homebrew's $name comes first on PATH." "rm $(quote "$f")"
+        fi
+    done
+    if [ -d "$dir/.fzf" ] && [ -x "$brew_bin/fzf" ]; then
+        notice_fix "$dir/.fzf (fzf's own install) is unused: Homebrew's fzf comes first on PATH." \
+            "rm -rf $(quote "$dir/.fzf") $(quote "$dir/.fzf.bash") $(quote "$dir/.fzf.zsh")"
+    fi
+fi
+
 exit 0

@@ -33,10 +33,15 @@ if [ $ZSH_PROFILE_MODE -eq 1 ]; then
     zprof
 fi
 
-# Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
-if [[ -f ${GBP_HOME}/.fzf.zsh ]]; then
+# Fuzzy Finder (fzf)'s key bindings and completion, from the fzf on PATH
+# (0.48 and later print their own), so they match it; an older one's come
+# from the file its installer wrote
+if (( $+commands[fzf] )) && _gbp_fzf=$(fzf --zsh 2> /dev/null); then
+    eval "$_gbp_fzf"
+elif [[ -f ${GBP_HOME}/.fzf.zsh ]]; then
     source ${GBP_HOME}/.fzf.zsh
 fi
+unset _gbp_fzf
 
 # Tab completion for juliaup and julia channel selection (juliaup's bin dir
 # is put on PATH by .profile; keep juliaup from editing this file with

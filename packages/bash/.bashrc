@@ -61,10 +61,15 @@ fi
 # Timestamps in history, coloured from the Palette where the prompt is
 export HISTTIMEFORMAT="${_gbp_c_dim:-}%d/%m/%y ${_gbp_c_accent:-}%T${_gbp_c_reset:-} "
 
-# Configure Fuzzy Finder (fzf); its bin dir is put on PATH by .profile
-if [ -f ${GBP_HOME}/.fzf.bash ]; then
+# Fuzzy Finder (fzf)'s key bindings and completion, from the fzf on PATH
+# (0.48 and later print their own), so they match it; an older one's come
+# from the file its installer wrote
+if command -v fzf > /dev/null 2>&1 && _gbp_fzf=$(fzf --bash 2> /dev/null); then
+    eval "$_gbp_fzf"
+elif [ -f ${GBP_HOME}/.fzf.bash ]; then
     source ${GBP_HOME}/.fzf.bash
 fi
+unset _gbp_fzf
 
 # Tab completion for gbpenv: the script lists the candidates for the word
 # after those already typed, each '<word>:<description>'
