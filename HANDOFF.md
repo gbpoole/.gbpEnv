@@ -16,78 +16,59 @@ Use this file as the canonical handoff between sessions.
 - [x] tmux audit and rework (grilled; ADR 0007), with the status line: PR #4, merged.
 - [x] tmux reload notice on the status line: PR #5, merged.
 - [x] Editor audit and plan (grilled 2026-12-13; ADR 0008; GLOSSARY "Editing").
-- [x] Editor PR 1 (fork #1, gbpEnv #6), PR 2 (fork #2, gbpEnv #8) and the tmux border fix
-  (#7), merged 2026-12-14.  Notes worth keeping:
-  - tree-sitter (>= 0.26.1, Core) is a release build, built with cargo where its glibc is
-    too new (Rocky 9, older clusters); an old cargo (e.g. 1.67) needs `rustup update`.
-    `gbpenv deps` says "fails" for a Dependency whose `--version` fails.
-  - packer's plugins (pack/*/start) break treesitter: other machines must take the
-    Migration's fix (`gbpenv fix`).
-  - opencode.nvim is pinned to its v1 releases, because Homebrew's opencode is 1.19.6 (v1
-    serves the Editor only as `opencode --port`); move both to v2 together, then plain
-    `opencode` in `.tmux.conf` and `agents.lua`.
-  - `autowrite` is off: it would write, so accept, Claude's proposal buffer.
-  - tmux: `C` Claude, `O` opencode, `E` tmux-editor.sh (toggles Agent and Editor; opens
-    the Editor as a full-height right column at 60%, no layout restore by choice);
-    sessionist's new-session prompt is on `N`.
-  - Stacked PRs: deleting a merged base branch closes the PR on it; retarget first.
-- [ ] Editor PR 3 (in progress; fork branch `gbp-help`, gbpEnv `editor-cleanup`):
-  `.vim/` retired (Migration offers to remove vim-plug's leftovers, then the `~/.vim`
-  link); `doc/gbp.txt` (`:help gbp`, `<leader>?`); `test_nvim.sh` (own data dir in
-  `.cache/gbpenv-test/nvim`: first run ~15 min, then ~20 s), also in `tests-linux-deps`.
-  Migration tests now cover packer/lazy too.
-  `prefix C`/`O` now go to the session's Claude/opencode before starting one
-  (`tmux-agent.sh`; one of each per session, a second one from a shell).
-
-## Editor plan (agreed 2026-12-13)
-Audit findings: treesitter was effectively off (opts passed to `master`'s argless setup;
-textobjects on `main`); deprecated `sign_define`, `jump.float`, gitsigns calls; only
-lua_ls/stylua; no handling of files changed on disk; legacy `.vim/` (coc, ale) still in
-the repo; no tests.  How you work: the Agent is the main tool, and the Editor is spun out
-beside it for Review (GLOSSARY: Editor, Agent, Agent connection, Review, Edit approval).
-- PR 1 (fork, then pointer here):
-  - **Upstream and versions:** rebase onto upstream kickstart (`vim.pack`, numbered
-    sections, treesitter `main`), re-apply the six changes inside `init.lua`.  Neovim
-    0.13 is the minimum and the 3rd_Party Pin; `tree-sitter` and node become Core.
-  - **Plugins:**
-    - Add vimtex (Skim on macOS), oil.nvim (replaces neo-tree, on `\`), grug-far,
-      render-markdown (Markdown only), and diffview-plus (check the fork first; the
-      fallback is fugitive + `:DiffTool`).
-    - Drop lazy.nvim, nvim-lastplace (an autocmd replaces it), mbbill/undotree (the
-      built-in `:Undotree`, still on `<leader>U`), noice, wilder, `disabled/`, and
-      treesitter-textobjects (mini.ai treesitter specs replace it).
-    - Keep Telescope; mini.nvim moves to `nvim-mini/`.
-  - **Languages:** basedpyright, ruff, clangd, clang-format, fortls, texlab, bashls,
-    shfmt, marksman, lua_ls and stylua, skipped silently when their runtime is missing.
-    Format on save for Lua and Python only.
-  - **Keymaps:** drop the `.`/`;` treesitter maps (use 0.12's selection); which-key groups
-    for `<leader>c`, `<leader>x` and `<leader>a`; flash's `<leader>sj`/`sJ` out of Search;
-    no arrow-key errors; a `desc` on every map.
-  - **Options:** defer `clipboard`; signs via `vim.diagnostic.config`.
-  - **Idiom:** a 0.12/0.13 built-in, then a mini module, then a plugin.
-- PR 2:
-  - Reload files changed on disk: `checktime` on FocusGained, BufEnter, CursorHold and
-    TermLeave, plus about every 2 s while unfocused, with a notification.
-  - claudecode.nvim (`provider="none"`) on `<leader>ac…`; `nickjvandyke/opencode.nvim`
-    (no `--port`) on `<leader>ao…`.
-  - tmux: `prefix C`/`prefix O` open a new window running that Agent in the current
-    directory; `prefix E` focuses the Editor pane, or splits one opened on the Review.
-- PR 3: retire `packages/vim/.vim`; a Migration with `notice_fix` for
-  `~/.local/share/nvim/lazy`, the packer folder and `.vim/plugged`; `doc/gbp.txt`
-  (`:h gbp`), opening with the Agent-first loop and then the keys by task; `test_nvim.sh`
-  (silent start, treesitter attaches, no checkhealth errors from the config, every leader
-  map has a `desc`), also in tests-linux.
-- Follow-up: the live `~/.config/opencode/opencode.json` replaced the stowed link; move
-  its machine-specific MCP server out of the repo and restow.
+- [x] Editor PRs 1-3 and follow-ups, merged 2026-12-14 (gbpEnv #6-#13, fork
+  `gbpoole/kickstart.nvim` #1-#4); see Recently Completed.
+- [ ] Follow-up: the live `~/.config/opencode/opencode.json` replaced the stowed link;
+  move its machine-specific MCP server out of the repo and restow.
 
 ## Status
-- Branch: `nvim-audit` (planning docs); `master` had PRs #1 and #2 merged 2026-12-10, #3 on 2026-12-11, #4 and #5 on 2026-12-12
-- Last verified: 2026-12-12: suite green on macOS after PR #5; Ubuntu 24.04 and Rocky 9
-  green for PR #4 (PR #5 changed nothing Linux-specific); tests-linux-deps green as of
-  2026-12-10
+- Branch: `master` (everything merged; no open PRs in either repo)
+- Last verified: 2026-12-14: macOS suite green on `master`; `tests-linux` green on
+  Ubuntu 24.04 and Rocky 9 for `master` before #13 (#13 is tmux and Editor only: tmux isn't
+  in the Linux images); `tests-linux-deps` (with `test_nvim.sh`) green on both for PR 3
 - Owner: gbpoole
 
 ## Recently Completed
+- The Editor (ADR 0008; `:help gbp` or `<leader>H` is its guide):
+  - Re-synced with upstream kickstart: `vim.pack` (Pins in `nvim-pack-lock.json`),
+    treesitter `main`, Neovim 0.13.0 the Pin and the minimum; tree-sitter (>= 0.26.1) and
+    node are Core.  tree-sitter is a release build, built with cargo where its glibc is too
+    new (Rocky 9, older clusters); an old cargo (e.g. 1.67) needs `rustup update`.
+  - Agents: claudecode.nvim (provider none) on `<leader>ac…`, opencode.nvim on
+    `<leader>ao…`, pinned to its v1 releases because Homebrew's opencode is 1.19.6 (v1
+    serves the Editor only as `opencode --port`; move both to v2 together, then plain
+    `opencode` in `tmux-agent.sh` and `agents.lua`).  Files reload as the Agent changes
+    them (`lua/custom/reload.lua`).  `autowrite` is off: it would write, so accept,
+    Claude's proposal buffer.
+  - The Review (`:Review`, `<leader>gr`) is diffview, opening with the cursor in the diff
+    so `]c`/`[c` work at once; which-key labels Vim's own `]c`/`[c`.
+  - `<leader>?` lists every key (Telescope); `.vim/` (plain Vim's config) is retired.
+  - `test_nvim.sh`: silent start, treesitter, leader `desc`s, `:help gbp`, checkhealth;
+    its own data dir (`.cache/gbpenv-test/nvim`: first run ~15 min, then ~20 s); also run
+    by `tests-linux-deps`.
+- tmux with the Editor and Agents (GLOSSARY: Agent window):
+  - `prefix C`/`O` go to the session's Claude Code/opencode, or start one in a new window
+    (`tmux-agent.sh`); `prefix E` goes between the Agent and the Editor, opening the
+    Editor on the Review as a full-height right column at 60% (`tmux-editor.sh`; no
+    layout restore when it closes, by choice).  Sessionist's new-session prompt is on `N`.
+  - The pane mode, `prefix P` (PANE on the status line; prefix P again or Esc leaves):
+    `hjkl` select, `C-hjkl` swap, `HJKL` resize, `o`/`O` rotate, `t` turns a pane and its
+    partner between stacked and side by side (`tmux-pane.sh`), `|`/`-` all side by side
+    or stacked, `Space` next layout, `=` even.  The session's prefix is off while it's on.
+  - `prefix ?`: every key with what it does, gbpEnv's first, in an fzf popup
+    (`tmux-keys.sh`).  Every binding in `.tmux.conf` carries a note (`bind -N`);
+    `test_tmux.sh` fails on a key without a description.  display-popup doesn't expand
+    `#{@gbp_home}`, so popups are bound from run-shell.
+  - Pane borders are whole with two panes (`pane-border-indicators off`).
+- `gbpenv deps` checks and upgrades the copy a shell runs: it takes its search paths from
+  `.profile`, and upgrades with whatever installed the copy in use (make under
+  `$GBP_HOME`, Homebrew for Homebrew's).  It lists unused gbpEnv copies; on macOS a
+  Migration offers to remove those Homebrew replaced (`~/.fzf` among them).  The shells
+  take fzf's key bindings from `fzf --zsh`/`--bash`.  `gbpenv status` says when the
+  branch is local only.
+- csh: juliaup's path is gbpEnv's own line (no managed block for juliaup to rewrite);
+  `GBP_HOME` no longer comes from `$PWD`; `setenv PATH` lines are quoted.
+- Stacked PRs: deleting a merged base branch closes the PR on it; retarget first.
 - tmux (audited, then agreed in a grilling round):
   - Plugins are submodules in `packages/tmux/.tmux-plugins` (vim-tmux-navigator,
     tmux-sessionist), run by `.tmux.conf`; tpm is gone, as a Dependency too (ADR 0007).
@@ -229,6 +210,11 @@ beside it for Review (GLOSSARY: Editor, Agent, Agent connection, Review, Edit ap
   - Slurm job scripts (`gbp_run.make_script`) source `.profile`, not `.bashrc`.
 
 ## Next Actions
+- On each other machine: `gbpenv update`, then `gbpenv fix` (it offers to remove
+  packer's plugins, which break treesitter, lazy.nvim's, `.vim/` leftovers and `~/.fzf`);
+  the first Neovim start installs plugins, parsers and tools (minutes).  On this Mac,
+  `gbpenv fix` still offers `~/.fzf` and `~/.tmux/plugins`.
+- The opencode follow-up (Current Focus).
 - tmux look, to tune by eye: `background` (sumiInk0, shared with Ghostty) was "try this for
   now"; whether the current window's block in `background` stays (the alternative is
   plain text on the bar); whether the `✗` item is eye-catching enough.
@@ -248,8 +234,8 @@ beside it for Review (GLOSSARY: Editor, Agent, Agent connection, Review, Edit ap
 - `plugins-list`'s header comment names plugins; `zsh-plugin-remove` leaves it stale.
 - A fresh login still spends ~250 ms on one `pyenv sh-activate` (accepted for now;
   could set `VIRTUAL_ENV` directly in the simple case).
-- Shared-account completeness: cargo/rustup, luarocks and vim plugins still
-  install under `$HOME` when `GBP_HOME` differs.
+- Shared-account completeness: cargo/rustup, luarocks and Neovim's data (plugins,
+  parsers, tools) still go under `$HOME` when `GBP_HOME` differs.
 - Delete `~/miniconda3` and `~/.condarc` on this Mac if conda isn't needed here.
 - `~/.ssh/config.local` on this Mac still has the retired GSTAR (g2/sstar/tao02) hosts.
 - On OzSTAR, set `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local` (`make update` there
@@ -268,6 +254,8 @@ beside it for Review (GLOSSARY: Editor, Agent, Agent connection, Review, Edit ap
 - `gbpenv install <pkg>` is now `gbpenv package install <pkg>`, and make targets need
   `gbpenv make`. zsh may not complete `gbpenv` on an install until its next full
   `compinit` (daily), or at once after removing `$GBP_HOME/.zcompdump`.
+- A running tmux server keeps old bindings until restarted: on this Mac, tpm's `U`, `y`
+  and `Y` linger (`prefix ?` lists them) until the server restarts.
 - A running tmux server keeps the old config until `<prefix> R` (or a new server); its
   old status bar file is gone after `gbpenv update`, so reload once there (twice to see
   the new reload notice: the first press runs the old binding).  The status line's arrows
