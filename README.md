@@ -62,7 +62,7 @@ The prefix is `C-s`.  `<prefix> f` opens the sessionizer, a popup listing tmux's
 
 Agents and the Editor:
 ----------------------
-An Agent (Claude Code or opencode) runs in a tmux window of its own: `<prefix> C` goes to Claude Code and `<prefix> O` to opencode, starting it in the current directory if the session isn't running it yet.  `<prefix> E` opens the Editor (Neovim) beside it on the Review of the Agent's changes, and goes back and forth between the two.  In the Editor, `:help gbp` (or `<Space>?`) is the guide: the loop, and the keys by task.
+An Agent (Claude Code or opencode) runs in a tmux window of its own: `<prefix> C` goes to Claude Code and `<prefix> O` to opencode, starting it in the current directory if the session isn't running it yet.  `<prefix> E` opens the Editor (Neovim) beside it on the Review of the Agent's changes, and goes back and forth between the two.  In the Editor, `:help gbp` (or `<Space>H`) is the guide: the loop, and the keys by task; `<Space>?` lists every key, to search, as `<prefix> ?` does in tmux.
 
 Some advantages of this setup:
 ------------------------------
