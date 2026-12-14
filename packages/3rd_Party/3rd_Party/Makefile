@@ -59,6 +59,9 @@ endif
 ##############
 ## Versions ##
 ##############
+# After changing the version of a release build (neovim, tree-sitter, node,
+# fzf, ripgrep, bat, fd), run 'make checksums' and paste what it prints over
+# the SHA256- lines under Hashes, below; installs check them.
 VERSION-neovim = 0.13.0
 VERSION-fzf = 0.75.0
 VERSION-ripgrep = 16.0.0
