@@ -2,17 +2,40 @@
 # vim:syntax=sh
 # vim:filetype=sh
 
-# tmux-editor: go to the Editor beside an Agent (GLOSSARY).  <prefix>-E runs
-# it with the current pane: it selects the pane in that window running
-# Neovim, or, with none, splits one off to the right, in the pane's
-# directory, opened on the Review (:Review).
+# tmux-editor: go between the Agent and the Editor in an Agent window
+# (GLOSSARY).  <prefix>-E runs it with the current pane:
+#
+#   - in the Editor, it goes to the Agent (the pane running claude or
+#     opencode; with none, the last pane);
+#   - elsewhere, it goes to the window's Editor, leaving the layout alone;
+#   - with no Editor, it opens one on the Review (:Review), in the pane's
+#     directory, as a full-height column on the right, 60% of the window, and
+#     stacks the other panes in the column on the left.  (In a small window,
+#     <prefix>-z zooms the Editor.)
 #
 #     tmux-editor.sh <pane>
 
 pane=${1:?usage: tmux-editor.sh <pane>}
-editor=$(tmux list-panes -t "$pane" -F '#{pane_current_command} #{pane_id}' | awk '$1 == "nvim" { print $2; exit }')
-if [ -n "$editor" ]; then
+panes=$(tmux list-panes -t "$pane" -F '#{pane_current_command} #{pane_id}')
+command=$(awk -v p="$pane" '$2 == p { print $1 }' <<< "$panes")
+editor=$(awk '$1 == "nvim" { print $2; exit }' <<< "$panes")
+
+if [ "$command" = nvim ]; then
+    agent=$(awk '$1 == "claude" || $1 == "opencode" { print $2; exit }' <<< "$panes")
+    if [ -n "$agent" ]; then
+        tmux select-pane -t "$agent"
+    else
+        tmux last-pane -t "$pane"
+    fi
+elif [ -n "$editor" ]; then
     tmux select-pane -t "$editor"
 else
-    tmux split-window -h -t "$pane" -c '#{pane_current_path}' 'nvim +Review'
+    # Made before the window's first pane, so it's the pane main-vertical-mirrored
+    # puts on the right, and the others keep their order on the left
+    first=$(awk 'NR == 1 { print $2 }' <<< "$panes")
+    dir=$(tmux display -p -t "$pane" '#{pane_current_path}')
+    editor=$(tmux split-window -b -h -P -F '#{pane_id}' -t "$first" -c "$dir" 'nvim +Review')
+    tmux set-option -w -t "$editor" main-pane-width 60% \; \
+        select-layout -t "$editor" main-vertical-mirrored \; \
+        select-pane -t "$editor"
 fi

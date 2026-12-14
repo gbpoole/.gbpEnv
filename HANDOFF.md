@@ -36,7 +36,9 @@ Use this file as the canonical handoff between sessions.
   its v1 releases on `<leader>ao…`, because Homebrew's opencode is 1.19.6 (v1 serves the
   Editor only as `opencode --port`; move both to v2 together, then plain `opencode`).
   Reload on change in `lua/custom/reload.lua`; `:Review` opens diffview.  tmux: `C`
-  `claude --ide`, `O` `opencode --port`, `E` `tmux-editor.sh`; sessionist's new-session
+  `claude --ide`, `O` `opencode --port`, `E` `tmux-editor.sh` (toggles Agent and Editor; opens the Editor as a
+  full-height right column at 60%, `main-vertical-mirrored`, the other panes stacked
+  on the left; no layout restore when it closes, by choice; zoom on small screens); sessionist's new-session
   prompt moved from `C` to `N` (the sessionizer on `f` stays).  `autowrite` dropped: it
   would write, so accept, Claude's proposal buffer.
 - [ ] Editor PR 3: cleanup, `:h gbp`, `test_nvim.sh`.

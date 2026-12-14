@@ -159,20 +159,33 @@ run $sessionizer --name-session 1
 assert "cat $tmp/log" "tmux rename-session -t =1 a_2"
 rm $tmp/log
 
-# <prefix>-E's script (against a stub tmux whose window has the panes in
-# $PANES): it selects the pane running Neovim, or splits one off on the Review
+# <prefix>-E's script, run in pane $2 (against a stub tmux whose window has
+# the panes in $1): from the Agent it selects the Editor, or opens one on
+# the Review, as a column on the right; from the Editor, it goes back
 cat > $tmp/stubs/tmux << 'EOF'
 #!/bin/sh
 echo "tmux $*" >> "$LOG"
-[ "$1" = list-panes ] && printf '%b' "$PANES"
+case $1 in
+    list-panes) printf '%b' "$PANES" ;;
+    display) echo /some/dir ;;
+    split-window) echo %9 ;;
+esac
 exit 0
 EOF
-editor() { env -i LOG=$tmp/log PATH=$tmp/stubs:/usr/bin:/bin PANES="$1" $tmux_pkg/bin/scripts/tmux-editor.sh %1; }
-editor 'claude %1\nnvim %2\nzsh %3\n'
-assert "tail -n 1 $tmp/log" "tmux select-pane -t %2"
+editor() { env -i LOG=$tmp/log PATH=$tmp/stubs:/usr/bin:/bin PANES="$1" $tmux_pkg/bin/scripts/tmux-editor.sh $2; }
+editor 'zsh %3\nclaude %1\nnvim %2\n' %1
+assert "cat $tmp/log | tail -n 1" "tmux select-pane -t %2"
 rm $tmp/log
-editor 'claude %1\nzsh %3\n'
-assert "tail -n 1 $tmp/log" "tmux split-window -h -t %1 -c #{pane_current_path} nvim +Review"
+editor 'zsh %3\nopencode %1\nnvim %2\n' %2
+assert "cat $tmp/log | tail -n 1" "tmux select-pane -t %1"
+rm $tmp/log
+editor 'zsh %3\nnvim %2\n' %2
+assert "cat $tmp/log | tail -n 1" "tmux last-pane -t %2"
+rm $tmp/log
+editor 'zsh %3\nclaude %1\n' %1
+assert "cat $tmp/log | tail -n 3" "tmux display -p -t %1 #{pane_current_path}
+tmux split-window -b -h -P -F #{pane_id} -t %3 -c /some/dir nvim +Review
+tmux set-option -w -t %9 main-pane-width 60% ; select-layout -t %9 main-vertical-mirrored ; select-pane -t %9"
 rm $tmp/log
 
 rm -rf $tmp
