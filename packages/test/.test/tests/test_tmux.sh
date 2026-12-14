@@ -66,11 +66,11 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t list-keys -T prefix ? | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-keys.sh --popup\"" "1"
     t run-shell "$tmux_pkg/bin/scripts/tmux-keys.sh > $tmp/keys"
     assert "grep -c '(no description)' $tmp/keys" "0"
-    assert "grep -cE '^prefix C +Claude Code|^pane mode h +Swap|^C-h +Select the pane \\(or Editor|^prefix g +Go to a session' $tmp/keys" "4"
+    assert "grep -cE '^prefix C +Claude Code|^pane mode C-h +Swap|^C-h +Select the pane \\(or Editor|^prefix g +Go to a session' $tmp/keys" "4"
     assert "grep -n '(tmux)' $tmp/keys | head -n 1 | cut -d: -f1" "$(($(grep -vc '(tmux)' $tmp/keys) + 1))"
     t kill-server
     # The pane mode (<prefix>-P), driven by keys from an attached client
-    # (send-keys -K: tmux 3.4 and later): h swaps the pane leftwards, focus
+    # (send-keys -K: tmux 3.4 and later): C-h swaps the pane leftwards, focus
     # with it, and the status line says PANE; <prefix>-P again turns it off,
     # as Esc and any other key do, and the prefix works again after
     if tmux -V | awk '{ split($2, v, "."); exit !(v[1] > 3 || (v[1] == 3 && v[2] + 0 >= 4)) }'; then
@@ -90,8 +90,12 @@ if command -v tmux > /dev/null 2>&1; then
         keys C-s P
         assert "table" "gbp-pane"
         assert "t display -p -c '$client' '#{T:status-left}' | sed 's/#\[[^]]*\]//g' | grep -c PANE" "1"
-        keys h
+        keys C-h
         assert "t list-panes -F '#{pane_id}#{?pane_active,*,}' | tr '\n' ' '" "$right* $left "
+        # ... and l selects the pane on the right
+        keys l
+        assert "t list-panes -F '#{pane_id}#{?pane_active,*,}' | tr '\n' ' '" "$right $left* "
+        keys h
         # ... t turns the pair to stacked, and back
         keys t
         assert "t list-panes -F '#{pane_left}' | sort -u | wc -l | tr -d ' '" "1"
