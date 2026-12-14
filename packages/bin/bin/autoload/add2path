@@ -30,8 +30,13 @@ Usage: add2path [-f] [-b] [-n] [-q] [-v VAR] DIR
     # Use the real path of the directory.  Startup calls this dozens of
     # times, so avoid a subshell: zsh resolves it directly, while bash
     # visits it and returns, leaving the caller's directories as they were.
+    # A path through Homebrew's opt/ links is kept as given: they name each
+    # formula's current version, and resolve to a versioned Cellar directory
+    # that a 'brew upgrade' removes from under open shells.
     local _dir _val _pwd=$PWD _oldpwd=$OLDPWD
-    if [ -n "$ZSH_VERSION" ]; then
+    if [[ $1 == /opt/homebrew/opt/* || $1 == /usr/local/opt/* ]]; then
+        _dir=${1%/}
+    elif [ -n "$ZSH_VERSION" ]; then
         _dir=${1:A}
     elif [[ -d $_pwd ]] && CDPATH= builtin cd -P -- "$1" 2> /dev/null; then
         _dir=$PWD

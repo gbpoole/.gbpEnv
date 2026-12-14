@@ -26,6 +26,13 @@ for sh in bash zsh; do
     assert "run_path $sh 'add2path -b $b' $a"            "$a:/usr/bin:/bin:$b"
     assert "run_path $sh 'add2path $a' $b:$a"            "$b:$a"
     assert "run_path $sh 'add2path -f $a' $b:$a"         "$a:$b"
+    # ... and a path through Homebrew's opt/ links as given, not the
+    # versioned Cellar directory it resolves to (where Homebrew is)
+    for o in /opt/homebrew/opt/*/bin; do
+        [ -d "$o" ] || continue
+        assert "run_path $sh 'add2path $o' $a"            "$o:$a"
+        break
+    done
 
     # -v: any colon-separated variable
     assert "run $sh 'add2path -v VAR $a' ''"            "$a"

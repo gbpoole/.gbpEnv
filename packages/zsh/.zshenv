@@ -39,6 +39,10 @@ if [[ -z $GBP_ENV_LOADED && ! -o login ]] \
     source $GBP_HOME/.profile
 fi
 
+# Debian and Ubuntu's /etc/zsh/zshrc runs compinit itself, which .zshrc does
+# (at plugins-list's compinit line); this stops theirs, a second full run
+skip_global_compinit=1
+
 # Machine-local additions (e.g. from an installer), kept out of the repo
 if [[ -f $GBP_HOME/.zshenv.local ]]; then
     source $GBP_HOME/.zshenv.local

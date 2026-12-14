@@ -205,6 +205,17 @@ zsh-plugins-update:
 	@cd ${INSTALL_DIR} && $(MAKE) --no-print-directory -k -f .test/Makefile tests
 	@cd ${REPO_DIR} && git diff --submodule=log --stat -- $(ZSH_PLUGINS_DIR)
 
+# Move the tmux plugins' Pins (ADR 0007) to their latest commits, as
+# zsh-plugins-update does the Zsh plugins'; the new Pins are left for you to
+# review (git diff --submodule) and commit.
+TMUX_PLUGINS_DIR = packages/tmux/.tmux-plugins
+.PHONY: tmux-plugins-update
+#> tmux-plugins-update | Move the tmux plugins' Pins to their latest commits and run the tests
+tmux-plugins-update:
+	@cd ${REPO_DIR} && git submodule update --remote $(TMUX_PLUGINS_DIR)
+	@cd ${INSTALL_DIR} && $(MAKE) --no-print-directory -k -f .test/Makefile tests
+	@cd ${REPO_DIR} && git diff --submodule=log --stat -- $(TMUX_PLUGINS_DIR)
+
 #######################
 ## Generic libraries ##
 #######################
