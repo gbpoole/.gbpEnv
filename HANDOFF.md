@@ -5,12 +5,7 @@ what's next, and what to watch.  What's done lives in git, the PRs, the ADRs
 (`docs/adr/`) and CLAUDE.md, not here.
 
 ## Current Focus
-- [ ] Shell start time: a fresh login takes ~500 ms, about 280 ms of it one
-  `pyenv sh-activate`.  Plan (agreed 2026-12-14): in the common case (the directory's
-  version an ordinary pyenv virtualenv) set `VIRTUAL_ENV` and `PATH` from the version
-  files, as the prompt already reads them, and run pyenv only otherwise; then profile
-  why a shell that inherits the environment still takes ~600 ms.  Aim: a fresh login
-  well under 300 ms.  Guarded by the startup tests and `test_startup_env.sh`.
+- Nothing in progress.
 
 ## Status
 - Branch: `master`
@@ -34,6 +29,10 @@ One line each; the details are in the PRs and ADRs.
 - Security audit (2026-12-14): repos public, history kept (what leaked is dead); secret
   scanning, push protection and `master` protection on both repos; `test_no_secrets.sh`;
   csh's host details gone (#16).
+- Shell start time (2026-12-14): `gbp_pyenv_hook` activates an ordinary virtualenv
+  itself, without `pyenv sh-activate` (~280 ms); a fresh login went from ~520 ms to
+  ~150 ms (zsh) and ~135 ms (bash); a shell inheriting a login's environment starts in
+  ~105 ms (zsh) or ~60 ms (bash).
 - HANDOFF tidied (2026-12-14): Ubuntu's second `compinit` skipped; Homebrew's `opt/`
   paths kept unresolved on `PATH`; `CARGO_HOME`/`RUSTUP_HOME` under `$GBP_HOME`.
 
@@ -43,17 +42,17 @@ One line each; the details are in the PRs and ADRs.
   parsers and tools (minutes).  On older clusters tree-sitter builds with cargo, and an
   old Rust needs `rustup update` first.
 - On OzSTAR: `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local`.
-- This Mac's stale links into `/Users/gpoole` (left from moving the home directory
-  between accounts with Time Machine; all broken):
+- This Mac's stale links into the old account's home directory (left from moving the
+  home directory between accounts with Time Machine; all broken):
   - repoint `~/Dropbox` and `~/OneDrive - Swinburne University` to the copies in
     `~/Library/CloudStorage`, and `Projects/{WiggleZ/fit_Vr,m_sigma}/Makefile` to
     `~/my_code/gbpCode/Makefile`;
   - remove the 25 dead pyenv envs in `~/.pyenv/versions`, recreating the two that
     projects still name (`budget` in `Projects/budget`, `hpcd` in `Projects/hpcd`);
   - remove the dead `~/.swiftpm/{configuration,cache}`, `~/.claude/debug/latest` and
-    `~/temnp/bin/python3.11` links; Dropbox's updater launch agent still names
-    `/Users/gpoole` (let Dropbox rewrite it);
-  - Claude Code's own environment holds conda variables for `/Users/gpoole/miniconda3`
+    `~/temnp/bin/python3.11` links; Dropbox's updater launch agent still names the old
+    home (let Dropbox rewrite it);
+  - Claude Code's own environment holds conda variables for the old home's miniconda
     (not from gbpEnv: a fresh login has none); start it from a fresh shell.
 - Usernames: name no account in code; use `$HOME`, `$GBP_HOME`, `$USER` (the leak test
   already fails on `/Users/<name>` and `/home/<name>` paths in tracked files).
@@ -62,6 +61,10 @@ One line each; the details are in the PRs and ADRs.
 
 ## Later
 Decided, so not to reopen without a reason:
+- zsh's remaining ~105 ms (`ZSH_PROFILE_MODE=1 zsh -ic exit` reports it): loading the
+  plugins ~37 ms (syntax highlighting ~6), Pure's setup ~14, the Palette's hex
+  conversions ~7 (23 calls to `gbp_palette_hex`), compinit ~3, fzf-tab ~3.  Each is a
+  few ms; not worth more work unless it grows.
 - luarocks' tree and Neovim's data stay under `$HOME` on a shared account: both tools fix
   those places, and moving Neovim's means `XDG_DATA_HOME`, which moves every XDG tool's.
 - tmux's own messages cover the start of the status line, and two reloads within 6 s

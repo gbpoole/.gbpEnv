@@ -9,7 +9,9 @@
 # contents, PYENV_VERSION, or the active environment.  The state is
 # exported, so child shells that inherit it don't ask either.  (Creating
 # a virtualenv that an existing version file already names takes effect
-# at the next change, e.g. a cd.)
+# at the next change, e.g. a cd.)  An ordinary virtualenv is activated here
+# without pyenv; anything else (several versions, a plain Python or
+# system, PYENV_VERSION) asks pyenv.
 gbp_pyenv_hook() {
     local ret=$? dir file= line versions
     for dir in ${PYENV_DIR:+"$PYENV_DIR"} "$PWD"; do
@@ -31,7 +33,47 @@ gbp_pyenv_hook() {
     fi
 
     if [ "$_GBP_PYENV_HOOK_KEY" != "$PYENV_VERSION|$VIRTUAL_ENV|$PYENV_VIRTUAL_ENV|$versions" ]; then
-        if [ -n "${VIRTUAL_ENV-}" ]; then
+        # The common case needs no pyenv: one version, a virtualenv (as
+        # pyenv-virtualenv's are, linked from versions/), activated as
+        # 'pyenv sh-activate' would: the last one's state cleared, and its
+        # real path in VIRTUAL_ENV and PYENV_VIRTUAL_ENV.  (pyenv's shims
+        # find its python; nothing goes on PATH.)
+        local one=${versions#"$file:"} env= _pwd=$PWD _oldpwd=$OLDPWD
+        one=${one%;}
+        if [ -z "${PYENV_VERSION-}" ] && [ -n "$one" ] && [[ $one != *';'* && $one != *'/'* ]] \
+            && [ -f "${PYENV_ROOT}/versions/$one/pyvenv.cfg" ]; then
+            env=${PYENV_ROOT}/versions/$one
+            if [ -n "$ZSH_VERSION" ]; then
+                env=${env:A}
+            elif CDPATH= builtin cd -P -- "$env" 2> /dev/null; then
+                env=$PWD
+                builtin cd -- "$_pwd"
+                OLDPWD=$_oldpwd
+            else
+                env=
+            fi
+        fi
+        if [ -n "$env" ]; then
+            if [ "${VIRTUAL_ENV-}" != "$env" ]; then
+                unset PYENV_ACTIVATE_SHELL
+                if [ -n "${_OLD_VIRTUAL_PATH:-}" ]; then
+                    export PATH="$_OLD_VIRTUAL_PATH"
+                    unset _OLD_VIRTUAL_PATH
+                fi
+                if [ -n "${_OLD_VIRTUAL_PYTHONHOME:-}" ]; then
+                    export PYTHONHOME="$_OLD_VIRTUAL_PYTHONHOME"
+                    unset _OLD_VIRTUAL_PYTHONHOME
+                fi
+                if [ -n "${_OLD_VIRTUAL_PS1:-}" ]; then
+                    export PS1="$_OLD_VIRTUAL_PS1"
+                    unset _OLD_VIRTUAL_PS1
+                fi
+                if declare -f deactivate > /dev/null 2>&1; then
+                    unset -f deactivate
+                fi
+                export PYENV_VIRTUAL_ENV="$env" VIRTUAL_ENV="$env"
+            fi
+        elif [ -n "${VIRTUAL_ENV-}" ]; then
             eval "$(command pyenv sh-activate --quiet || command pyenv sh-deactivate --quiet || true)" || true
         else
             eval "$(command pyenv sh-activate --quiet || true)" || true
