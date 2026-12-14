@@ -260,8 +260,10 @@ install_state() {
     fi
     if [ "$_gbpenv_s_head" != "$_gbpenv_head_sha" ] || [ -z "$_gbpenv_s_checked" ]; then
         line="not checked against its upstream yet"
+    elif [ -z "$_gbpenv_s_upstream" ] && [ "$branch" = detached ]; then
+        line="not on a branch (detached HEAD)"
     elif [ -z "$_gbpenv_s_upstream" ]; then
-        line="no upstream branch"
+        line="branch $branch is local only; no remote equivalent"
     elif [ "${_gbpenv_s_ahead:-0}" -gt 0 ] && [ "${_gbpenv_s_behind:-0}" -gt 0 ]; then
         line="$_gbp_c_warning$_gbpenv_s_ahead ahead of and $_gbpenv_s_behind behind $_gbpenv_s_upstream$_gbp_c_reset"
     elif [ "${_gbpenv_s_behind:-0}" -gt 0 ]; then

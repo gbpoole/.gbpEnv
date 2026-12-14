@@ -150,9 +150,16 @@ assert "gbpenv fix" "$all_well"
 # to fetch here; the scratch repo is at a detached commit)
 healthy
 assert "gbpenv status" "-- gbpEnv -- detached @ 0123456 ----------------------------------------
-  ~/.gbpEnv   no upstream branch
+  ~/.gbpEnv   not on a branch (detached HEAD)
   updated today
 -- ok all is well ------------------------------------------------------"
+# ... and on a branch that's only here (not pushed), says so
+mkdir -p $home/.gbpEnv/.git/refs/heads
+echo $sha > $home/.gbpEnv/.git/refs/heads/mine
+echo 'ref: refs/heads/mine' > $home/.gbpEnv/.git/HEAD
+healthy
+assert "gbpenv status | sed -n 2p" "  ~/.gbpEnv   branch mine is local only; no remote equivalent"
+echo $sha > $home/.gbpEnv/.git/HEAD
 problems
 assert "gbpenv status | sed -n 4p | sed 's/ -*\$//'" "-- 3 things need attention"
 healthy
