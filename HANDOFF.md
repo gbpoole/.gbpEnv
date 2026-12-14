@@ -42,18 +42,12 @@ One line each; the details are in the PRs and ADRs.
   parsers and tools (minutes).  On older clusters tree-sitter builds with cargo, and an
   old Rust needs `rustup update` first.
 - On OzSTAR: `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local`.
-- This Mac's stale links into the old account's home directory (left from moving the
-  home directory between accounts with Time Machine; all broken):
-  - repoint `~/Dropbox` and `~/OneDrive - Swinburne University` to the copies in
-    `~/Library/CloudStorage`, and `Projects/{WiggleZ/fit_Vr,m_sigma}/Makefile` to
-    `~/my_code/gbpCode/Makefile`;
-  - (the 25 dead pyenv envs are removed; `Projects/budget` and `Projects/hpcd` name
-    two of them, so recreate those with `pyenv virtualenv <version> <name>` if needed);
-  - remove the dead `~/.swiftpm/{configuration,cache}`, `~/.claude/debug/latest` and
-    `~/temnp/bin/python3.11` links; Dropbox's updater launch agent still names the old
-    home (let Dropbox rewrite it);
-  - Claude Code's own environment holds conda variables for the old home's miniconda
-    (not from gbpEnv: a fresh login has none); start it from a fresh shell.
+- This Mac, after moving the home directory between accounts with Time Machine: the
+  stale links are fixed (2026-12-14; the live ones now relative, so they name no
+  account).  Left: Dropbox's updater launch agent still names the old home (Dropbox
+  rewrites it), and Claude Code's environment holds conda variables for the old home's
+  miniconda (start it from a fresh shell).  `Projects/budget` and `Projects/hpcd` name
+  removed pyenv envs: `pyenv virtualenv <version> <name>` if they're needed.
 - Usernames: name no account in code; use `$HOME`, `$GBP_HOME`, `$USER` (the leak test
   already fails on `/Users/<name>` and `/home/<name>` paths in tracked files).
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain
