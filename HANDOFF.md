@@ -43,6 +43,23 @@ One line each; the details are in the PRs and ADRs.
   parsers and tools (minutes).  On older clusters tree-sitter builds with cargo, and an
   old Rust needs `rustup update` first.
 - On OzSTAR: `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local`.
+- tmux: swap `prefix e` and `prefix E`, so `e` goes between the Agent and the Editor
+  (`tmux-editor.sh`) and `E` opens `gbpenv fix` in a popup (with their notes, `:h gbp`,
+  the README and `test_tmux.sh`).
+- This Mac's stale links into `/Users/gpoole` (left from moving the home directory
+  between accounts with Time Machine; all broken):
+  - repoint `~/Dropbox` and `~/OneDrive - Swinburne University` to the copies in
+    `~/Library/CloudStorage`, and `Projects/{WiggleZ/fit_Vr,m_sigma}/Makefile` to
+    `~/my_code/gbpCode/Makefile`;
+  - remove the 25 dead pyenv envs in `~/.pyenv/versions`, recreating the two that
+    projects still name (`budget` in `Projects/budget`, `hpcd` in `Projects/hpcd`);
+  - remove the dead `~/.swiftpm/{configuration,cache}`, `~/.claude/debug/latest` and
+    `~/temnp/bin/python3.11` links; Dropbox's updater launch agent still names
+    `/Users/gpoole` (let Dropbox rewrite it);
+  - Claude Code's own environment holds conda variables for `/Users/gpoole/miniconda3`
+    (not from gbpEnv: a fresh login has none); start it from a fresh shell.
+- Usernames: name no account in code; use `$HOME`, `$GBP_HOME`, `$USER` (the leak test
+  already fails on `/Users/<name>` and `/home/<name>` paths in tracked files).
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain
   `opencode` (not `--port`) in `tmux-agent.sh` and `agents.lua`.
 
