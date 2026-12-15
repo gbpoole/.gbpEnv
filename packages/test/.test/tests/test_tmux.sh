@@ -1,6 +1,7 @@
 #!/bin/bash
 
 . .test/assert/assert.sh
+. .test/lib/timeout.sh
 
 # tmux: .tmux.conf loads cleanly, with its plugins and the Palette's look,
 # and the sessionizer lists and opens sessions.  The sessionizer runs

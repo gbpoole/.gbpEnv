@@ -60,6 +60,8 @@ Decided, so not to reopen without a reason:
   those places, and moving Neovim's means `XDG_DATA_HOME`, which moves every XDG tool's.
 - tmux's own messages cover the start of the status line, and two reloads within 6 s
   clear the second notice early: minor, left as they are.
+- With macOS's own bash 3.2 (not Homebrew's), `GBPENV_DEBUG` reports a failing line in
+  `.profile.local` a second time, at the line that sources it: debug output only.
 - tmux inside tmux (e.g. OzSTAR's in a local pane): `C-s C-s` sends the prefix to the
   inner one.  A toggle key that switches the outer tmux off was offered and declined.
 

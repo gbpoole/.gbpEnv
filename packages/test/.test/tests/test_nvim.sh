@@ -1,6 +1,7 @@
 #!/bin/bash
 
 . .test/assert/assert.sh
+. .test/lib/timeout.sh
 
 # The Editor (ADR 0008): a cold start installs every plugin at its locked
 # revision, every Mason tool and every parser, without an error; then its

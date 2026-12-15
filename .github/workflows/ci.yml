@@ -83,7 +83,7 @@ jobs:
         run: |
           brew update
           brew install stow
-          if [ "$COLD" != true ]; then brew install tmux neovim tree-sitter-cli fzf ripgrep; fi
+          if [ "$COLD" != true ]; then brew install bash tmux neovim tree-sitter-cli fzf ripgrep; fi
           cp -R "$GITHUB_WORKSPACE" "$HOME/.gbpEnv"
           cd "$HOME"
           rm -f .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .zlogin .gitconfig .tmux.conf
