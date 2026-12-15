@@ -38,7 +38,7 @@ stow            required any   cmd:stow                           -     gbpEnv/s
 fzf             core     any   cmd:fzf                            0.35  3rd_Party/fzf           fzf
 nvim            core     any   cmd:nvim                           0.13  3rd_Party/neovim        neovim
 rg              core     any   cmd:rg                             -     3rd_Party/ripgrep       ripgrep
-tmux            core     any   cmd:tmux                           3.2   3rd_Party/tmux          tmux
+tmux            core     any   cmd:tmux                           3.5   3rd_Party/tmux          tmux
 pyenv           core     any   dir:$PYENV_ROOT/bin                -     3rd_Party/pyenv         -
 pyenv-default   core     any   dir:$PYENV_ROOT/versions/default   -     3rd_Party/pyenv-default -
 tree-sitter     core     any   cmd:tree-sitter                    0.26.1 3rd_Party/tree-sitter  tree-sitter-cli
