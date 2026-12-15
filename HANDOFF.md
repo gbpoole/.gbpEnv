@@ -40,23 +40,10 @@ One line each; the details are in the PRs and ADRs.
   downloaded from SourceForge (#23); `update` relinks the Packages if a step fails (#24);
   gbpPrompt's `zle-line-finish` hook removed, which set autosuggestions recursing on zsh
   5.8 (#25; `test_prompt.sh` now checks the terminal for errors); tmux 3.5 or later (#26).
+- Every machine updated and fixed, and this Mac's leftovers from the move between
+  accounts cleared (2026-12-15).
 
 ## Next Actions
-- On each other machine: `gbpenv update`, then `gbpenv fix` (packer's plugins, which
-  break treesitter, and other leftovers); the first Neovim start installs plugins,
-  parsers and tools (minutes).  On older clusters tree-sitter builds with cargo, and an
-  old Rust needs `rustup update` first.
-- On OzSTAR: `GBP_QUEUE_TYPE=SLURM` in `.gbpenv-config.local`, if not done yet; tree-sitter
-  needs `rustup update stable` (rustc 1.81 there; its cargo build needs 1.90), then
-  `gbpenv deps install tree-sitter`.  Its login shell stays `/bin/zsh` 5.8 (fine since #25).
-- This Mac, after moving the home directory between accounts with Time Machine: the
-  stale links are fixed (2026-12-14; the live ones now relative, so they name no
-  account).  Left: Dropbox's updater launch agent still names the old home (Dropbox
-  rewrites it), and Claude Code's environment holds conda variables for the old home's
-  miniconda (start it from a fresh shell).  `Projects/budget` and `Projects/hpcd` name
-  removed pyenv envs: `pyenv virtualenv <version> <name>` if they're needed.
-- Usernames: name no account in code; use `$HOME`, `$GBP_HOME`, `$USER` (the leak test
-  already fails on `/Users/<name>` and `/home/<name>` paths in tracked files).
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain
   `opencode` (not `--port`) in `tmux-agent.sh` and `agents.lua`.
 
@@ -77,9 +64,13 @@ Decided, so not to reopen without a reason:
 - A running tmux server keeps old bindings until `<prefix> R` or a new server.
 - The full suite, online, downloads the release builds (~200 MB) to check their hashes.
 - tmux isn't in the Linux test images, and csh has no tests.
+- Where tree-sitter's release build won't run (older clusters' glibc), it builds with
+  cargo, which needs a recent Rust: `rustup update stable` first.
 
 ## Notes
 - Keep this file short and practical.
+- Name no account in code; use `$HOME`, `$GBP_HOME`, `$USER` (the leak test fails on
+  `/Users/<name>` and `/home/<name>` paths in tracked files).
 - Link long-lived technical decisions in `docs/adr/`.
 - After an intended change to the login environment, review the diff from
   `test_startup_env.sh`, then re-run `make -f .test/Makefile env-baseline`.
