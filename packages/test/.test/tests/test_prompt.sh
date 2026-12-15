@@ -77,6 +77,11 @@ assert "prompt 8" "$path_seg $both $global | <sumiInk5>╰<samuraiRed>[U+F460] "
 # A virtualenv pyenv didn't make, by its name
 assert "prompt 9" "$path_seg $both <springGreen>[py]myvenv$line"
 
+# The line editor's hooks and the plugins' widgets give no errors as lines
+# are entered (before zsh 5.9, a third zle-line-finish hook set
+# zsh-autosuggestions recursing: "maximum nested function level reached")
+assert "grep -a -c -e 'nested function level' -e 'command not found' -e ':[0-9]*: ' $tmp/terminal" "0"
+
 # The prompt's own work at each prompt takes under 5 ms
 assert "prompt 10" "~*"
 ms=$(cat $tmp/ms)

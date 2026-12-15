@@ -9,6 +9,7 @@
 # Each COMMAND is typed at the prompt.  Then, until the prompt is PATTERN
 # (its async jobs may take a moment) or 10 s pass, the prompt is read back;
 # the line printed is PATTERN if it matched, else the last prompt read.
+# Everything the terminal shows is kept in OUT_DIR/terminal.
 # PATTERN is literal text, or a zsh pattern after a leading '~'.  A COMMAND
 # of '' types nothing.  The prompt is $PROMPT
 # expanded, with
@@ -42,6 +43,7 @@ wait_ready() {
     while (( EPOCHREALTIME < deadline )); do
         while zpty -r -t s chunk 2> /dev/null; do
             buffer+=$chunk
+            print -rn -- $chunk >> $out/terminal
         done
         if [[ $buffer == *$ready* ]]; then
             buffer=${buffer##*$ready}
