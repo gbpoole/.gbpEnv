@@ -82,8 +82,8 @@ prompt_gbpPrompt_pyenv() {
 
 # Set psvar[26] while in vi command mode (Pure itself changes the symbol)
 prompt_gbpPrompt_keymap_widget() {
-	case $WIDGET:$KEYMAP in
-		*keymap-select:(vicmd|visual)) psvar[26]=1 ;;
+	case $KEYMAP in
+		vicmd|visual) psvar[26]=1 ;;
 		*) psvar[26]= ;;
 	esac
 	prompt_pure_reset_prompt
@@ -134,11 +134,21 @@ prompt_gbpPrompt_setup() {
 	prompt_pure_colors=("${(@kv)prompt_pure_colors_default}")
 	prompt_pure_set_path_separator
 
-	# Vi command mode (psvar[26]) colours the prompt symbol
+	# Vi command mode (psvar[26]) colours the prompt symbol.  It's cleared
+	# when a line finishes in Pure's own zle-line-finish widget, not one of
+	# gbpPrompt's: before zsh 5.9, a third zle-line-finish hook (after
+	# zsh-syntax-highlighting's and Pure's) sets zsh-autosuggestions
+	# recursing at every prompt ("maximum nested function level reached").
 	zle -N prompt_gbpPrompt_keymap_widget
 	if (( $+functions[add-zle-hook-widget] )); then
 		add-zle-hook-widget zle-keymap-select prompt_gbpPrompt_keymap_widget
-		add-zle-hook-widget zle-line-finish prompt_gbpPrompt_keymap_widget
+	fi
+	if (( $+functions[prompt_pure_reset_vim_prompt_widget] && ! $+functions[prompt_gbpPrompt_pure_reset_vim] )); then
+		functions[prompt_gbpPrompt_pure_reset_vim]=$functions[prompt_pure_reset_vim_prompt_widget]
+		prompt_pure_reset_vim_prompt_widget() {
+			psvar[26]=
+			prompt_gbpPrompt_pure_reset_vim "$@"
+		}
 	fi
 
 	# The pyenv version and conda env (psvar[24] and [25]), set before
