@@ -84,7 +84,7 @@ jobs:
           if [ "$COLD" != true ]; then brew install tmux neovim tree-sitter-cli fzf ripgrep; fi
           cp -R "$GITHUB_WORKSPACE" "$HOME/.gbpEnv"
           cd "$HOME"
-          rm -f .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .zlogin
+          rm -f .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .zlogin .gitconfig .tmux.conf
           GBP_DEPS_INSTALL=$([ "$COLD" = true ] && echo true || echo false) make -f .gbpEnv/Makefile
       - name: Run the suite
         run: cd "$HOME" && make -k -f .test/Makefile tests
