@@ -1,0 +1,21 @@
+# Dependabot (ADR 0009): once a month, a PR moving the submodules' Pins (the
+# Zsh and tmux plugins, assert.sh, the Editor) to their latest commits, and
+# one moving the Actions' pins.  CI tests each before it's merged.  The
+# release builds in 3rd_Party/Makefile are moved by hand (then
+# 'make checksums').
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      submodules:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

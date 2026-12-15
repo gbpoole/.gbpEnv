@@ -24,9 +24,6 @@ RUN if command -v apt-get > /dev/null; then \
         && dnf clean all; \
     fi
 
-# Submodule URLs use ssh; there are no keys in the container
-RUN git config --system url."https://github.com/".insteadOf git@github.com:
-
 RUN useradd -m tester
 USER tester
 WORKDIR /home/tester

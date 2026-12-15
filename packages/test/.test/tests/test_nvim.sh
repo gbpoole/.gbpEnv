@@ -2,9 +2,12 @@
 
 . .test/assert/assert.sh
 
-# The Editor (ADR 0008): its config starts Neovim without a message,
-# treesitter attaches, every leader map has a description, :help gbp opens,
-# and :checkhealth finds no errors but the environment's.  Its plugins,
+# The Editor (ADR 0008): a cold start installs every plugin at its locked
+# revision, every Mason tool and every parser, without an error; then its
+# config starts Neovim without a message, treesitter and the language
+# servers attach, the Agents' plugins load, every leader map has a
+# description, :help gbp opens, :checkhealth finds no errors but the
+# environment's, and its Lua is formatted as its .stylua.toml asks.  Its plugins,
 # parsers and tools go in a data directory of the test's own, kept between
 # runs (the first run downloads and builds them all, and takes minutes), so
 # the Editor's own is left alone.  The checks themselves are
@@ -31,6 +34,9 @@ timeout 1200 nvim --headless -c MasonToolsInstallSync \
     -c "lua vim.wait(900000, function() return #vim.tbl_filter(function(p) return not vim.list_contains(require('nvim-treesitter').get_installed 'parsers', p) end, vim.g.gbp_parsers) == 0 end, 1000)" \
     -c qa > $tmp/install.log 2>&1
 
+# ... without an error
+assert "grep -i -c -E 'error|E[0-9]+:' $tmp/install.log" "0"
+
 # Then it starts without a message
 assert "cd $tmp && nvim --headless +qa 2>&1" ""
 
@@ -39,10 +45,20 @@ assert "cd $tmp && nvim --headless +qa 2>&1" ""
 check() { awk -F '\t' -v k="$1" '$1 == k { print $2 }' $tmp/checks; }
 assert "check 'treesitter py'" "true"
 assert "check 'treesitter lua'" "true"
+assert "check 'lsp py'" "basedpyright"
+assert "check 'lsp lua'" "lua_ls"
+assert "check 'plugins not at their locked revision'" "none"
+assert "check 'Mason tools missing'" "none"
+assert "check 'parsers missing'" "none"
+assert "check 'agent plugins failing'" "none"
 assert "check 'indentexpr py'" "v:lua.require'nvim-treesitter'.indentexpr()"
 assert "check 'leader maps without desc'" "none"
 assert "check 'help gbp'" "gbp.txt"
 assert "check 'health errors'" "none"
+
+# Its Lua is formatted (with the stylua Mason installed for it)
+stylua=$XDG_DATA_HOME/nvim/mason/bin/stylua
+assert "cd $config && $stylua --check . 2>&1" ""
 
 # Its help's tags are up to date with the help
 cp -R $config/doc $tmp/doc

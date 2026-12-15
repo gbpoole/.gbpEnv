@@ -42,6 +42,9 @@ One line each; the details are in the PRs and ADRs.
   5.8 (#25; `test_prompt.sh` now checks the terminal for errors); tmux 3.5 or later (#26).
 - Every machine updated and fixed, and this Mac's leftovers from the move between
   accounts cleared (2026-12-15).
+- CI on GitHub Actions (ADR 0009, 2026-12-16): Linux and macOS on every PR and push
+  (required checks), a monthly cold run, and Dependabot moving the Pins; `test_nvim.sh`
+  checks the Editor's cold start in full; the fork's stylua workflow is upstream's again.
 
 ## Next Actions
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain

@@ -14,7 +14,36 @@ for _, file in ipairs { { 'py', { 'def f(a):', '    return a' } }, { 'lua', { 'l
   vim.wait(5000, function() return vim.treesitter.highlighter.active[buf] ~= nil end, 50)
   result('treesitter ' .. file[1], vim.treesitter.highlighter.active[buf] ~= nil)
   result('indentexpr ' .. file[1], vim.bo[buf].indentexpr)
+  -- ... and its language server attaches
+  local server = ({ py = 'basedpyright', lua = 'lua_ls' })[file[1]]
+  vim.wait(60000, function() return #vim.lsp.get_clients { bufnr = buf, name = server } > 0 end, 200)
+  result('lsp ' .. file[1], #vim.lsp.get_clients { bufnr = buf, name = server } > 0 and server or 'none')
 end
+
+-- A cold start installed everything: each plugin at its locked revision,
+-- each Mason tool, each parser
+local lock = vim.json.decode(table.concat(vim.fn.readfile(vim.fn.stdpath 'config' .. '/nvim-pack-lock.json'), '\n'))
+local installed, wrong = {}, {}
+for _, p in ipairs(vim.pack.get()) do
+  installed[p.spec.name] = p.rev
+end
+for name, entry in pairs(lock.plugins) do
+  if installed[name] ~= entry.rev then table.insert(wrong, name) end
+end
+table.sort(wrong)
+result('plugins not at their locked revision', #wrong == 0 and 'none' or table.concat(wrong, ' '))
+
+local registry, to_package = require 'mason-registry', require('mason-lspconfig').get_mappings().lspconfig_to_package
+local tools = vim.tbl_filter(function(t) return not registry.is_installed(to_package[t] or t) end, vim.g.gbp_mason_tools or { 'gbp_mason_tools unset' })
+result('Mason tools missing', #tools == 0 and 'none' or table.concat(tools, ' '))
+
+local have = require('nvim-treesitter').get_installed 'parsers'
+local parsers = vim.tbl_filter(function(p) return not vim.list_contains(have, p) end, vim.g.gbp_parsers or { 'gbp_parsers unset' })
+result('parsers missing', #parsers == 0 and 'none' or table.concat(parsers, ' '))
+
+-- The Agents' plugins load
+local agents = vim.tbl_filter(function(m) return not pcall(require, m) end, { 'claudecode', 'opencode' })
+result('agent plugins failing', #agents == 0 and 'none' or table.concat(agents, ' '))
 
 -- Every leader map says what it does (which-key and :h gbp rely on it)
 local missing = {}

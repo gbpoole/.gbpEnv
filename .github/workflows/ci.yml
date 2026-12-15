@@ -1,0 +1,90 @@
+# CI (ADR 0009): install gbpEnv from scratch and run the test suite, on
+# Linux (Ubuntu 24.04 and Rocky 9, in the containers 'tests-linux' uses) and
+# on macOS.  On a PR or a push to master the Editor's plugins, tools and
+# parsers come from a cache (cold whenever the Editor's lockfile or init.lua
+# change), and the release builds' checksums are only downloaded when
+# 3rd_Party/Makefile changes.  monthly.yml runs it cold, with every check.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      cold:
+        description: No cache, every Dependency installed, every check run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.cold }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.base }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ['ubuntu:24.04', 'rockylinux/rockylinux:9']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether to download the release builds' checksums
+        env:
+          COLD: ${{ inputs.cold }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: .github/scripts/checksums-needed.sh >> "$GITHUB_ENV"
+      - name: Install from scratch and run the suite
+        env:
+          BASE: ${{ matrix.base }}
+        run: |
+          docker build -f packages/test/.test/docker/Dockerfile --build-arg BASE="$BASE" -t gbpenv-test .
+          docker run --rm -e GBPENV_SKIP_CHECKSUMS gbpenv-test
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Decide whether to download the release builds' checksums
+        env:
+          COLD: ${{ inputs.cold }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: .github/scripts/checksums-needed.sh >> "$GITHUB_ENV"
+      - name: The Editor's plugins, tools and parsers, from the last run
+        if: ${{ !inputs.cold }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/gbpenv-test/nvim
+          key: editor-macos-${{ hashFiles('packages/vim/.config/nvim/nvim-pack-lock.json', 'packages/vim/.config/nvim/init.lua') }}
+      # As the README does on a new Mac: Homebrew's Stow, the runner's own
+      # dotfiles cleared, then the full install into the home directory.
+      # A cold run installs every Core Dependency (with Homebrew); otherwise
+      # just what the tests use.
+      - name: Install from scratch
+        env:
+          COLD: ${{ inputs.cold }}
+        run: |
+          brew install stow
+          if [ "$COLD" != true ]; then brew install tmux neovim tree-sitter-cli fzf ripgrep; fi
+          cp -R "$GITHUB_WORKSPACE" "$HOME/.gbpEnv"
+          cd "$HOME"
+          rm -f .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .zlogin
+          GBP_DEPS_INSTALL=$([ "$COLD" = true ] && echo true || echo false) make -f .gbpEnv/Makefile
+      - name: Run the suite
+        run: cd "$HOME" && make -k -f .test/Makefile tests

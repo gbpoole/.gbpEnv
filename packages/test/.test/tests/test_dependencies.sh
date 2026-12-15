@@ -34,8 +34,12 @@ assert "sed -n 's/^\([a-z][^ ]*\) .*/\1/p' <<< \"\$gbp_deps\" | sort | uniq -d" 
 
 # The release builds' recorded SHA-256 hashes are those of their versions
 # (so a version bump without 'make checksums' fails here, not on install).
-# It downloads them, so it's skipped offline.
-if curl -fsI --max-time 10 https://github.com > /dev/null 2>&1; then
+# It downloads them (~200 MB), so it's skipped offline, and with
+# GBPENV_SKIP_CHECKSUMS=1 (CI's runs for a PR or push that leaves
+# 3rd_Party/Makefile alone).
+if [ "${GBPENV_SKIP_CHECKSUMS:-0}" = 1 ]; then
+    echo "test_dependencies.sh: GBPENV_SKIP_CHECKSUMS=1, so the release builds' hashes aren't checked" >&2
+elif curl -fsI --max-time 10 https://github.com > /dev/null 2>&1; then
     assert "make -s -C 3rd_Party checksums 2>&1 | diff - <(grep '^SHA256-' 3rd_Party/Makefile)" ""
 else
     echo "test_dependencies.sh: offline, so the release builds' hashes aren't checked" >&2

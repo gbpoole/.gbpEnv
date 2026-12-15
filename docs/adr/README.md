@@ -28,3 +28,4 @@ that capture important technical decisions and their tradeoffs.
 - `0006-dependencies-in-tiers.md` - Dependencies in tiers, with the Core ones installed by gbpEnv
 - `0007-tmux-plugins-as-submodules.md` - Pin tmux plugins as git submodules, not with tpm
 - `0008-editor-manages-itself.md` - The Editor manages its own plugins with vim.pack, on Neovim 0.13
+- `0009-ci-on-github-actions.md` - CI on GitHub Actions, with Dependabot moving the Pins
