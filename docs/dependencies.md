@@ -57,7 +57,7 @@ The Login report has two checks: Dependencies that `gbpenv deps install` can ins
 | fzf (0.35 or later) | fzf-tab completion, Ctrl-R history search, the `gbpenv` menu, `tmux-sessionizer` | zsh's own completion menu; a numbered `gbpenv` menu | `${GBP_HOME}/.fzf`, at a pinned tag |
 | nvim (0.13 or later) | the editor (`EDITOR`, the `vi`/`vim` aliases, git) | vim or vi | release build |
 | rg | Neovim's grep | no grep in Neovim | release build |
-| tmux (3.2 or later) | attaching at login (off macOS), the sessionizer, popups | no tmux | built from source, with its own libevent and ncurses; needs yacc (`bison` from the package manager) |
+| tmux (3.5 or later: the Editor's `main-vertical-mirrored` layout; 3.3 for popup titles and styles, and `pane-border-indicators`) | attaching at login (off macOS), the sessionizer, popups | no tmux | built from source, with its own libevent and ncurses; needs yacc (`bison` from the package manager) |
 | pyenv | the Python setup, the prompt's Python env | the system's Python | `${GBP_HOME}/.pyenv`, at a pinned tag, with pyenv-virtualenv |
 | pyenv-default | the default environment shells activate | none activated | pyenv builds the Python version `3rd_Party/Makefile` names |
 | tree-sitter (0.26.1 or later) | Neovim's treesitter, which builds its parsers with it | no syntax highlighting from treesitter in Neovim | release build, or built with cargo (installing Rust) where its glibc is too old |
