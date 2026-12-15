@@ -58,7 +58,7 @@ deps='sh required any cmd:sh - -'
 # Options in $3 set beyond these
 run() {
     env -i HOME=$home PATH=$testpath GBP_HOME=$home GBP_OS=linux GBP_UPDATE_CHECK=false \
-        GBPENV_DEPS="$deps" $3 $(command -v $1) -c ". $lib; $2"
+        GBP_BREW_UPDATE_DAYS=100000 GBPENV_DEPS="$deps" $3 $(command -v $1) -c ". $lib; $2"
 }
 report() { run $1 gbpenv_report "$2"; }
 # Just the problems: the item lines, without their markers and times
@@ -182,14 +182,15 @@ Dependencies to install: fakecore"
     git -C $repo/$plugins/p1 checkout -q --detach HEAD~1
     assert "problems $sh" ""
 
-    # Homebrew not updated for a while (macOS only)
+    # Homebrew not updated for a while (macOS only; elsewhere the tests set
+    # a limit no Homebrew reaches, so the machine's own isn't reported)
     mkdir -p $tmp/brew/.git
     touch $tmp/brew/.git/FETCH_HEAD
-    assert "problems $sh 'GBP_OS=Mac HOMEBREW_REPOSITORY=$tmp/brew'" ""
+    assert "problems $sh 'GBP_OS=Mac HOMEBREW_REPOSITORY=$tmp/brew GBP_BREW_UPDATE_DAYS=7'" ""
     touch -t $(date -r $(( $(date +%s) - 10 * 86400 )) +%Y%m%d%H%M 2> /dev/null \
         || date -d @$(( $(date +%s) - 10 * 86400 )) +%Y%m%d%H%M) $tmp/brew/.git/FETCH_HEAD
-    assert "problems $sh 'GBP_OS=Mac HOMEBREW_REPOSITORY=$tmp/brew'" "Homebrew not updated for over 7 days"
-    assert "problems $sh 'GBP_OS=linux HOMEBREW_REPOSITORY=$tmp/brew'" ""
+    assert "problems $sh 'GBP_OS=Mac HOMEBREW_REPOSITORY=$tmp/brew GBP_BREW_UPDATE_DAYS=7'" "Homebrew not updated for over 7 days"
+    assert "problems $sh 'GBP_OS=linux HOMEBREW_REPOSITORY=$tmp/brew GBP_BREW_UPDATE_DAYS=7'" ""
 
     # The update check: up to date, behind, diverged
     run $sh gbpenv_refresh
@@ -264,7 +265,7 @@ cp -R .gbpEnv/packages/bash .gbpEnv/packages/zsh .gbpEnv/packages/bin $shared/.g
 stow -d $shared/.gbpEnv/packages -t $shared bash zsh bin
 login() {
     cd $shared && on_tty "env -i HOME=$shared USER='$USER' TERM=xterm-256color TMUX=gbpenv-test \
-PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false GBPENV_DEPS='$deps' ZDOTDIR=$shared $2 \
+PATH=/usr/bin:/bin:/usr/sbin:/sbin GBP_UPDATE_CHECK=false GBP_BREW_UPDATE_DAYS=100000 GBPENV_DEPS='$deps' ZDOTDIR=$shared $2 \
 $(command -v $1) $3 -c true" | grep -v "^$"
 }
 # ... its text, without colour and with the UTF-8 glyphs as ASCII

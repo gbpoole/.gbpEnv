@@ -75,11 +75,13 @@ jobs:
       # As the README does on a new Mac: Homebrew's Stow, the runner's own
       # dotfiles cleared, then the full install into the home directory.
       # A cold run installs every Core Dependency (with Homebrew); otherwise
-      # just what the tests use.
+      # just what the tests use.  (The runner's Homebrew is updated first: its
+      # index can be weeks old.)
       - name: Install from scratch
         env:
           COLD: ${{ inputs.cold }}
         run: |
+          brew update
           brew install stow
           if [ "$COLD" != true ]; then brew install tmux neovim tree-sitter-cli fzf ripgrep; fi
           cp -R "$GITHUB_WORKSPACE" "$HOME/.gbpEnv"
@@ -87,4 +89,6 @@ jobs:
           rm -f .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .zlogin .gitconfig .tmux.conf
           GBP_DEPS_INSTALL=$([ "$COLD" = true ] && echo true || echo false) make -f .gbpEnv/Makefile
       - name: Run the suite
+        env:
+          GBPENV_REQUIRE_EDITOR: 1
         run: cd "$HOME" && make -k -f .test/Makefile tests

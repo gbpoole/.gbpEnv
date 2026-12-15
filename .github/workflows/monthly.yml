@@ -35,4 +35,4 @@ jobs:
           BASE: ${{ matrix.base }}
         run: |
           docker build -f packages/test/.test/docker/Dockerfile --build-arg BASE="$BASE" --build-arg DEPS=true -t gbpenv-test-deps .
-          docker run --rm gbpenv-test-deps bash -lc '.gbpEnv/packages/bin/bin/gbpenv deps && make -f .test/Makefile test_nvim.sh'
+          docker run --rm -e GBPENV_REQUIRE_EDITOR=1 gbpenv-test-deps bash -lc '.gbpEnv/packages/bin/bin/gbpenv deps && make -f .test/Makefile test_nvim.sh'

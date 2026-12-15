@@ -15,6 +15,8 @@
 
 if ! command -v nvim > /dev/null 2>&1 || ! nvim --headless -c 'if !has("nvim-0.13") | cquit | endif' -c qa > /dev/null 2>&1; then
     echo "test_nvim.sh: no Neovim 0.13 here, so the Editor isn't tested" >&2
+    # (a failure where the Editor must be tested: GBPENV_REQUIRE_EDITOR=1, in CI)
+    [ "${GBPENV_REQUIRE_EDITOR:-0}" = 1 ] && exit 1
     assert_end nvim_tests
     exit 0
 fi
