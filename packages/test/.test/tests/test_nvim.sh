@@ -38,7 +38,7 @@ timeout 1200 nvim --headless -c MasonToolsInstallSync \
     -c qa > $tmp/install.log 2>&1
 
 # ... without an error
-assert "grep -i -c -E 'error|E[0-9]+:' $tmp/install.log" "0"
+assert "grep -i -E 'error|E[0-9]+:' $tmp/install.log" ""
 
 # Then it starts without a message
 assert "cd $tmp && nvim --headless +qa 2>&1" ""
