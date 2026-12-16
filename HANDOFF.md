@@ -45,6 +45,8 @@ One line each; the details are in the PRs and ADRs.
 - CI on GitHub Actions (ADR 0009, 2026-12-16): Linux and macOS on every PR and push
   (required checks), a monthly cold run, and Dependabot moving the Pins; `test_nvim.sh`
   checks the Editor's cold start in full; the fork's stylua workflow is upstream's again.
+- gbpEnv's branch renamed `master` to `main` (2026-12-16); every machine moved over, and
+  fetches over https (a Migration offers it).  The fork stays on `master`, as upstream.
 
 ## Next Actions
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain
