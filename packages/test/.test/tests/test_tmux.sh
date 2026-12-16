@@ -79,7 +79,8 @@ if command -v tmux > /dev/null 2>&1; then
         sleep 0.5
         left=$(t display -p '#{pane_id}')
         right=$(t split-window -h -P -F '#{pane_id}' 'sleep 60')
-        (script -q /dev/null tmux -L gbpenv-test-$$ attach > /dev/null 2>&1 &)
+        # (a terminal tmux can draw on, whatever runs the tests: CI has none)
+        (TERM=xterm-256color script -q /dev/null tmux -L gbpenv-test-$$ attach > /dev/null 2>&1 &)
         client=
         for i in 1 2 3 4 5 6 7 8 9 10; do
             client=$(t list-clients -F '#{client_name}' | head -n 1)
