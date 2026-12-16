@@ -9,8 +9,8 @@ what's next, and what to watch.  What's done lives in git, the PRs, the ADRs
 
 ## Status
 - Branch: `main`
-- Last verified: 2026-12-15: macOS suite and `tests-linux` green (Ubuntu 24.04, Rocky 9);
-  `tests-linux-deps` (with `test_nvim.sh`) last green 2026-12-14
+- Last verified: 2026-12-16: CI green on Linux (Ubuntu 24.04, Rocky 9) and macOS;
+  `tests-linux-deps` (with `test_nvim.sh`) green locally on Rocky 9; the Monthly run (cold, all five jobs) green
 - Owner: gbpoole
 
 ## Recently Completed
@@ -47,6 +47,12 @@ One line each; the details are in the PRs and ADRs.
   checks the Editor's cold start in full; the fork's stylua workflow is upstream's again.
 - gbpEnv's branch renamed `master` to `main` (2026-12-16); every machine moved over, and
   fetches over https (a Migration offers it).  The fork stays on `master`, as upstream.
+- The first Monthly run's failures fixed (#36, 2026-12-16): `pyenv-default` calls pyenv by
+  its path (macOS make 3.81); Node.js's release build needs `libatomic`, and the `node`
+  target now says so; cold macOS CI installs Homebrew's bash.
+- User documentation as a GitHub Pages site (#35, 2026-12-16):
+  <https://gbpoole.github.io/.gbpEnv/>, built by GitHub from `docs/` on `main`; the
+  README is now short and links there.  Dependencies by platform is new.
 
 ## Next Actions
 - When Homebrew's opencode reaches v2: move opencode.nvim off its v1 pin, and plain
@@ -75,6 +81,9 @@ Decided, so not to reopen without a reason:
 - A running tmux server keeps old bindings until `<prefix> R` or a new server.
 - The full suite, online, downloads the release builds (~200 MB) to check their hashes.
 - tmux isn't in the Linux test images, and csh has no tests.
+- Pages won't enforce HTTPS ("the certificate does not exist yet"); the site is served
+  over HTTPS anyway.  Try `gh api -X PUT repos/gbpoole/.gbpEnv/pages -F https_enforced=true
+  -f build_type=legacy -f 'source[branch]=main' -f 'source[path]=/docs'` again later.
 - Where tree-sitter's release build won't run (older clusters' glibc), it builds with
   cargo, which needs a recent Rust: `rustup update stable` first.
 
