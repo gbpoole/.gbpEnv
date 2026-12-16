@@ -60,6 +60,10 @@ Decided, so not to reopen without a reason:
   those places, and moving Neovim's means `XDG_DATA_HOME`, which moves every XDG tool's.
 - tmux's own messages cover the start of the status line, and two reloads within 6 s
   clear the second notice early: minor, left as they are.
+- The Editor's first start once ran its parser builds and Mason installs together (30+
+  processes), and on the macOS runner one callback sometimes failed with ENOTCONN (a
+  plugin's race; harmless, everything installed).  It now installs the tools once the
+  parsers are in; if ENOTCONN shows again, find the plugin and report it upstream.
 - With macOS's own bash 3.2 (not Homebrew's), `GBPENV_DEBUG` reports a failing line in
   `.profile.local` a second time, at the line that sources it: debug output only.
 - tmux inside tmux (e.g. OzSTAR's in a local pane): `C-s C-s` sends the prefix to the
