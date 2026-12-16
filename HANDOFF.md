@@ -8,7 +8,7 @@ what's next, and what to watch.  What's done lives in git, the PRs, the ADRs
 - Nothing in progress.
 
 ## Status
-- Branch: `master`
+- Branch: `main`
 - Last verified: 2026-12-15: macOS suite and `tests-linux` green (Ubuntu 24.04, Rocky 9);
   `tests-linux-deps` (with `test_nvim.sh`) last green 2026-12-14
 - Owner: gbpoole

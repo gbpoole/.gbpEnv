@@ -17,12 +17,12 @@ The Pins (the Zsh and tmux plugins, assert.sh and the Editor) moved only when so
 it with `gbpenv update`.
 
 ## Decision
-GitHub Actions runs the suite on every PR and push to `master` (`.github/workflows/ci.yml`):
+GitHub Actions runs the suite on every PR and push to `main` (`.github/workflows/ci.yml`):
 - **Linux:** a from-scratch install in the Ubuntu 24.04 and Rocky 9 containers that
   `tests-linux` uses.
 - **macOS:** a from-scratch install into the runner's home directory, using Homebrew.
 
-These jobs are required checks on `master`. On a PR or push:
+These jobs are required checks on `main`. On a PR or push:
 - The Editor's plugins, tools and parsers come from a cache, which goes cold whenever the
   Editor's lockfile or `init.lua` changes.
 - The release builds' checksums are downloaded (`GBPENV_SKIP_CHECKSUMS`) only when
@@ -55,7 +55,7 @@ only upstream, and no longer differs from it.
 
 ## Consequences
 - Positive:
-  - Every change is tested on both platforms before it reaches `master`, including PRs
+  - Every change is tested on both platforms before it reaches `main`, including PRs
     opened by an Agent.
   - Pins move monthly, each move tested, with no manual step but the merge.
   - The Editor fork stays closer to upstream, so merging from upstream conflicts less.
@@ -67,7 +67,7 @@ only upstream, and no longer differs from it.
 
 ## Alternatives Considered
 - CI only, no Dependabot: the Pins would keep moving only when someone remembers.
-- Tagged releases: nothing consumes them, since machines follow `master`.
+- Tagged releases: nothing consumes them, since machines follow `main`.
 - A cold Editor start on every PR: minutes per run for little gain. The cache goes cold
   whenever the Editor's lockfile or `init.lua` changes, and the monthly run is always cold.
 - Keeping the stylua check in the fork: it made the fork's copy of upstream's workflow

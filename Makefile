@@ -56,7 +56,7 @@ PACKAGE_LIST=$(notdir $(wildcard ${REPO_DIR}/packages/*))
 ## Initialize/update submodules ##
 ##################################
 #> submodules-init [PATHS=...] | Clone missing submodules and move them to their Pins (all, or those in PATHS)
-submodules-init:
+submodules-init: move-to-main
 	@cd ${REPO_DIR};git submodule update --init --recursive -- ${PATHS}
 #> submodules-update | Move existing submodules to their Pins
 submodules-update:
@@ -156,6 +156,23 @@ update: check_stow
 	    && $(MAKE) --no-print-directory -f ${MAKEFILE_PATH} submodules-init packages-install migrate record-update \
 	    || { $(ECHO) "Update failed; linking the Packages again"; \
 	         $(MAKE) --no-print-directory -k -f ${MAKEFILE_PATH} packages-install; exit 1; }
+# gbpEnv's branch was renamed from master to main (2026-12-16).  A clone
+# still on master pulls it (GitHub keeps a master frozen at the rename, with
+# this step), then moves here to main, tracking origin/main, and pulls that.
+# It runs before submodules-init, which update's second half (the pulled
+# Makefile) runs whatever version of update started it.  Remove this, and
+# the frozen master, once every machine has moved.
+.PHONY: move-to-main
+move-to-main:
+	@cd ${REPO_DIR}; \
+	if [ "$$(git symbolic-ref --short -q HEAD)" = master ] \
+	    && git ls-remote --exit-code --heads origin main > /dev/null 2>&1; then \
+	    git fetch -q origin main \
+	        && git branch -m master main \
+	        && git branch -q -u origin/main main \
+	        && git pull -q --ff-only \
+	        && $(ECHO) "gbpEnv's branch is now main (it was master)"; \
+	fi
 # The Login report (bin/lib/gbpenv-checks.sh) reads its records from
 # REPORT_DIR: when the install was last updated, the submodules' Pins at
 # that commit, and the last Migration notices.
