@@ -1,6 +1,6 @@
 # CI (ADR 0009): install gbpEnv from scratch and run the test suite, on
 # Linux (Ubuntu 24.04 and Rocky 9, in the containers 'tests-linux' uses) and
-# on macOS.  On a PR or a push to master the Editor's plugins, tools and
+# on macOS.  On a PR or a push to main the Editor's plugins, tools and
 # parsers come from a cache (cold whenever the Editor's lockfile or init.lua
 # change), and the release builds' checksums are only downloaded when
 # 3rd_Party/Makefile changes.  monthly.yml runs it cold, with every check.
@@ -8,7 +8,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:

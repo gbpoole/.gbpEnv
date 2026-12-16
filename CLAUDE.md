@@ -39,7 +39,7 @@ make -f .test/Makefile test_bash_config.sh    # run a single test (target = scri
 
 The config tests check that the rc files source with exit status 0 **and produce no output**. `test_packages_clean.sh` fails if `packages/` holds untracked files or empty directories: a tool wrote through a folded Stow link, so move that content out of the repo (or `git add` a file you meant to add). Keep shell startup silent. Shared functions with regression tests (`test_gbp_cat.sh`, `test_gbp_run_submit.sh`) are exercised in both bash and zsh; set `GBPENV_FN_DIR=<dir>` to point them at other copies of the functions, e.g. to confirm a test fails on the pre-fix version.
 
-CI (ADR 0009, `.github/`) runs the suite on every PR and push to `master`, on Linux (the `tests-linux` containers) and macOS; both are required checks, so merges wait for them. `monthly.yml` runs it all cold, with `tests-linux-deps`, and Dependabot opens a PR each month moving the submodules' Pins and the Actions' pins. CI doesn't replace running the suite locally before a PR. Workflows stay read-only, use no secrets, pin each Action by commit SHA, and never use `pull_request_target`.
+CI (ADR 0009, `.github/`) runs the suite on every PR and push to `main`, on Linux (the `tests-linux` containers) and macOS; both are required checks, so merges wait for them. `monthly.yml` runs it all cold, with `tests-linux-deps`, and Dependabot opens a PR each month moving the submodules' Pins and the Actions' pins. CI doesn't replace running the suite locally before a PR. Workflows stay read-only, use no secrets, pin each Action by commit SHA, and never use `pull_request_target`.
 
 ### Verifying a shell-config change
 
