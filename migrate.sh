@@ -171,4 +171,21 @@ for f in "$dir"/.config/opencode/opencode.json*; do
     fi
 done
 
+# 2026-12, ADR 0009: gbpEnv and its submodules fetch from GitHub over https,
+# which needs no key (the git Package sends pushes over ssh).  A clone made
+# from an ssh URL can't update without its key loaded.
+repo=$dir/.gbpEnv
+if git -C "$repo" rev-parse --git-dir > /dev/null 2>&1; then
+    { echo "$repo"; git -C "$repo" submodule foreach --quiet --recursive 'echo "$displaypath"' 2> /dev/null |
+        sed "s|^|$repo/|"; } |
+    while read -r d; do
+        url=$(git -C "$d" remote get-url origin 2> /dev/null) || continue
+        case $url in
+            git@github.com:*)
+                notice_fix "$d fetches over ssh, so updating it needs your key loaded; https needs none (pushes still go over ssh)." \
+                    "git -C $(quote "$d") remote set-url origin $(quote "https://github.com/${url#git@github.com:}")" ;;
+        esac
+    done
+fi
+
 exit 0
