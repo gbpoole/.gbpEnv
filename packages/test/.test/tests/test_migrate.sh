@@ -109,6 +109,19 @@ rm $tmp/.config/opencode/opencode.json*
 echo '{}' > $tmp/.config/opencode/opencode.json
 assert "migrate" ""
 
+# A clone (or a submodule of it) fetching from GitHub over ssh is pointed
+# out, with the https URL as its fix; after the fix it isn't
+g() { git -c user.name=test -c user.email=test@test -c protocol.file.allow=always "$@"; }
+rm -rf $tmp/.gbpEnv && g init -q $tmp/sub && g -C $tmp/sub commit -q --allow-empty -m sub
+g init -q $tmp/.gbpEnv && g -C $tmp/.gbpEnv remote add origin git@github.com:owner/.gbpEnv.git
+g -C $tmp/.gbpEnv submodule add -q $tmp/sub sub 2> /dev/null && g -C $tmp/.gbpEnv commit -q -m sub
+g -C $tmp/.gbpEnv/sub remote set-url origin git@github.com:owner/sub.git
+assert "migrate | grep 'fix:'" "gbpEnv migrate:   fix: git -C '$tmp/.gbpEnv' remote set-url origin 'https://github.com/owner/.gbpEnv.git'
+gbpEnv migrate:   fix: git -C '$tmp/.gbpEnv/sub' remote set-url origin 'https://github.com/owner/sub.git'"
+eval "$(migrate | sed -n 's/^gbpEnv migrate:   fix: //p')"
+assert "migrate" ""
+assert "git -C $tmp/.gbpEnv/sub remote get-url origin" "https://github.com/owner/sub.git"
+
 rm -rf $tmp
 
 # end of test suite
