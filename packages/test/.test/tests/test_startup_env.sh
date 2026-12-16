@@ -93,7 +93,7 @@ for sh in bash zsh; do
 done
 
 # Shared-account install: the repo cloned into a directory other than $HOME,
-# entered as the README describes.  GBP_HOME and the paths follow it.
+# entered as docs/install.md describes.  GBP_HOME and the paths follow it.
 shared=$(cd -P $tmp && pwd)/shared
 mkdir -p $shared/.gbpEnv/packages
 cp -R .gbpEnv/packages/bash .gbpEnv/packages/zsh .gbpEnv/packages/bin $shared/.gbpEnv/packages

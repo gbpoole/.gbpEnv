@@ -1,3 +1,8 @@
+---
+title: Palette
+nav_order: 6
+---
+
 # The Palette
 
 Everything gbpEnv colours takes its colours from one Palette: the **wave** variant of the [Kanagawa](https://github.com/rebelot/kanagawa.nvim) theme, which Neovim uses here (`packages/vim/.config/nvim/init.lua`). Each colour is used through a **role** that says what it means, so that a warning looks the same wherever it appears.
