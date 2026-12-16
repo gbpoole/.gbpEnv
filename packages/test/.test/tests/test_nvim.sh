@@ -37,8 +37,11 @@ timeout 1200 nvim --headless -c MasonToolsInstallSync \
     -c "lua vim.wait(900000, function() return #vim.tbl_filter(function(p) return not vim.list_contains(require('nvim-treesitter').get_installed 'parsers', p) end, vim.g.gbp_parsers) == 0 end, 1000)" \
     -c qa > $tmp/install.log 2>&1
 
-# ... without an error
+# ... without an error (the whole log shown if there is one)
 assert "grep -i -E 'error|E[0-9]+:' $tmp/install.log" ""
+if grep -q -i -E 'error|E[0-9]+:' $tmp/install.log; then
+    { echo "test_nvim.sh: the install's log:"; cat $tmp/install.log; } >&2
+fi
 
 # Then it starts without a message
 assert "cd $tmp && nvim --headless +qa 2>&1" ""
