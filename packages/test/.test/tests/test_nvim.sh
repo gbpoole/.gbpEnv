@@ -32,8 +32,10 @@ config=$(nvim --headless -c 'lua io.stdout:write(vim.fn.stdpath("config"))' -c q
 # First, let it install its plugins, parsers and tools (as on a new machine):
 # vim.pack installs the plugins as it starts, then it builds the parsers in
 # the background and, once they're in, installs the Mason tools; this waits
-# for both
-wait_installed="lua vim.wait(900000, function()
+# for both, or until a tool fails to install
+wait_installed="lua require('mason-registry'):on('package:install:failed', function() vim.g.gbp_failed = true end)
+  vim.wait(900000, function()
+    if vim.g.gbp_failed then return true end
     local parsers, registry = require('nvim-treesitter').get_installed 'parsers', require 'mason-registry'
     local to_package = require('mason-lspconfig').get_mappings().lspconfig_to_package
     for _, p in ipairs(vim.g.gbp_parsers) do if not vim.list_contains(parsers, p) then return false end end
@@ -46,10 +48,11 @@ wait_installed="lua vim.wait(900000, function()
   end, 1000)"
 timeout 1200 nvim --headless -c "$wait_installed" -c qa > $tmp/install.log 2>&1
 
-# ... without an error (the whole log shown if there is one)
-assert "grep -i -E 'error|E[0-9]+:' $tmp/install.log" ""
-if grep -q -i -E 'error|E[0-9]+:' $tmp/install.log; then
-    { echo "test_nvim.sh: the install's log:"; cat $tmp/install.log; } >&2
+# ... without an error (the whole log shown if there is one, with Mason's)
+assert "grep -i -E 'error|E[0-9]+:|failed' $tmp/install.log" ""
+if grep -q -i -E 'error|E[0-9]+:|failed' $tmp/install.log; then
+    { echo "test_nvim.sh: the install's log:"; cat $tmp/install.log
+      echo "test_nvim.sh: Mason's log:"; cat $XDG_STATE_HOME/nvim/mason.log 2> /dev/null; } >&2
 fi
 
 # Then it starts without a message

@@ -20,7 +20,7 @@ RUN if command -v apt-get > /dev/null; then \
         dnf install -y epel-release && dnf install -y \
             bash zsh stow git make gcc util-linux hostname which findutils procps-ng diffutils tar unzip \
             $([ "$DEPS" = true ] && echo bison patch openssl-devel zlib-devel bzip2-devel readline-devel sqlite-devel \
-                libffi-devel xz-devel) \
+                libffi-devel xz-devel libatomic) \
         && dnf clean all; \
     fi
 
