@@ -12,8 +12,10 @@ on_tty() {
         out=$(script -q /dev/null sh -c "$1" < /dev/null)
     fi
     status=$?
-    # BSD script echoes "^D" plus two backspaces when stdin closes
-    printf '%s' "$out" | sed 's/^\^D//' | tr -d '\r\004\b'
+    # BSD script echoes "^D" plus two backspaces when stdin closes, and
+    # macOS's bash 3.2 turns on the terminal's meta key (ESC[?1034h) as
+    # readline starts
+    printf '%s' "$out" | sed "s/^\^D//; s/$(printf '\033')\[?1034h//g" | tr -d '\r\004\b'
     return $status
 }
 
@@ -36,6 +38,6 @@ on_tty_keys() {
         out=$(type_keys "$1" | script -q /dev/null sh -c "$2")
     fi
     status=$?
-    printf '%s' "$out" | sed 's/^\^D//' | tr -d '\r\004\b'
+    printf '%s' "$out" | sed "s/^\^D//; s/$(printf '\033')\[?1034h//g" | tr -d '\r\004\b'
     return $status
 }

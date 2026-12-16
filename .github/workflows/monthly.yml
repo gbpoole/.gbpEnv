@@ -1,0 +1,38 @@
+# The monthly cold run (ADR 0009): CI with no cache, every Core Dependency
+# installed and every check (the release builds' checksums included), and
+# 'tests-linux-deps': the Core Dependencies built from scratch in the Linux
+# containers, then the Editor's own cold start.  Also run by hand from the
+# Actions tab.
+name: Monthly
+
+on:
+  schedule:
+    - cron: '0 18 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      cold: true
+
+  linux-deps:
+    name: Linux Dependencies (${{ matrix.base }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ['ubuntu:24.04', 'rockylinux/rockylinux:9']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Core Dependencies from scratch, then test the Editor
+        env:
+          BASE: ${{ matrix.base }}
+        run: |
+          docker build -f packages/test/.test/docker/Dockerfile --build-arg BASE="$BASE" --build-arg DEPS=true -t gbpenv-test-deps .
+          docker run --rm -e GBPENV_REQUIRE_EDITOR=1 gbpenv-test-deps bash -lc '.gbpEnv/packages/bin/bin/gbpenv deps && make -f .test/Makefile test_nvim.sh'

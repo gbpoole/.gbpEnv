@@ -23,3 +23,7 @@
 	cmd = nvim -d $LOCAL $REMOTE $MERGED -c '$wincmd w' -c 'wincmd J'
 [pull]
 	rebase = true
+[url "git@github.com:"]
+	# Fetch from GitHub over https (as .gitmodules does, for CI and Dependabot,
+	# which have no ssh key), but push over ssh
+	pushInsteadOf = https://github.com/
