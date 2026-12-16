@@ -86,6 +86,16 @@ _Avoid_: autoload function, bin function
 A function loaded only by zsh, free to use zsh-only syntax.
 _Avoid_: autoload function
 
+## Sessions
+
+**Project**:
+A directory the sessionizer offers to open a tmux session in, from those the `GBP_TMUX_SESSIONIZER_PATHS` Option names.
+_Avoid_: repo (not every Project is one), workspace
+
+**Project name**:
+What a Project and its session are called: the shortest ending of its path that no other Project's path shares (`ADACS`, or `Projects/ADACS` beside `Work/ADACS`), unless the Option gives it one.
+_Avoid_: session name (a session outside the Projects has one too), basename
+
 ## Look
 
 **Palette**:
