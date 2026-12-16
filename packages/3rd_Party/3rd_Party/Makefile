@@ -285,17 +285,23 @@ pyenv:
 # Safe to re-run, e.g. after changing VERSION-pyenv-default.  Building
 # Python needs the development headers of its libraries (see
 # docs/dependencies.md).
+# (pyenv by its path: macOS make 3.81 runs a plain command with the PATH make
+# started with, which lacks a pyenv cloned in the same run)
+PYENV = $(PYENV_ROOT)/bin/pyenv
 PYENV_DEFAULT_ENV = $(or ${GBP_PYENV_DEFAULT_ENV},default)
 #> pyenv-default | Build Python $(VERSION-pyenv-default) and make it the default environment
 .PHONY: pyenv-default
 pyenv-default:
-	pyenv install -s ${VERSION-pyenv-default}
-	@link="$$(pyenv root)/versions/${PYENV_DEFAULT_ENV}"; \
+	$(PYENV) install -s ${VERSION-pyenv-default}
+	@link="$(PYENV_ROOT)/versions/${PYENV_DEFAULT_ENV}"; \
 	    if [ -L "$$link" ] && [ ! -e "$$link" ]; then rm "$$link"; fi
-	pyenv prefix ${PYENV_DEFAULT_ENV} > /dev/null 2>&1 || \
-	    pyenv virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
-	pyenv global ${PYENV_DEFAULT_ENV}
+	$(PYENV) prefix ${PYENV_DEFAULT_ENV} > /dev/null 2>&1 || \
+	    $(PYENV) virtualenv ${VERSION-pyenv-default} ${PYENV_DEFAULT_ENV}
+	$(PYENV) global ${PYENV_DEFAULT_ENV}
 
+# The release build needs libatomic, which a minimal RHEL or Rocky lacks
+# (Ubuntu's gcc brings it), so one that won't run says which libraries are
+# missing.
 #> node | Node.js, a release build
 .PHONY: node
 node:
@@ -304,6 +310,9 @@ node:
 	$(call verify,$(INSTALL_DIR)/node.tar.gz,$(SHA256-node-$(HASH_PLATFORM)))
 	cd $(INSTALL_DIR) && tar xzf node.tar.gz && rm node.tar.gz
 	cd $(INSTALL_DIR) && ln -sfn node-v$(VERSION-node)-$(NODE_PLATFORM) node
+	@$(INSTALL_DIR)/node/bin/node --version > /dev/null 2>&1 || { \
+	    echo "node won't run here; it needs these libraries (libatomic is in the 'libatomic' package):"; \
+	    ldd $(INSTALL_DIR)/node/bin/node | grep 'not found'; exit 1; }
 
 # The release build needs a recent glibc (2.39 for 0.27), which clusters
 # and Rocky 9 don't have, so where it won't run it is built with cargo
