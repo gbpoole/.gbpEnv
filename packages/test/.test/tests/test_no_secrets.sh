@@ -17,8 +17,9 @@ files() {
 # What may appear, as an extended regex matched against what was found:
 # test data, the netmask, the homepage the README links to, the test
 # container's user and Homebrew's Linux home, GitHub's ssh address, and the
-# author's address (in .gitconfig and the README, as in every commit)
-allowed='^(10\.0\.0\.[12]|255\.255\.255\.255|www\.astronomy\.swin\.edu\.au/?|/home/(tester|linuxbrew)|git@github\.com|[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@anthropic\.com|gbpoole@gmail\.com)$'
+# author's address (in .gitconfig and the README, as in every commit), and the
+# docs site's theme, pinned as owner/repo@version
+allowed='^(10\.0\.0\.[12]|255\.255\.255\.255|www\.astronomy\.swin\.edu\.au/?|/home/(tester|linuxbrew)|git@github\.com|[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@anthropic\.com|gbpoole@gmail\.com|just-the-docs@v[0-9.]+)$'
 
 # Print '<file>:<line>:<match>' for each match of extended regex $1 that
 # isn't allowed
