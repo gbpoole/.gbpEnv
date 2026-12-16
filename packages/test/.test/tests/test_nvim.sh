@@ -30,12 +30,21 @@ checks=$PWD/.test/lib/editor_checks.lua
 config=$(nvim --headless -c 'lua io.stdout:write(vim.fn.stdpath("config"))' -c qa 2> /dev/null)
 
 # First, let it install its plugins, parsers and tools (as on a new machine):
-# vim.pack installs the plugins as it starts, then this waits for the tools
-# (which mason-tool-installer would otherwise start on VimEnter, after -c)
-# and for the parsers it's building in the background
-timeout 1200 nvim --headless -c MasonToolsInstallSync \
-    -c "lua vim.wait(900000, function() return #vim.tbl_filter(function(p) return not vim.list_contains(require('nvim-treesitter').get_installed 'parsers', p) end, vim.g.gbp_parsers) == 0 end, 1000)" \
-    -c qa > $tmp/install.log 2>&1
+# vim.pack installs the plugins as it starts, then it builds the parsers in
+# the background and, once they're in, installs the Mason tools; this waits
+# for both
+wait_installed="lua vim.wait(900000, function()
+    local parsers, registry = require('nvim-treesitter').get_installed 'parsers', require 'mason-registry'
+    local to_package = require('mason-lspconfig').get_mappings().lspconfig_to_package
+    for _, p in ipairs(vim.g.gbp_parsers) do if not vim.list_contains(parsers, p) then return false end end
+    for _, t in ipairs(vim.g.gbp_mason_tools) do
+      -- (a package's directory is there while it installs)
+      local pkg = registry.get_package(to_package[t] or t)
+      if not pkg:is_installed() or pkg:is_installing() then return false end
+    end
+    return true
+  end, 1000)"
+timeout 1200 nvim --headless -c "$wait_installed" -c qa > $tmp/install.log 2>&1
 
 # ... without an error (the whole log shown if there is one)
 assert "grep -i -E 'error|E[0-9]+:' $tmp/install.log" ""

@@ -48,6 +48,13 @@ jobs:
         env:
           BASE: ${{ matrix.base }}
         run: |
+          # The base image, in up to three tries: Docker Hub sometimes refuses a
+          # shared runner's anonymous pull
+          for try in 1 2 3; do
+            docker pull -q "$BASE" && break
+            [ $try = 3 ] && exit 1
+            sleep 30
+          done
           docker build -f packages/test/.test/docker/Dockerfile --build-arg BASE="$BASE" -t gbpenv-test .
           docker run --rm -e GBPENV_SKIP_CHECKSUMS gbpenv-test
 
