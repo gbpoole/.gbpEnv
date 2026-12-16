@@ -38,7 +38,8 @@ The prefix is `C-s`. Logins to Linux machines attach to a tmux session called `d
 
 | Keys | What they do |
 |---|---|
-| `<prefix> f`, or `t` in a shell | the sessionizer: pick a session or project to go to (made if it isn't running) |
+| `<prefix> f`, or `t` in a shell | the sessionizer: pick a session or Project to go to (made if it isn't running) |
+| `<prefix> Tab` (or `<prefix> S`) | straight back to the last session |
 | `C-h` `C-j` `C-k` `C-l` | move between tmux's panes and Neovim's windows alike |
 | `<prefix> H` `J` `K` `L` | resize the pane |
 | `<prefix> P` | pane mode, below |
@@ -47,7 +48,7 @@ The prefix is `C-s`. Logins to Linux machines attach to a tmux session called `d
 
 In pane mode (the status line shows `PANE`), with no prefix: `h`/`j`/`k`/`l` pick another pane, `C-h`…`C-l` move it, `H`/`J`/`K`/`L` resize it, `o`/`O` rotate the panes, `=` spreads them evenly, `t` turns a pane and its partner between stacked and side by side, and `|`/`-` lay them all side by side or stacked. `<prefix> P` again, or `Esc`, leaves it.
 
-The sessionizer's projects are the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names. Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard. Running tmux inside tmux on another machine, press the prefix twice (`C-s C-s`) to reach the inner one.
+The sessionizer lists the open sessions first, the one you were in last at the top, so Return goes back to it; then the Projects with no session yet; then the session you're in. Each row is a name, then its directory. The Projects are the directories the `GBP_TMUX_SESSIONIZER_PATHS` Option names, and each one's session is named after the shortest ending of its path that no other Project's path shares: `ADACS`, or `Projects/ADACS` beside `Work/ADACS`. Copying (with the mouse, or `v` and `y` in copy mode) sets the clipboard of the terminal tmux runs in, so a copy on a remote machine reaches your local clipboard. Running tmux inside tmux on another machine, press the prefix twice (`C-s C-s`) to reach the inner one.
 
 The status line shows where you are on the left, and the time on the right after `gbpEnv ✓`, or `gbpEnv ✗` when the Login report has something to show. Its arrows need a [Nerd Font](https://www.nerdfonts.com/) in the terminal.
 

@@ -25,6 +25,8 @@ if command -v tmux > /dev/null 2>&1; then
     assert "t list-keys -T prefix | grep -c 'tmux-sessionist/scripts/goto_session.sh'" "1"
     # ... binds the sessionizer's popup to its script
     assert "t list-keys -T prefix | grep -c \"display-popup.*$tmux_pkg/bin/scripts/tmux-sessionizer.sh\"" "1"
+    # ... and Tab to the last session
+    assert "t list-keys -T prefix Tab | grep -c 'switch-client -l'" "1"
     # ... names a session it would number (as plain 'tmux' starts) after its
     # directory, and leaves a named one alone
     mkdir -p $tmp/proj
@@ -117,14 +119,15 @@ else
 fi
 
 # The sessionizer.  Projects: git repos (a, b/c), a plain directory, a
-# hidden one, and one with a name.  The stub tmux has sessions 'a' (in
-# $tmp/p/a) and 'other' (elsewhere), and logs what else it is asked.
+# hidden one, and one with a name.  The stub tmux has sessions 'other'
+# (elsewhere, attached last) and 'a' (in $tmp/p/a), and logs what else it
+# is asked.
 mkdir -p $tmp/p/a/.git $tmp/p/b/c/.git $tmp/p/plain $tmp/p/.hidden "$tmp/my notes" $tmp/stubs
 cat > $tmp/stubs/tmux << EOF
 #!/bin/sh
 [ "\$1" = -f ] && { echo "tmux -f \$2" >> $tmp/log; shift 2; }
 case "\$*" in
-    "list-sessions "*) printf 'a\nother\n' ;;
+    "list-sessions "*) printf '100\ta\t$tmp/p/a\n200\tother\t/elsewhere\n' ;;
     "has-session -t ="[a0-9]|"has-session -t =other") exit 0 ;;
     "has-session "*) exit 1 ;;
     "display-message -p -t =a: "*) echo $tmp/p/a ;;
@@ -132,6 +135,7 @@ case "\$*" in
     "display-message -p -t =0: "*) echo $tmp ;;
     "display-message -p -t =1: "*) echo $tmp/p/a ;;
     "display-message -p #S") echo other ;;
+    "display-message -p #{session_path}") echo /elsewhere ;;
     display-message*) exit 1 ;;
     *) echo "tmux \$*" >> $tmp/log ;;
 esac
@@ -142,31 +146,41 @@ run() {
 }
 list() { run GBP_TMUX_SESSIONIZER_PATHS="$1" $sessionizer --list | cut -f1; }
 
-# Sessions first, then each entry's directories: depth N the repos up to N
-# levels down, -N every directory too (not hidden ones), 0 the directory
-# itself (named), sorted, with ~ for the home directory
-assert "list '~/p:1'" "a
-other
-~/p/a"
-assert "list '~/p:2'" "a
-other
-~/p/a
-~/p/b/c"
-assert "list '$tmp/p:-1'" "a
-other
-~/p/a
-~/p/b
-~/p/plain"
-assert "list '~/my notes:0:Notes'" "a
-other
-Notes ~/my notes"
+# Sessions first, the last attached at the top, then the Projects without
+# one (a has one), by name: depth N the repos up to N levels down, -N every
+# directory too (not hidden ones), 0 the directory itself (named); each
+# name, then its directory, aligned, with ~ for the home directory
+assert "list '~/p:1'" "● other  /elsewhere
+● a      ~/p/a"
+assert "list '~/p:2'" "● other  /elsewhere
+● a      ~/p/a
+  c      ~/p/b/c"
+assert "list '$tmp/p:-1'" "● other  /elsewhere
+● a      ~/p/a
+  b      ~/p/b
+  plain  ~/p/plain"
+assert "list '~/my notes:0:Notes'" "● other  /elsewhere
+● a      ~/p/a
+  Notes  ~/my notes"
 # ... and ';' between entries, '!' leaving a directory out
-assert "list '~/p:-1;!~/p/plain;~/p/b:1' | tail -n +3" "~/p/a
-~/p/b
-~/p/b/c"
-# ... inside tmux, marking this session
-assert "run TMUX=x GBP_TMUX_SESSIONIZER_PATHS= $sessionizer --list | cut -f1" "a
-other (this one)"
+assert "list '~/p:-1;!~/p/plain;~/p/b:1' | tail -n +3" "  b      ~/p/b
+  c      ~/p/b/c"
+# ... inside tmux, this session last, marked, so Return goes to the one
+# before it
+assert "run TMUX=x GBP_TMUX_SESSIONIZER_PATHS= $sessionizer --list | cut -f1" "● a      ~/p/a
+· other  /elsewhere (this one)"
+
+# A Project's name is the shortest ending of its path no other Project's
+# shares, and its session gets that name
+mkdir -p $tmp/w/Projects/ADACS $tmp/w/Work/ADACS $tmp/w/Work/solo
+assert "run GBP_TMUX_SESSIONIZER_PATHS='~/w:-2' $sessionizer --list | cut -f3 | tail -n +3" "Projects
+Projects/ADACS
+solo
+Work
+Work/ADACS"
+run GBP_TMUX_SESSIONIZER_PATHS='~/w:-2' $sessionizer $tmp/w/Work/ADACS
+assert "head -n 1 $tmp/log" "tmux new-session -d -s Work/ADACS -c $tmp/w/Work/ADACS"
+rm $tmp/log
 
 # Going to a directory makes its session there, named after it ('.' and
 # spaces made '_'), then attaches; or switches, inside tmux

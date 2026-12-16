@@ -23,6 +23,12 @@
 #     !<dir>         leave <dir> out
 #
 # A leading ~ is the home directory, and an entry with no depth has depth 1.
+#
+# The list shows tmux's sessions first, the one you were in last at the top
+# (so Return goes back to it), then the Projects with no session yet, then
+# the session you're in.  A Project's session is named after it: the
+# shortest ending of its path that no other Project's shares (ADACS, or
+# Projects/ADACS beside Work/ADACS), or the name its entry gives it.
 # A new session sources the project's .tmux-sessionizer.sh, if it has one,
 # or else ${GBP_HOME}/.tmux-sessionizer.sh.
 
@@ -75,16 +81,12 @@ entry_dirs() {
     find "$dir" -maxdepth "$(( ${depth#-} + 1 ))" -name .git 2> /dev/null | sed 's|/\.git$||'
 }
 
-# The list to pick from: '<shown>\t<session or dir>\t<name>' a line, tmux's
-# sessions first, then the projects
-list() {
-    local entry dir name excludes= current= shown tilde='~' IFS=';'
-    [ -n "${TMUX:-}" ] && current=$(tm display-message -p '#S' 2> /dev/null)
-    tm list-sessions -F '#{session_name}' 2> /dev/null | while IFS= read -r name; do
-        shown="$_c_accent$name$_c_reset"
-        [ "$name" = "$current" ] && shown="$shown $_c_dim(this one)$_c_reset"
-        printf '%s\tsession:%s\t%s\n' "$shown" "$name" "$name"
-    done
+# The Projects: '<dir>\t<Project name>' a line, sorted by directory.  A
+# Project's name is the one its entry gives it, 'home' for the home
+# directory, or else the shortest ending of its path that no other
+# Project's path shares (ADACS, or Projects/ADACS beside Work/ADACS).
+projects() {
+    local entry dir name excludes= IFS=';'
     for entry in $GBP_TMUX_SESSIONIZER_PATHS; do
         case $entry in
             '!'*) dir=${entry#!}; dir=${dir%%:*}
@@ -96,20 +98,83 @@ list() {
         case $entry in '!'*|'') continue ;; esac
         entry_dirs "$entry"
     done | sort -t $'\t' -k1,1 -u | while IFS=$'\t' read -r dir name; do
-        grep -qxF -- "$dir" <<< "$excludes" && continue
-        shown=${dir/#$HOME/$tilde}
-        [ -n "$name" ] && shown="$_c_accent$name$_c_reset $shown"
-        printf '%s\tdir:%s\t%s\n' "$shown" "$dir" "$name"
+        grep -qxF -- "$dir" <<< "$excludes" || printf '%s\t%s\n' "$dir" "$name"
+    done | awk -F '\t' -v OFS='\t' -v home="$HOME" '
+        # the last k parts of row r'"'"'s path
+        function ending(r, k,    s, i) {
+            s = part[r, n[r]]
+            for (i = 1; i < k; i++) s = part[r, n[r] - i] "/" s
+            return s
+        }
+        { dir[NR] = $1; name[NR] = $2; n[NR] = split($1, p, "/"); for (i in p) part[NR, i] = p[i] }
+        END {
+            for (r = 1; r <= NR; r++) {
+                if (name[r] == "" && dir[r] == home) name[r] = "home"
+                if (name[r] == "") {
+                    for (k = 1; k < n[r] - 1; k++) {
+                        clash = 0
+                        for (o = 1; o <= NR; o++)
+                            if (o != r && n[o] > k && ending(o, k) == ending(r, k)) { clash = 1; break }
+                        if (!clash) break
+                    }
+                    name[r] = ending(r, k)
+                }
+                print dir[r], name[r]
+            }
+        }'
+}
+
+# The Project name of directory $1, if it is a Project
+project_name() { projects | awk -F '\t' -v d="$1" '$1 == d { print $2; exit }'; }
+
+# The list to pick from: '<shown>\t<session or dir>\t<name>' a line.  tmux's
+# sessions come first, the one last attached at the top (so Return goes
+# back to it), then the Projects that have none, by name, then the session
+# this is run from.  Each shows its name, then its directory, aligned.
+list() {
+    local current= dir name path when width=0 tilde='~' rows= sessions
+    local -a marks names paths targets ends
+    [ -n "${TMUX:-}" ] && current=$(tm display-message -p '#S' 2> /dev/null)
+    sessions=$(tm list-sessions -F $'#{session_last_attached}\t#{session_name}\t#{session_path}' 2> /dev/null |
+        sort -t $'\t' -k1,1nr)
+    # (a row: mark, name's colour, name, directory, target, what follows)
+    row() {
+        marks+=("$1$2$_c_reset") names+=("$3") paths+=("$4") targets+=("$5") ends+=("$6")
+        [ ${#3} -gt "$width" ] && width=${#3}
+    }
+    while IFS=$'\t' read -r when name path; do
+        [ -n "$name" ] && [ "$name" != "$current" ] || continue
+        row "$_c_accent" ● "$name" "$path" "session:$name" ""
+    done <<< "$sessions"
+    while IFS=$'\t' read -r dir name; do
+        [ -n "$dir" ] && row "" " " "$name" "$dir" "dir:$dir" ""
+    done <<< "$(projects | open_paths=$(cut -f3 <<< "$sessions") awk -F '\t' '
+        BEGIN { n = split(ENVIRON["open_paths"], p, "\n"); for (i = 1; i <= n; i++) open[p[i]] = 1 }
+        !($1 in open)' | sort -f -t $'\t' -k2,2)"
+    if [ -n "$current" ]; then
+        path=$(tm display-message -p '#{session_path}' 2> /dev/null)
+        row "$_c_dim" · "$current" "$path" "session:$current" " $_c_dim(this one)$_c_reset"
+    fi
+    local i colour
+    for i in "${!names[@]}"; do
+        case ${targets[i]} in
+            dir:*) colour= ;;
+            *) colour=$_c_accent; [ "${names[i]}" = "$current" ] && colour=$_c_dim ;;
+        esac
+        printf '%s %s%-*s%s  %s%s%s%s\t%s\t%s\n' "${marks[i]}" "$colour" "$width" "${names[i]}" "$_c_reset" \
+            "$_c_dim" "${paths[i]/#$HOME/$tilde}" "$_c_reset" "${ends[i]}" "${targets[i]}" "${names[i]}"
     done
 }
 
-# A tmux session name for directory $1 (named $2, if given): its name, or
-# 'home' for the home directory, with what tmux won't take in a name ('.'
-# and ':') and spaces made '_'
+# A tmux session name for directory $1 (named $2, if given): its Project
+# name, or the last part of its path ('home' for the home directory), with
+# what tmux won't take in a name ('.' and ':') and spaces made '_'
 session_name() {
-    local name=${2:-${1##*/}}
-    [ -z "${2:-}" ] && [ "$1" = "$HOME" ] && name=home
-    name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_-' '_')
+    local name=${2:-}
+    [ -n "$name" ] || name=$(project_name "$1")
+    [ -n "$name" ] || name=${1##*/}
+    [ "$1" = "$HOME" ] && [ -z "${2:-}" ] && name=home
+    name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_/-' '_')
     echo "${name:-session}"
 }
 
