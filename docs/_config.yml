@@ -1,0 +1,32 @@
+# The documentation site (GitHub Pages builds it from main's docs/, with
+# its own Jekyll; nothing here runs in gbpEnv's workflows).  The theme is
+# pinned to a release, as everything else gbpEnv uses is.
+title: gbpEnv
+description: Dotfiles for macOS and Linux, installed with GNU Stow
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-readme-index
+
+color_scheme: dark
+search_enabled: true
+aux_links:
+  "gbpEnv on GitHub": https://github.com/gbpoole/.gbpEnv
+footer_content: 'Built from <a href="https://github.com/gbpoole/.gbpEnv/tree/main/docs">docs/ in gbpEnv</a>.'
+
+relative_links:
+  enabled: true
+  collections: false
+
+# The ADRs are reached from their index (adr/README.md), not the side bar
+defaults:
+  - scope:
+      path: adr
+    values:
+      nav_exclude: true
+
+# Notes for the Agents, not pages
+exclude:
+  - agents

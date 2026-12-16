@@ -28,7 +28,7 @@ RUN useradd -m tester
 USER tester
 WORKDIR /home/tester
 
-# Install as the README describes: clear the distro's default dotfiles, then
+# Install as docs/install.md describes: clear the distro's default dotfiles, then
 # run the full install from the install directory (the repo's parent)
 COPY --chown=tester . /home/tester/.gbpEnv
 # The build context is the host's working tree; drop git-ignored files (e.g.

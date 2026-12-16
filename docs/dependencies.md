@@ -1,3 +1,8 @@
+---
+title: Dependencies
+nav_order: 3
+---
+
 # Dependencies
 
 The tools and libraries gbpEnv uses but doesn't ship. Each is in one of four tiers:
@@ -11,6 +16,58 @@ Optional and research Dependencies are installed when asked for (`gbpenv deps in
 
 The list itself is `packages/bin/bin/lib/deps.sh`. For each Dependency it holds how to tell whether it's there, its minimum version, the make target that installs it and its Homebrew formula. `test_dependencies.sh` checks that it and this page agree, and that every target exists.
 
+## By platform
+
+gbpEnv gets its Dependencies differently on each platform:
+
+- **macOS: Homebrew.** Anything with a Homebrew formula comes from Homebrew, and Homebrew keeps it up to date (`brew upgrade`). Homebrew comes first on every search path.
+- **Linux: gbpEnv's own builds, in `3rd_Party`.** Each is pinned to a version that gbpEnv moves, and checked against its recorded SHA-256. Homebrew is never used on Linux (it needs root, or its own glibc and gcc, and some 15 times the files), so the same builds work on a cluster with no root and a quota on files.
+- **Both: the system's package manager** for the Required Dependencies, which must be there before installing.
+
+Whichever way, `gbpenv deps install` skips a Dependency that's already there at its minimum version, wherever it came from.
+
+| Dependency | macOS | Linux |
+|---|---|---|
+| git, make, perl, curl, unzip, cc | Xcode's command line tools | package manager |
+| bash | Homebrew (macOS's own is bash 3.2) | package manager |
+| zsh (5.8 or later) | macOS's own | package manager, or built from source in `3rd_Party` |
+| stow | Homebrew | package manager (EPEL on RHEL and Rocky), or built from GNU's release |
+| fzf, nvim, rg, tmux, tree-sitter, node | Homebrew | `3rd_Party`: [release builds and source builds](#core) |
+| pyenv, pyenv-default | `${GBP_HOME}/.pyenv`, from git (no formula) | the same |
+| Optional and Research ones | Homebrew where there's a formula, else `3rd_Party` | `3rd_Party`, or the package manager where it has no target |
+
+What differs on Linux, and catches out a new machine:
+
+- **tmux and Python are built from source**, so they need a compiler, `bison` and Python's libraries' headers from the package manager ([below](#what-to-install-first)).
+- **Release builds need recent system libraries.** tree-sitter's needs glibc 2.39, newer than most clusters and Rocky 9 have, so there it is built with cargo instead (installing Rust first). Node.js's needs `libatomic`, which a minimal RHEL or Rocky lacks; without it Node won't start, and the Editor can't install its npm tools (bash-language-server, markdownlint).
+- **Files count.** Where a quota limits them, `gbpenv deps` shows how many each install takes, and `GBP_DEPS_UNWANTED` leaves out the big ones (a Python is some 50,000).
+
+### What to install first
+
+**macOS:** Xcode's command line tools and [Homebrew](https://brew.sh), then Homebrew's Stow and bash:
+
+```bash
+xcode-select --install
+brew install stow bash
+```
+
+**Debian and Ubuntu:**
+
+```bash
+sudo apt-get install bash zsh stow git make gcc libc6-dev curl unzip \
+    bison patch build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev
+```
+
+**RHEL and Rocky:**
+
+```bash
+sudo dnf install epel-release
+sudo dnf install bash zsh stow git make gcc tar unzip which findutils diffutils \
+    bison patch openssl-devel zlib-devel bzip2-devel readline-devel sqlite-devel libffi-devel xz-devel libatomic
+```
+
+The second line of each is for the builds in `3rd_Party` (tmux, Python, Node.js). On a cluster, ask for whatever is missing, or build zsh and Stow with `gbpenv deps install zsh stow`.
+
 ## Commands
 
 ```sh
@@ -22,7 +79,7 @@ gbpenv deps install tmux gsl       # install these (--force: even if they're the
 `gbpenv deps install` skips anything already there at its minimum version, wherever it came from. Otherwise:
 
 - **On macOS with Homebrew**, it runs `brew install <formula>` (or `brew upgrade`), so Homebrew installs and updates it along with everything else (`brew upgrade`, which the Login report reminds you of). Only a Dependency with no formula (pyenv, FFTW 2, ...) comes from `3rd_Party`.
-- **Everywhere else**, including all Linux machines, it runs the target in `3rd_Party/Makefile` (or, for Stow, `.gbpEnv/Makefile`). Run from `3rd_Party`, `make help` lists the targets with their pinned versions. Release builds are used where the project publishes them (statically linked on Linux, so they run whatever the distribution). Everything else is built from source. Homebrew isn't used on Linux; ADR 0006 says why. In short: compute clusters give no root, Homebrew there needs its own glibc and gcc, and it takes some 15 times the files (inodes) gbpEnv's own builds do.
+- **Everywhere else**, including all Linux machines, it runs the target in `3rd_Party/Makefile` (or, for Stow, `.gbpEnv/Makefile`). Run from `3rd_Party`, `make help` lists the targets with their pinned versions. Release builds are used where the project publishes them (most are statically linked, so they run on any distribution; see [By platform](#by-platform) for the exceptions). Everything else is built from source. Homebrew isn't used on Linux; ADR 0006 says why. In short: compute clusters give no root, Homebrew there needs its own glibc and gcc, and it takes some 15 times the files (inodes) gbpEnv's own builds do.
 
 `gbpenv deps` ends with how many files (inodes) its installs take up (`3rd_Party`, `.pyenv`, `.fzf`, Rust), for machines with a quota on them.
 
@@ -61,7 +118,7 @@ The Login report has two checks: Dependencies that `gbpenv deps install` can ins
 | pyenv | the Python setup, the prompt's Python env | the system's Python | `${GBP_HOME}/.pyenv`, at a pinned tag, with pyenv-virtualenv |
 | pyenv-default | the default environment shells activate | none activated | pyenv builds the Python version `3rd_Party/Makefile` names |
 | tree-sitter (0.26.1 or later) | Neovim's treesitter, which builds its parsers with it | no syntax highlighting from treesitter in Neovim | release build, or built with cargo (installing Rust) where its glibc is too old |
-| node | Neovim's language servers and linters from npm (bashls, markdownlint) | Neovim skips those tools | release build; a machine short of inodes can leave it out with `GBP_DEPS_UNWANTED=node` |
+| node | Neovim's language servers and linters from npm (bashls, markdownlint) | Neovim skips those tools | release build, which needs libatomic (the `libatomic` package on RHEL and Rocky; Ubuntu has it); a machine short of inodes can leave it out with `GBP_DEPS_UNWANTED=node` |
 
 Building Python (`pyenv-default`) needs `patch` and its libraries' development headers. On Debian and Ubuntu: `patch build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev`. On RHEL and Rocky: `patch gcc make openssl-devel zlib-devel bzip2-devel readline-devel sqlite-devel libffi-devel xz-devel`. On macOS, Xcode's command line tools are enough (they have `bison` for tmux too).
 

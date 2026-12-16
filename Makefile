@@ -1,5 +1,5 @@
 #########################################################################
-# Use this makefile to install gbpEnv.  See README.md for instructions. #
+# Use this makefile to install gbpEnv.  See docs/install.md for how.    #
 #########################################################################
 
 # Set the default target to 'init', which performs a full install ('make help' lists targets).

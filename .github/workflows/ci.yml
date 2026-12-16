@@ -79,7 +79,7 @@ jobs:
         with:
           path: ~/.cache/gbpenv-test/nvim
           key: editor-macos-${{ hashFiles('packages/vim/.config/nvim/nvim-pack-lock.json', 'packages/vim/.config/nvim/init.lua') }}
-      # As the README does on a new Mac: Homebrew's Stow, the runner's own
+      # As docs/install.md does on a new Mac: Homebrew's Stow, the runner's own
       # dotfiles cleared, then the full install into the home directory.
       # A cold run installs every Core Dependency (with Homebrew); otherwise
       # just what the tests use.  (The runner's Homebrew is updated first: its
