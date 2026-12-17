@@ -44,11 +44,11 @@ done
 repo=$(cd "$(dirname "$self")/../../../.." && pwd -P)
 GBP_HOME=${GBP_HOME:-$(dirname "$repo")}
 
-# The Option, as .profile would set it, when the tmux server didn't inherit it
-if [ -z "${GBP_TMUX_SESSIONIZER_PATHS+x}" ]; then
-    [ -f "$GBP_HOME/.gbpenv-config.local" ] && . "$GBP_HOME/.gbpenv-config.local"
-    [ -f "$repo/packages/bash/.gbpenv-config" ] && . "$repo/packages/bash/.gbpenv-config"
-fi
+# The Option, read afresh each time as .profile would set it (the Machine
+# settings, then an inherited value, then the default), so an edit to
+# .gbpenv-config.local counts at once rather than at the next login
+[ -f "$GBP_HOME/.gbpenv-config.local" ] && . "$GBP_HOME/.gbpenv-config.local"
+[ -f "$repo/packages/bash/.gbpenv-config" ] && . "$repo/packages/bash/.gbpenv-config"
 
 # tmux, with this install's config where tmux wouldn't find it
 tm() {

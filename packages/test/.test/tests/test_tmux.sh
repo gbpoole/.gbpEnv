@@ -169,6 +169,12 @@ assert "list '~/p:-1;!~/p/plain;~/p/b:1' | tail -n +3" "  b      ~/p/b
 # before it
 assert "run TMUX=x GBP_TMUX_SESSIONIZER_PATHS= $sessionizer --list | cut -f1" "● a      ~/p/a
 · other  /elsewhere (this one)"
+# The Machine settings are read each time, over an inherited value (one
+# from before an edit), which still wins over the default
+echo "GBP_TMUX_SESSIONIZER_PATHS='~/my notes:0:Notes'" > $tmp/.gbpenv-config.local
+assert "list '~/p:2' | tail -n +3" "  Notes  ~/my notes"
+rm $tmp/.gbpenv-config.local
+assert "list '~/p:2' | tail -n +3" "  c      ~/p/b/c"
 
 # A Project's name is the shortest ending of its path no other Project's
 # shares, and its session gets that name
